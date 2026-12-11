@@ -2,20 +2,42 @@
 
 **English** · [Русский](README.ru.md)
 
-ALVEO is a local CLI for planning and reviewing work with AI agents. Connect an existing
-repository, see which requirements and tasks govern the work, and preview a run before
-approving it. Existing Spec Kit files remain the source of truth.
+ALVEO is a local toolkit for developers and teams working with AI agents. It turns a task
+in an existing software project into a plan you can review, tied to the requirements and
+project files that were current when the plan was made.
 
-## What you can do
+The name stands for **Agent Lifecycle, Verification, Evolution, and Orchestration**.
+Spec Kit supplies the requirements and tasks. AI-DLC describes the stages from planning
+through implementation and operation.
 
-- **Connect a project.** Inspect the repository and register it with a setup wizard that shows the proposed changes before applying them.
-- **Plan work from Spec Kit.** Read a feature's requirements and tasks, inspect AI-DLC stages, and preview, queue or cancel runs in a local journal.
-- **Prepare agents and teams.** Draft roles and teams, check dependencies, and inspect or package reusable Skills and Powers.
-- **Work with project knowledge.** Search project sources and check which documents a draft was derived from.
-- **Keep a private ledger.** Record income and expenses, reconcile transactions, import or export CSV, and generate monthly reports.
+## From a task to a reviewed plan
 
-ALVEO is an early preview. Planning and local review are available today. Automatic execution
-with external agent runtimes is still in development.
+1. **Connect a repository.** The setup wizard finds project documents and previews the
+   registration. You keep working with your existing specifications, plans and tasks in Git.
+2. **Choose a task.** ALVEO reads the selected feature and prepares a run plan. You can see
+   which files the plan depends on and review it before adding it to the local queue.
+3. **Check the plan before work begins.** The journal records which versions of the inputs
+   you reviewed. A preflight check catches changes to requirements or task files and shows
+   when another review is needed. You can also cancel the plan.
+
+For example, if you plan to add CSV export and someone updates the acceptance criteria,
+ALVEO can tell you that the queued plan was based on the previous criteria.
+
+## Beyond planning
+
+- **Roles and teams.** Draft role and team definitions for a project. A Skill captures a
+  reusable procedure. A Power groups capabilities and declares the permissions it needs.
+  You can inspect those requests and check dependencies before reusing a package.
+- **Project knowledge and learning.** Search project documents and trace a draft back to its
+  sources. With Evolution, an owner can collect approved records of what worked for later review.
+- **Standalone work.** Run workflows on a local project without a specification provider.
+  The built-in private finance ledger supports transactions, reconciliation, CSV and monthly reports.
+- **Local integrations.** The optional Sidecar provides authenticated HTTP and AG-UI run
+  observation. MCP stdio clients can read project context and preview setup.
+  [Local API and MCP](docs/sidecar.md)
+
+ALVEO is in early preview. You can use it for project setup, planning, local review and
+standalone workflows. Automatic execution with external agent runtimes is still in development.
 
 ## Install
 
@@ -84,5 +106,5 @@ alveo solo monthly 2026-12 USD --store "$state" --json
 The report shows a net change of `-425` minor units. Repeating the record command with the
 same key returns the existing transaction.
 
-[CLI guide](docs/cli-guide.md) · [Local API and MCP](docs/sidecar.md) ·
+[CLI guide](docs/cli-guide.md) · [Starter Power catalog](docs/power-catalog.md) ·
 [Contributing](CONTRIBUTING.md) · [Apache-2.0 license](LICENSE)
