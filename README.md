@@ -43,6 +43,47 @@ flowchart TD
 Dotted arrows show the end-to-end automation still in development. In the current preview,
 developers can prepare the handoff, review the scope and record an approved task in the local journal.
 
+## How an agent team is structured
+
+The `software-engineering` template gives a product feature a lead, implementation roles,
+specialists and a separate reviewer. The diagram shows who does what.
+
+```mermaid
+flowchart TD
+    OWNER["Maintainer · sets scope and accepts the work"] --> LEAD["Lead · breaks down the work and coordinates the team"]
+    LEAD --> DESIGN["Analyst and architect · clarify requirements and design"]
+    LEAD --> WORK["Backend and frontend engineers · implement the feature"]
+    LEAD --> SUPPORT["QA, AppSec, DevOps and technical writer · contribute checks and documentation"]
+    DESIGN --> WORK
+    WORK --> REVIEW["Independent reviewer · checks changes and evidence"]
+    SUPPORT --> REVIEW
+    REVIEW -->|Changes requested| LEAD
+    REVIEW -->|Ready for acceptance| OWNER
+```
+
+The design draws on Anthropic's **orchestrator-workers** and **evaluator-optimizer** patterns.
+The lead delegates work, and a separate reviewer can send it back for changes. You can define
+and preview teams today. Automated team execution is on the roadmap.
+[Anthropic's workflow patterns](https://www.anthropic.com/engineering/building-effective-agents)
+
+### Team options
+
+- **Solo (`solo`)** — one agent with human review.
+- **Fixed (`fixed`)** — a predefined set of roles for a repeatable workflow.
+- **Elastic (`elastic`)** — a team definition that allows its size to vary within configured limits.
+
+Built-in templates for building a product include these teams.
+
+| Template | Mode | Use it for |
+| --- | --- | --- |
+| `software-engineering` | Elastic | Deliver a feature across backend and frontend with specialist support and independent review. |
+| `secure-engineering` | Fixed | Implement changes with architecture and QA support and a dedicated AppSec reviewer. |
+| `security-research` | Fixed | Assess your product's security and independently review the findings. |
+| `business-product-research` | Fixed | Research a product decision and review the evidence behind it. |
+| `content-production` | Fixed | Write and review product documentation or release content. |
+
+Run `alveo registry catalog --json` to inspect the available templates and their roles.
+
 ## Roadmap
 
 - [ ] Run approved tasks in isolated Codex and Claude Code sessions with cancellation and resume.
