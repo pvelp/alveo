@@ -18,6 +18,10 @@ uv run --locked --extra sidecar --extra mcp mypy
 uv run --locked --extra sidecar --extra mcp pytest -q
 ```
 
+Run `sh scripts/check_distribution.sh dist` with an empty output directory to build the
+wheel and sdist, generate checksums and a dependency SBOM, and exercise both distributions
+in isolated uv tool environments. Sync dependencies first for the offline test and build steps.
+
 Tests for provider protocols and offline commands run without provider accounts. Live
 integrations and release checks require their approved environments. See
 [release acceptance](specs/011-release/plan.md) for the proof boundaries.
