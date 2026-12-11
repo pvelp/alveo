@@ -1,0 +1,46 @@
+# Python build and tool state
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+/htmlcov/
+/dist/
+/build/
+
+# Private runtime state and credentials
+.alveo/
+.agentfactory/
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
+*-authority.json
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Local project intake
+/PROJECT_IMPLEMENTATION_PROMPT.md
+
+# Local agent and editor settings
+.DS_Store
+.claude/settings.local.json
+.codex/
+.agents/*
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/speckit-*/
+.agents/skills/speckit-*/*
+!.agents/skills/speckit-*/SKILL.md

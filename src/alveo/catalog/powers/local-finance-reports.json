@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "plugin_api": 1,
+  "identity": {
+    "namespace": "alveo",
+    "id": "local-finance-reports",
+    "version": "1.0.0"
+  },
+  "summary": "Summarize and reconcile a private local ledger, and schedule deterministic reports in the owner-local journal.",
+  "capabilities": ["finance"],
+  "permissions": [
+    {"capability": "finance", "operation": "report", "scope": "project"},
+    {"capability": "finance", "operation": "reconcile", "scope": "project"},
+    {"capability": "finance", "operation": "schedule", "scope": "project"}
+  ],
+  "resources": {"max_parallel_agents": 1},
+  "trust": "review-required"
+}

@@ -1,0 +1,8 @@
+[project]
+name = "alveo-spec-kit-tooling"
+version = "0.0.0"
+requires-python = ">=3.12"
+dependencies = ["specify-cli==1.5.0"]
+
+[tool.uv.sources]
+specify-cli = { git = "https://github.com/github/spec-kit.git", rev = "5e688358d1b016b4ea9ff0c06d463e0a526bdecf" }

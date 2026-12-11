@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "plan-execute",
+  "revision": 1,
+  "description": "Plan an approved task and verify the completed work.",
+  "steps": [
+    {
+      "id": "plan",
+      "type": "agent",
+      "target": "planner"
+    },
+    {
+      "id": "execute",
+      "type": "agent",
+      "target": "worker",
+      "depends_on": [
+        {
+          "step": "plan"
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "type": "validator",
+      "target": "result-verifier",
+      "depends_on": [
+        {
+          "step": "execute"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+# Tasks — Roles, teams, Skills and Powers
+
+**Inputs** [Specification](spec.md) and [Plan](plan.md). All tasks await architecture approval and applicable dependencies. Target paths name future implementation or proof.
+
+## Phase 1 — US1 Scoped reusable teams
+
+- [x] T001 [US1] Define versioned role/team definitions and project instances in `src/alveo/domain/`. Prove instance isolation, lifecycle kinds, overrides and approval invariant in `tests/contracts/test_role_team_schema.py`. FR-004-001, FR-004-002. [Evidence](../011-release/evidence/canonical-workforce.md#completed-task-evidence).
+- [x] T002 [US1] Implement shared CLI and AI compilation, acyclic inheritance and preview under `src/alveo/config/`. Prove deterministic authoring parity and blocked conflicts in `tests/integration/test_registry_authoring.py`. FR-004-004, FR-004-013. [Evidence](../011-release/evidence/authoring-and-reconciliation.md#completed-task-evidence).
+- [x] T003 [US1] Build starter role and team files under `catalog/agents/` and `catalog/teams/`. Prove template inventory, independent review constraints and solo limits in `tests/contract/test_registry_foundation.py` and `tests/integration/test_registry_commands.py`. FR-004-002, FR-004-003. [Evidence](../011-release/evidence/offline-coordinator.md#completed-task-evidence).
+- [x] T004 [US1] Implement scoped source namespaces and immutable dependency resolution under `src/alveo/registry/`. Prove duplicate names across scopes, poisoned override refusal and deterministic resolution in `tests/contracts/test_registry_resolution.py`. FR-004-005, FR-004-007. [Evidence](../011-release/evidence/authority-recovery.md#completed-task-evidence).
+
+## Phase 2 — US2 Governed packages and activation
+
+- [x] T005 [US2] Implement Agent Skills validation and progressive loading under `src/alveo/registry/`. Prove frontmatter, paths, optional resources and experimental field handling in `tests/contracts/test_agent_skills_format.py`. FR-004-006, FR-004-013. [Evidence](../011-release/evidence/canonical-workforce.md#completed-task-evidence).
+- [ ] T006 [US2] Implement trusted-source compare/install lifecycle and lock transactions under `src/alveo/registry/`. Prove stable hashes, missing/signature failure, controlled update, remove, interrupted recovery and rollback in `tests/integration/test_locked_skill_lifecycle.py`. FR-004-005, FR-004-007, FR-004-016.
+- [ ] T007 [US2] Integrate pinned Superpowers skill mappings and runtime gates under `src/alveo/registry/`. Prove original notice preservation, unsupported tools, scoped review and canonical planning integration in `tests/contracts/test_superpowers_profile.py` and `tests/integration/test_superpowers_speckit.py`. FR-004-006, FR-004-008, FR-004-013.
+- [x] T008 [US2] Implement typed Power manifest, compiler and plugin compatibility under `src/alveo/registry/`. Prove dependency cycles, permission/required-optional matrix and version negotiation in `tests/contracts/test_power_manifest.py`. FR-004-004, FR-004-009, FR-004-011. [Evidence](../011-release/evidence/canonical-workforce.md#completed-task-evidence).
+- [x] T009 [US2] Build starter Power bundles under `catalog/powers/`. Prove each profile's inventory, dependencies, permissions and resource budget in `tests/contracts/test_power_catalog.py`. FR-004-010. [Evidence](../011-release/evidence/guarded-work-and-intake.md#completed-task-evidence).
+- [x] T010 [US2] Implement package, validate, inspect, test, sign and registration entry points under `src/alveo/cli/`. Prove tamper refusal, provenance and unauthorized registry mutations in `tests/integration/test_power_authoring.py`. FR-004-007, FR-004-011, FR-004-016. [Evidence](../011-release/evidence/authoring-convergence-and-evolution.md#completed-task-evidence).
+- [ ] T011 [US2] Connect install/activation to explicit broker permissions under `src/alveo/security/`. Prove install/grant separation, malicious resource rejection, post-install grant changes, optional MCP input/output validation and denied unauthorized effects in `tests/integration/test_power_permission_boundary.py`. FR-004-009, FR-004-012, FR-004-013.
+
+## Phase 3 — US3 Context, portability and promotion
+
+- [ ] T012 [US3] Implement progressive role/task context and immutable effective precedence under `src/alveo/context/`. Prove canonical requirements, policy conflicts, budgeted compaction and refs-only logs in `tests/integration/test_context_assembly.py`. FR-004-006, FR-004-013, FR-004-014, FR-004-015.
+- [ ] T013 [US3] Implement snapshot, restore and revocation validation under `src/alveo/context/`. Prove stale-ref refusal, no lock drift on promotion, revoked execution denial and obligation persistence in `tests/integration/test_context_resume.py`. FR-004-007, FR-004-014, FR-004-016.
+- [x] T014 [US3] Implement scoped export/import and isolation under `src/alveo/registry/`. Prove portable round-trip and exclusion of secrets, episodic history and cross-project data without explicit grant in `tests/integration/test_portable_registry_bundle.py`. FR-004-004, FR-004-005, FR-004-015. [Evidence](../011-release/evidence/verified-acceptance-and-recovery.md#completed-task-evidence).
+- [ ] T015 [US3] Verify packaged resource resolution from a clean wheel and negotiated host use in `tests/integration/test_registry_distribution.py` and `tests/live/test_scoped_skill_activation.py`. Capture independent runtime receipts and report missing prerequisites. FR-004-003, FR-004-007, FR-004-008, FR-004-010, FR-004-011, FR-004-012.

@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "plugin_api": 1,
+  "identity": {
+    "namespace": "alveo",
+    "id": "quality-assurance",
+    "version": "1.0.0"
+  },
+  "summary": "Review test coverage and failure evidence against the exact acceptance criteria.",
+  "components": [
+    {
+      "kind": "role-extension",
+      "ref": {
+        "namespace": "alveo",
+        "id": "quality-assurance",
+        "version": "1.0.0"
+      },
+      "required": true
+    },
+    {
+      "kind": "workflow",
+      "ref": {
+        "namespace": "alveo",
+        "id": "evaluator-optimizer",
+        "version": "1.0.0"
+      },
+      "required": true
+    }
+  ],
+  "resources": {
+    "max_memory_mib": 512,
+    "max_wall_seconds": 1200,
+    "max_parallel_agents": 2
+  },
+  "trust": "review-required",
+  "dependencies": [
+    {
+      "namespace": "alveo",
+      "id": "local-review",
+      "version": "1.0.0"
+    }
+  ],
+  "permissions": [
+    {
+      "capability": "contract",
+      "operation": "read",
+      "scope": "project"
+    }
+  ]
+}

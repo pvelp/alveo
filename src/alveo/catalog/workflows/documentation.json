@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "documentation",
+  "revision": 1,
+  "description": "Draft documentation from approved sources and verify its references.",
+  "steps": [
+    {
+      "id": "draft",
+      "type": "agent",
+      "target": "technical-writer"
+    },
+    {
+      "id": "verify",
+      "type": "validator",
+      "target": "documentation-verifier",
+      "depends_on": [
+        {
+          "step": "draft"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "type": "human",
+      "target": "documentation-reviewer",
+      "depends_on": [
+        {
+          "step": "verify"
+        }
+      ]
+    }
+  ]
+}

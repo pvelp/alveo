@@ -1,0 +1,77 @@
+# Feature Specification: Workflow engine and elastic execution
+
+**Feature** `005-orchestration` · **Created** 2026-12-11 · **Status** Draft for owner review
+
+**Input** [Master brief, §§4, 6–7, 9–12, 14](../../docs/project/index.md#intake-provenance). Dependencies and ordering are owned by the [project index](../../docs/project/index.md).
+
+## User Scenarios & Testing
+
+### User Story 1 — Route and schedule an approved workload (Priority: P1)
+
+**US1.** An operator can run a direct request, a planned workflow or a recurring job under defined limits.
+
+**Independent test.** Drive the engine with a fixture clock and deterministic tool outcomes.
+
+1. **Given** one solo agent and a low-risk read, **When** the task is routed, **Then** the existing agent answers without delegation or a new spec.
+2. **Given** a recurring run with a defined timezone, **When** the scheduler restarts or crosses a daylight-saving transition, **Then** its logical occurrences follow documented policy and cannot enqueue twice.
+
+### User Story 2 — Scale without losing scope or work (Priority: P1)
+
+**US2.** A lead can approve some proposed workers and continue independent tasks after declining others.
+
+**Independent test.** Use the contracts → payments/orders/notifications → integration → review fixture in single- and multi-repository forms.
+
+1. **Given** an approved shared contract and disjoint tasks, **When** the owner approves a subset of proposed workers, **Then** only authorized workers run and the scheduler preserves dependencies and bounds.
+2. **Given** a changed contract or retired worker, **When** a stale result arrives, **Then** the coordinator rejects the outdated result and retains the checkpoint.
+
+### User Story 3 — Recover without repeating effects (Priority: P1)
+
+**US3.** An operator can pause, cancel or resume with a reliable account of side effects, spend and remaining work.
+
+**Independent test.** Restart a second coordinator against a disposable store at defined transaction boundaries.
+
+1. **Given** a durable intent with uncertain external outcome, **When** a coordinator resumes from backup, **Then** it reconciles receipts or waits for the owner before acting.
+2. **Given** an expired lease and a blocked same-resource task, **When** a stale worker submits completion, **Then** its generation cannot mutate state or canonical status.
+
+### User Story 4 — Accept integrated results (Priority: P1)
+
+**US4.** A reviewer can verify the exact integrated artifact and follow failures through a bounded repair loop.
+
+**Independent test.** Use an independent verifier on an integration revision and inspect canonical task updates.
+
+1. **Given** a self-reported passing worker result, **When** the integration check fails, **Then** the canonical task stays open with evidence and bounded repair.
+2. **Given** a reviewed package awaiting acceptance, **When** one of its approved requirements changes, **Then** acceptance blocks pending reconciliation.
+
+### Edge cases
+
+A provider may own the active workflow checkpoint. An adapter may lack cancellation or usage telemetry. Restored state may predate a remote receipt. A package can be affected by another repository's contract change even when its own files have remained stable.
+
+## Requirements
+
+- **FR-005-001** (US1) Support solo, fixed and elastic modes independently of fast/direct, standard, spec and mission profiles. Use structured, validated routing with deterministic fallback. High-risk policy supersedes fast choices. Solo requests a human when independent review is required.
+- **FR-005-002** (US1) Validate versioned DSL graphs with agent, tool, validator, human, branch, fan-out and fan-in steps, typed dependencies and conditions, timeout, retry/backoff, idempotency, permissions and failure strategies. Bound loops, depth and fan-out. Ship direct, plan-execute, spec-driven, research, continuous, evaluator-optimizer, incident, documentation and learning templates.
+- **FR-005-003** (US1) Support explicit timezone, quiet hours, pause, edit, resume, inspect and occurrence deduplication. Disclose inactive scheduler and document missed runs and daylight-saving policy. Enforce max agents, concurrency, steps, cost/time/token and rate budgets before dispatch, distinguishing measured, estimated and unknown usage.
+- **FR-005-004** (US2) Build advisor proposals on attach, planning, graph/backlog changes, repeated failure, budget changes, completion or request. Consider component ownership, contracts, critical path, overlapping writes, shared migrations, test dependencies, runtime availability, skills and cost/time ranges or unknown. Include a sequential alternative.
+- **FR-005-005** (US2) Support manual, recommend (default) and preauthorized automatic scaling. Persist approve-all, partial, reject and defer decisions, suppress unchanged repeated proposals, replan without stopping independent work. On scale-down hand off/checkpoint, release leases and archive scoped context.
+- **FR-005-006** (US2) Freeze task IDs, context revisions, policy and skill locks, contracts, criteria, scope, base commit(s), budget, timeout and workspace. Recheck before start, capability grant, acceptance and integration. Invalidate affected jobs selectively and bound repair.
+- **FR-005-007** (US2) Isolate workspace per package and repo, lock shared resources including contracts, migrations, deployment and codegen. Serialize overlapping writes, preserve dirty user work, bind feature state explicitly and stage bounded diffs for integration. Whole-feature execution needs exclusive matching scope.
+- **FR-005-008** (US3) Persist task states planned/ready/leased/running/review/blocked/failed/accepted/cancelled, run/checkpoint states, leases, heartbeats, retries and cancellations. Use fenced generation and atomic compare-and-set. Enforce fairness, dependency readiness and reserved budgets; report residual execution when cancellation cannot be confirmed.
+- **FR-005-009** (US3) Persist stable effect key, expected state, approval, durable intent and receipt before acknowledging completion. Require receiver idempotency or outcome lookup for remote writes; otherwise reconcile manually. Recover interrupted file updates and indeterminate external effects without blind retry.
+- **FR-005-010** (US3) Use single-host local transactions, migrations, bounded retries, consistent backup including artifact generations and restore verification. Revalidate grants, receiver state, leases, refs and budgets before admission after restore. Choose exactly one checkpoint owner for a run.
+- **FR-005-011** (US3) Publish versioned scoped lifecycle events with correlation and causation IDs, filtered hooks, timeouts, bounded retries/recursion and idempotent handlers. A denying pre-hook must guard the effect synchronously. Post-hooks observe outcomes. Project-visible resume uses durable checkpoint state.
+- **FR-005-012** (US4) Collect scoped outputs, changes, commands and exit codes, blockers and next steps. Independently validate the integrated revision and contracts, run security and end-to-end gates, serialize merges, preserve multi-repo outcome evidence and gate remote merge/push/deploy. Only the coordinator writes canonical completion under lock with an expected hash.
+- **FR-005-013** (US4) Bound evaluator/optimizer repair by budget, attempts and deadline. On exhaustion or clarification persist checkpoint and escalate with blocking evidence; converge confirmed gaps and accept only under the current requirements and verified release conditions.
+- **FR-005-014** (US1) Default software delivery to the versioned AI-DLC lifecycle. Cover Initialization, Ideation, Inception, Construction and Operation, then the ALVEO Evolution extension. Select policy-appropriate depth and explicit skip reasons. Carry the lifecycle profile, canonical provider and executor choice independently in each run. Backward compatibility, manual fallback and a missing runtime must be reported explicitly.
+- **FR-005-015** (US3) Reuse pinned AI-DLC methodology definitions and compatible Sensor/plugin interfaces. Project-native delegation requires a qualified, explicitly selected AI-DLC intent and exclusive run ownership. Adapt official Spec Kit stages and native workflow capabilities in Spec Kit profiles. Normalize actual success, failure, blocked, skipped and not-run evidence while retaining upstream outcome and source identity. A readable or zero-exit Sensor result alone MUST NOT approve a gate.
+
+### Key entities
+
+Workflow, Task, WorkPackage, Run, Checkpoint, ResourceLock, Lease, EffectIntent, Receipt, ScheduleOccurrence, BudgetReservation, TeamProposal, ArtifactRef and Evidence carry stable scoped identities. A package captures its base revisions. A receipt records an observed outcome.
+
+## Success Criteria
+
+Every valid fixture run reaches its documented terminal or waiting state. Every stale lease submission and unauthorized team expansion is rejected. Crash-window fixtures produce at most one observed effect per key and a recoverable receipt or explicit reconciliation block. Integrated acceptance fixtures preserve all unrelated canonical bytes.
+
+A default software profile resolves the five pinned AI-DLC phases plus Evolution. Custom stage bindings and native subflows retain their recorded owners on restart. A failed, unavailable or malformed Sensor verdict cannot close a required gate.
+
+[Implementation plan](plan.md) · [Tasks](tasks.md)

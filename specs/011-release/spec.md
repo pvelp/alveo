@@ -1,0 +1,61 @@
+# Feature Specification: Quality, packaging and releases
+
+**Feature**: `011-release` | **Created**: 2026-12-11 | **Status**: Draft
+
+**Input**: [ALVEO master brief](../../docs/project/index.md#intake-provenance), §§4, 12–16 and acceptance scenarios 1–11.
+
+## User Scenarios & Testing
+
+### US1 — Verify the full product (Priority: P1)
+
+Reviewers record reproducible acceptance evidence and independently verify the integrated revision.
+
+**Acceptance**
+
+1. **Given** a release candidate with integrated code and approved canonical specs, **when** all applicable offline, protocol, platform and live suites run and converge, **then** each acceptance scenario has attached evidence and every missing mandatory proof blocks release.
+
+### US2 — Ship installable and maintainable artifacts (Priority: P2)
+
+Maintainers can build, verify, install and document the product in clean environments.
+
+**Acceptance**
+
+1. **Given** a clean checkout and documented target OS matrix, **when** maintainers build wheel, sdist and optional sidecar and run clean installs, **then** commands, package contents, release manifest, licenses and documentation match the actual artifacts.
+
+### Edge Cases
+
+Wrong revision or wheel, unresolved ADR, skipped live check, outdated documentation, missing license notice, unavailable platform, and sidecar service disabled.
+
+## Requirements
+
+### Functional Requirements
+
+- **FR-011-001** — Enforce reproducible requirement-to-evidence tracing, deterministic validators, independent review, scoped repair attempts, convergence and drift checks. Evidence MUST bind the integrated identity and distinguish pass, fail, skip and not run. Waivers require an approved policy and owner and cannot override hard gates.
+- **FR-011-002** — Verify browser-independent clean installs and wizard/AI parity, lifecycle, capabilities and uninstall. Run brownfield and new-project SDD journeys, two concurrent features, safe canonical updates, context drift and real provider fixtures. Keep existing backlog ownership and user workspace unchanged.
+- **FR-011-003** — Verify multi-repo and mono-repo task DAGs, contracts, bounds, re-planning, cancellation and crash recovery. Verify standalone finance, installed skills, reviewed learning transfer and provenance-aware derived artifacts.
+- **FR-011-004** — Require version-pinned real Codex and Claude invocations, OpenBot package and live AG-UI event/approval round trip, and runtime-boundary and recovery checks. Separate live tests from offline deterministic/contract tests and record permissions and environments without exposing secrets.
+- **FR-011-005** — Build sdist, wheel and optional OCI image, lock dependencies and pinned CI actions, compute checksums, produce SBOM and sign or attest artifacts. CI MUST cover Linux x86_64/ARM64, macOS ARM64 and WSL2 acceptance evidence, GitHub Actions and GitLab templates, static checks and dependency, secret and container scanning. Live checks run only in authorized environments.
+- **FR-011-006** — Provide install, uninstall, upgrade, restore and rollback guides, troubleshooting, architecture, API and schema reference, threat model, security disclosure, integration tutorials, hook/plugin and skill authoring, licensed catalog and examples. README MUST show actual wizard and AI prompt usage, current capability matrix and actual product visuals.
+- **FR-011-007** — Create a versioned release record with accepted requirement references, evidence, changes, known limits, artifact digests, third-party notices and distribution instructions. Separate ready-for-publication from actual publication and capture owner authority for external actions.
+- **FR-011-008** — Verify software delivery against the pinned AI-DLC lifecycle and Evolution in a Spec Kit project, including upstream asset integrity, phase-to-artifact mapping, sole ownership, checked native Sensor evidence and transfer of an independently evaluated Skill or Power. Test a blocked migration with an omitted gate and separate native live capability receipts from source audit results.
+
+### Key Entities
+
+Evidence, CheckResult, ReleaseRecord, Waiver, PlatformReceipt, SBOM, ArtifactAttestation.
+
+## Success Criteria
+
+### Measurable Outcomes
+
+- **SC-011-001** — The linked test suite proves that stale or absent proof blocks acceptance and signed owner approval only permits policy-authorized waivers.
+- **SC-011-002** — The linked test suite proves that acceptance scenarios 1–4 pass with current artifact versions and real SDD invocations where required.
+- **SC-011-003** — The linked test suite proves that acceptance scenarios 5–8 pass on an integrated revision with deterministic protection checks and evidence.
+- **SC-011-004** — The linked test suite proves that acceptance scenarios 9–10 emit local and live receipts, and missing live preconditions remain visible as not run.
+- **SC-011-005** — The linked test suite proves that isolated uv installs and artifact digests validate published intent on each target platform, with offline mandatory checks separate from opt-in vendor checks.
+- **SC-011-006** — The linked test suite proves that doc examples invoke real installed command paths and generated schema/API references match the integrated release.
+- **SC-011-007** — The linked test suite proves that acceptance scenario 11 proves completeness and a prepared record cannot claim publication or untested capabilities.
+- **SC-011-008** — A current Spec Kit delivery fixture reaches Evolution with a scoped receipt, leaves only one canonical spec/plan/backlog, and records the actual upstream component versions and qualification gaps.
+
+## Assumptions
+
+Use the [constitution](../../.specify/memory/constitution.md), [project index](../../docs/project/index.md) and [ADR](../../docs/project/adr.md). Capabilities that lack verified prerequisites remain explicitly unavailable.

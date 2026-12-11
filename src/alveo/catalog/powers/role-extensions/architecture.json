@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "identity": {
+    "namespace": "alveo",
+    "id": "architecture",
+    "version": "1.0.0"
+  },
+  "role": {
+    "namespace": "alveo",
+    "id": "architect",
+    "version": "1.0.0"
+  },
+  "guidance": "Link the current requirements and decisions to service boundaries, dependencies and interfaces. Explain reversibility and identify approval or validation needed before a proposed design change."
+}

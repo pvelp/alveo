@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "identity": {
+    "namespace": "alveo",
+    "id": "devsecops",
+    "version": "1.0.0"
+  },
+  "role": {
+    "namespace": "alveo",
+    "id": "devops",
+    "version": "1.0.0"
+  },
+  "guidance": "Inventory owner-approved CI and deployment declarations. Compare requested permissions, dependency pins and review requirements with the documented policy. Record uncertainties and propose offline remediation. Keep credentials and execution outside the review."
+}

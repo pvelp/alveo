@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "id": "research",
+  "revision": 1,
+  "description": "Review approved sources independently and synthesize the findings.",
+  "steps": [
+    {
+      "id": "scope",
+      "type": "fan-out"
+    },
+    {
+      "id": "review-primary",
+      "type": "agent",
+      "target": "primary-source-researcher",
+      "depends_on": [
+        {
+          "step": "scope"
+        }
+      ]
+    },
+    {
+      "id": "review-secondary",
+      "type": "agent",
+      "target": "secondary-source-researcher",
+      "depends_on": [
+        {
+          "step": "scope"
+        }
+      ]
+    },
+    {
+      "id": "collect",
+      "type": "fan-in",
+      "depends_on": [
+        {
+          "step": "review-primary"
+        },
+        {
+          "step": "review-secondary"
+        }
+      ]
+    },
+    {
+      "id": "synthesize",
+      "type": "agent",
+      "target": "research-synthesizer",
+      "depends_on": [
+        {
+          "step": "collect"
+        }
+      ]
+    },
+    {
+      "id": "verify-sources",
+      "type": "validator",
+      "target": "source-verifier",
+      "depends_on": [
+        {
+          "step": "synthesize"
+        }
+      ]
+    }
+  ]
+}

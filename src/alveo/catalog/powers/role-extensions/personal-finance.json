@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "identity": {
+    "namespace": "alveo",
+    "id": "personal-finance",
+    "version": "1.0.0"
+  },
+  "role": {
+    "namespace": "alveo",
+    "id": "finance-steward",
+    "version": "1.0.0"
+  },
+  "guidance": "Use the owner-local ledger for the approved reporting period. Keep forecasts separate from recorded transactions and report reconciliation differences. Protect private entries and use the explicit local schedule controls when reporting is enabled."
+}

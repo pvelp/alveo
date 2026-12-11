@@ -1,0 +1,666 @@
+"""Owner-local registry transactions for verified inert packages and immutable lock generations."""
+
+import hashlib
+import json
+import os
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from tempfile import TemporaryDirectory
+from typing import Annotated, Literal
+
+from pydantic import Field, StringConstraints, model_validator
+
+from alveo.bootstrap.discovery import _directory, _read
+from alveo.bootstrap.project import registration_status
+from alveo.config.models import ConfigModel
+from alveo.domain.roles import DefinitionRef, Items, SchemaV1
+from alveo.security.intake import (
+    BundleLock,
+    PackageProvenance,
+    _destination,
+    _publish,
+    _relative,
+    _verified,
+    _VerifiedBundle,
+)
+from alveo.storage import (
+    _DATABASE_NAME,
+    ConcurrentWrite,
+    EventInput,
+    IdempotencyConflict,
+    LocalEventStore,
+    ProjectScope,
+    StoredEvent,
+    owner_storage_location,
+)
+from alveo.storage._atomic import rename_no_replace
+
+from ._local import RegistryError, decode_definition
+from .resolution import CatalogSource, RegistryAudience, RevisionPin, resolve_local_registry
+
+type Digest = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
+type LockKind = Literal["skill", "power"]
+type Operation = Literal["install", "update", "remove", "rollback", "revoke"]
+type RevisionKey = tuple[str, str, str, str]
+type RevisionBinding = tuple[RevisionPin, PackageProvenance | None]
+_STREAM = "registry-lock-generations"
+_EVENT = "registry.locks-committed"
+_INDEX = PurePosixPath("catalog-index.json")
+_MAX_LOCK = 8 * 1024 * 1024
+_MAX_HISTORY = 1024
+
+
+class RegistryLifecycleError(RegistryError):
+    """The local package or active registry revision cannot be trusted for this operation."""
+
+
+@dataclass(frozen=True, slots=True)
+class BundleInputs:
+    archive: Path
+    lock: Path
+    trust: Path
+    signature: Path | None = None
+
+    def verify(self) -> _VerifiedBundle:
+        return _verified(self.archive, self.lock, self.trust, self.signature)
+
+
+class _Index(ConfigModel):
+    schema_version: SchemaV1
+    root: RevisionPin
+    pins: Annotated[tuple[RevisionPin, ...], Field(min_length=1, max_length=128, strict=False)]
+
+
+class LockedEntry(ConfigModel):
+    root: RevisionPin
+    bundle: BundleLock
+    trust_sha256: Digest
+    trust_mode: Literal["ed25519", "owner-pinned-local"]
+    resolution_sha256: Digest
+    closure: Annotated[tuple[RevisionPin, ...], Field(min_length=1, max_length=128, strict=False)]
+
+    @property
+    def slot(self) -> tuple[str, str, str]:
+        return self.root.kind, self.root.identity.namespace, self.root.identity.id
+
+    @property
+    def content_digests(self) -> set[str]:
+        return {
+            self.bundle.archive_sha256,
+            *(pin.sha256 for pin in self.closure),
+            *(resource.sha256 for pin in self.closure for resource in pin.resources),
+        }
+
+    def revision_bindings(self) -> dict[RevisionKey, RevisionBinding]:
+        provenance = {
+            (item.package, item.version, item.source): item
+            for item in (self.bundle.provenance, *self.bundle.dependencies)
+        }
+        return {
+            (pin.kind, *pin.identity.key): (
+                pin,
+                provenance.get((pin.identity.id, pin.identity.version, pin.source)),
+            )
+            for pin in self.closure
+        }
+
+
+class RegistryLocks(ConfigModel):
+    entries: Annotated[tuple[LockedEntry, ...], Field(max_length=32, strict=False)] = ()
+    revoked: Items[Digest] = ()
+
+    @model_validator(mode="after")
+    def check_slots(self) -> "RegistryLocks":
+        if len({entry.slot for entry in self.entries}) != len(self.entries):
+            raise ValueError("An active registry root needs one source and revision.")
+        revisions: dict[tuple[str, str, str], RevisionPin] = {}
+        for entry in self.entries:
+            for pin in entry.closure:
+                key = (pin.kind, pin.identity.namespace, pin.identity.id)
+                if revisions.setdefault(key, pin) != pin:
+                    raise ValueError(
+                        "Active registry roots require conflicting dependency revisions."
+                    )
+        return self
+
+    @property
+    def digest(self) -> str:
+        return _digest(self.model_dump(mode="json"))
+
+
+class LockPlan(ConfigModel):
+    schema_version: SchemaV1 = 1
+    scope_id: Digest
+    preimage: str | None
+    operation: Operation
+    selection: str
+    locks: RegistryLocks
+
+    @property
+    def digest(self) -> str:
+        return _digest(self.model_dump(mode="json"))
+
+    def to_dict(self) -> dict[str, object]:
+        return {**self.model_dump(mode="json"), "status": "preview", "digest": self.digest}
+
+
+class RegistryGenerationRef(ConfigModel):
+    schema_version: SchemaV1 = 1
+    scope_id: Digest
+    revision: Annotated[str, StringConstraints(pattern=r"^registry-[a-f0-9]{64}$")]
+    state_sha256: Digest
+    skills_sha256: Digest
+    powers_sha256: Digest
+
+
+def _encoded(value: object) -> bytes:
+    return json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode()
+
+
+def _digest(value: object) -> str:
+    return hashlib.sha256(_encoded(value)).hexdigest()
+
+
+def _from_event(event: StoredEvent) -> LockPlan:
+    plan = decode_definition(
+        event.payload_json.encode(), LockPlan, label="registry journal", as_json=True
+    )
+    if (
+        event.event_id != f"registry-{plan.digest}"
+        or event.kind != _EVENT
+        or event.causation_id != plan.preimage
+    ):
+        raise RegistryLifecycleError("The committed registry revision has an invalid binding.")
+    return plan
+
+
+def _content_path(directory: Path, entry: LockedEntry, scope_id: str) -> Path:
+    return directory / f"registry-content-{scope_id}-{entry.bundle.archive_sha256}"
+
+
+def _read_index(path: Path, bundle: BundleLock) -> _Index:
+    with _directory(None, path.parts[1:]) as fd:
+        declared = {file.path: file for file in bundle.files}
+        if _INDEX.as_posix() not in declared:
+            raise RegistryLifecycleError(
+                "A reviewed bundle requires its exact catalog-index.json pin."
+            )
+        for pin in bundle.files:
+            data = _read(fd, _relative(pin.path), pin.size)
+            if len(data) != pin.size or hashlib.sha256(data).hexdigest() != pin.sha256:
+                raise RegistryLifecycleError(
+                    "The retained package differs from its immutable file pins."
+                )
+        return decode_definition(
+            _read(fd, _INDEX, declared[str(_INDEX)].size),
+            _Index,
+            label="reviewed registry index",
+            as_json=True,
+        )
+
+
+def _resolve_entry(
+    audience: RegistryAudience,
+    path: Path,
+    bundle: BundleLock,
+    trust_sha256: str,
+    trust_mode: Literal["ed25519", "owner-pinned-local"],
+) -> LockedEntry:
+    index = _read_index(path, bundle)
+    root = index.root
+    provenance = bundle.provenance
+    if root.kind not in ("skill", "power") or (
+        root.source,
+        root.identity.id,
+        root.identity.version,
+    ) != (provenance.source, provenance.package, provenance.version):
+        raise RegistryLifecycleError(
+            "The root Skill or Power differs from approved package provenance."
+        )
+    files = {item.path: item.sha256 for item in bundle.files}
+    for pin in index.pins:
+        if pin.source != root.source or files.get(pin.path) != pin.sha256:
+            raise RegistryLifecycleError(
+                "A selected definition requires an exact reviewed pin in the bundle."
+            )
+        parent = PurePosixPath(pin.path).parent
+        if any(
+            files.get((parent / member.path).as_posix()) != member.sha256
+            for member in pin.resources
+        ):
+            raise RegistryLifecycleError(
+                "A selected resource requires an exact reviewed pin in the bundle."
+            )
+    source = CatalogSource(
+        id=root.source,
+        namespace=root.identity.namespace,
+        visibility="project",
+        root=path,
+        tenant=audience.tenant,
+        project=audience.project,
+    )
+    resolution = resolve_local_registry(audience, (source,), index.pins, root=root)
+    return LockedEntry(
+        root=root,
+        bundle=bundle,
+        trust_sha256=trust_sha256,
+        trust_mode=trust_mode,
+        resolution_sha256=resolution.digest,
+        closure=resolution.ordered,
+    )
+
+
+def _lock_bytes(locks: RegistryLocks, kind: LockKind) -> bytes:
+    pins = {pin for item in locks.entries for pin in item.closure if pin.kind == kind}
+    return (
+        _encoded(
+            {
+                "schema_version": 1,
+                "entries": [
+                    item.model_dump(mode="json") for item in locks.entries if item.root.kind == kind
+                ],
+                "required_pins": [
+                    pin.model_dump(mode="json")
+                    for pin in sorted(pins, key=lambda member: member.identity.key)
+                ],
+                "revoked": locks.revoked,
+            }
+        )
+        + b"\n"
+    )
+
+
+class RegistryLifecycle:
+    """One registered project with owner-private package storage and a single lock authority."""
+
+    def __init__(self, root: Path, directory: Path) -> None:
+        registration = registration_status(root)
+        if registration.get("status") != "registered":
+            raise RegistryLifecycleError(
+                "Registry lock operations require an approved project registration."
+            )
+        self.root = Path(str(registration["root"]))
+        self.instance = str(registration["registration_instance"])
+        self.location = owner_storage_location(directory)
+        self.audience = RegistryAudience(
+            tenant="local", project=str(registration["project_id"]), user="owner"
+        )
+        self.scope_id = _digest(
+            [str(self.root), self.instance, str(self.location[0]), self.location[1]]
+        )
+        self.scope = ProjectScope(tenant_id="local-registry", project_id=self.scope_id)
+
+    def _journal(self, *, create: bool = False) -> LocalEventStore | None:
+        if registration_status(self.root).get("registration_instance") != self.instance:
+            raise RegistryLifecycleError("The reviewed registry project registration changed.")
+        if owner_storage_location(self.location[0]) != self.location:
+            raise RegistryLifecycleError("The reviewed private registry directory changed.")
+        if not create:
+            with _directory(None, self.location[0].parts[1:]) as fd:
+                try:
+                    os.stat(_DATABASE_NAME, dir_fd=fd, follow_symlinks=False)
+                except FileNotFoundError:
+                    return None
+        return LocalEventStore(self.location[0], create=create, expected_location=self.location)
+
+    def _history(self, journal: LocalEventStore | None) -> tuple[tuple[str, RegistryLocks], ...]:
+        if journal is None:
+            return ()
+        history: list[tuple[str, RegistryLocks]] = []
+        head = journal.head_sequence(self.scope)
+        cursor = 0
+        while cursor < head:
+            events = journal.read_events(self.scope, after_sequence=cursor, correlation_id=_STREAM)
+            if not events:
+                break
+            for event in events:
+                if event.sequence > head:
+                    return tuple(history)
+                plan = _from_event(event)
+                if plan.scope_id != self.scope_id or plan.preimage != (
+                    history[-1][0] if history else None
+                ):
+                    raise RegistryLifecycleError(
+                        "The registry journal failed its expected-revision chain."
+                    )
+                history.append((event.event_id, plan.locks))
+                if len(history) > _MAX_HISTORY:
+                    raise RegistryLifecycleError(
+                        "Registry lock history exceeds its supported bound."
+                    )
+            cursor = events[-1].sequence
+        return tuple(history)
+
+    def _candidate(self, inputs: BundleInputs) -> LockedEntry:
+        verified = inputs.verify()
+        with TemporaryDirectory(prefix="alveo-registry-") as temp:
+            target = Path(temp).resolve() / "package"
+            with _destination(target) as (parent, name):
+                _publish(parent, name, verified)
+            return _resolve_entry(
+                self.audience, target, verified.lock, verified.trust_sha256, verified.trust_mode
+            )
+
+    def plan_install(self, inputs: BundleInputs) -> LockPlan:
+        history = self._history(self._journal())
+        revision, locks = history[-1] if history else (None, RegistryLocks())
+        entry = self._candidate(inputs)
+        self._check_revocation((entry,), locks.revoked)
+        self._check_revision_history(entry, history)
+        entries = {item.slot: item for item in locks.entries}
+        operation: Operation = "update" if entry.slot in entries else "install"
+        entries[entry.slot] = entry
+        return self._plan(
+            revision,
+            operation,
+            entry.bundle.archive_sha256,
+            RegistryLocks(
+                entries=tuple(entries[key] for key in sorted(entries)), revoked=locks.revoked
+            ),
+        )
+
+    def plan_remove(self, kind: LockKind, identity: DefinitionRef) -> LockPlan:
+        history = self._history(self._journal())
+        revision, locks = history[-1] if history else (None, RegistryLocks())
+        entries = tuple(
+            entry
+            for entry in locks.entries
+            if (entry.root.kind, entry.root.identity) != (kind, identity)
+        )
+        if entries == locks.entries:
+            raise RegistryLifecycleError(
+                "The exact requested version is not active in this registry."
+            )
+        return self._plan(
+            revision,
+            "remove",
+            "/".join(identity.key),
+            RegistryLocks(entries=entries, revoked=locks.revoked),
+        )
+
+    def plan_rollback(self, target: str) -> LockPlan:
+        history = self._history(self._journal())
+        selected = dict(history).get(target)
+        if selected is None:
+            raise RegistryLifecycleError(
+                "The requested historical registry revision was not found."
+            )
+        revision, current = history[-1]
+        self._check_revocation(selected.entries, current.revoked)
+        for entry in selected.entries:
+            self._check_revision_history(entry, history)
+        return self._plan(
+            revision,
+            "rollback",
+            target,
+            RegistryLocks(entries=selected.entries, revoked=current.revoked),
+        )
+
+    def plan_revoke(self, digest: Digest) -> LockPlan:
+        history = self._history(self._journal())
+        revision, current = history[-1] if history else (None, RegistryLocks())
+        revoked = {digest, *current.revoked}
+        for _, snapshot in history:
+            for entry in snapshot.entries:
+                if entry.bundle.archive_sha256 == digest:
+                    revoked.add(entry.root.sha256)
+        entries = tuple(entry for entry in current.entries if not entry.content_digests & revoked)
+        return self._plan(
+            revision,
+            "revoke",
+            digest,
+            RegistryLocks(entries=entries, revoked=tuple(sorted(revoked))),
+        )
+
+    def _plan(
+        self, preimage: str | None, operation: Operation, selection: str, locks: RegistryLocks
+    ) -> LockPlan:
+        return LockPlan(
+            scope_id=self.scope_id,
+            preimage=preimage,
+            operation=operation,
+            selection=selection,
+            locks=locks,
+        )
+
+    @staticmethod
+    def _check_revocation(entries: tuple[LockedEntry, ...], revoked: tuple[str, ...]) -> None:
+        if any(entry.content_digests.intersection(revoked) for entry in entries):
+            raise RegistryLifecycleError(
+                "The requested registry revision contains revoked content."
+            )
+
+    @staticmethod
+    def _check_revision_history(
+        entry: LockedEntry, history: tuple[tuple[str, RegistryLocks], ...]
+    ) -> None:
+        candidate = entry.revision_bindings()
+        for _, observed in history:
+            for prior in observed.entries:
+                if (
+                    prior.root.kind == entry.root.kind
+                    and prior.root.identity == entry.root.identity
+                ):
+                    if prior != entry:
+                        raise RegistryLifecycleError(
+                            "The reviewed immutable revision has different provenance or bytes."
+                        )
+                for key, binding in prior.revision_bindings().items():
+                    if key in candidate and candidate[key] != binding:
+                        raise RegistryLifecycleError(
+                            "A transitive immutable revision has different pins or provenance."
+                        )
+
+    def apply(
+        self, plan: LockPlan, approved_digest: str, *, inputs: BundleInputs | None = None
+    ) -> dict[str, object]:
+        if plan.scope_id != self.scope_id or approved_digest != plan.digest:
+            raise RegistryLifecycleError(
+                "Approval does not match the reviewed local registry plan."
+            )
+        identifier = f"registry-{plan.digest}"
+        previous = self.replay(approved_digest)
+        if previous is not None:
+            return previous
+        existing_journal = self._journal()
+        history = self._history(existing_journal)
+        preimage = history[-1][0] if history else None
+        if plan.preimage != preimage:
+            raise RegistryLifecycleError(
+                "The registry lock revision changed after the reviewed preview."
+            )
+        self._require_plan(plan, inputs)
+        self._check_revocation(plan.locks.entries, plan.locks.revoked)
+        if inputs is not None:
+            self._retain_content(plan, inputs)
+        self._verify_entries(plan.locks)
+        if history and history[-1][1] == plan.locks:
+            return self._view(*history[-1])
+        self._publish_locks(plan.locks)
+        journal = self._journal(create=True)
+        assert journal is not None
+        for _ in range(4):
+            head = journal.head_sequence(self.scope)
+            if (existing := journal.get_event(self.scope, identifier)) is not None:
+                return self._view(existing.event_id, _from_event(existing).locks)
+            history = self._history(journal)
+            if (history[-1][0] if history else None) != plan.preimage or len(
+                history
+            ) >= _MAX_HISTORY:
+                raise RegistryLifecycleError(
+                    "The registry lock revision changed or history reached its limit."
+                )
+            try:
+                event = journal.append(
+                    self.scope,
+                    EventInput(
+                        event_id=identifier,
+                        actor_id=self.audience.user,
+                        kind=_EVENT,
+                        correlation_id=_STREAM,
+                        causation_id=plan.preimage,
+                        payload=plan.model_dump(mode="json"),
+                    ),
+                    expected_sequence=head,
+                )
+                return self._view(event.event_id, _from_event(event).locks)
+            except (ConcurrentWrite, IdempotencyConflict):
+                continue
+        raise RegistryLifecycleError(
+            "The registry journal changed during activation. Retry the same reviewed plan."
+        )
+
+    def _require_plan(self, plan: LockPlan, inputs: BundleInputs | None) -> None:
+        if plan.operation in ("install", "update"):
+            if inputs is None:
+                raise RegistryLifecycleError(
+                    "An install needs its exact reviewed local bundle inputs."
+                )
+            current = self.plan_install(inputs)
+        elif inputs is not None:
+            raise RegistryLifecycleError("Bundle inputs apply only to an install or update.")
+        elif plan.operation == "rollback":
+            current = self.plan_rollback(plan.selection)
+        elif plan.operation == "revoke":
+            current = self.plan_revoke(plan.selection)
+        else:
+            history = self._history(self._journal())
+            removed = (
+                tuple(entry for entry in history[-1][1].entries if entry not in plan.locks.entries)
+                if history
+                else ()
+            )
+            if len(removed) != 1 or removed[0].root.kind not in ("skill", "power"):
+                raise RegistryLifecycleError("Removal must select one exact active Skill or Power.")
+            current = self.plan_remove(removed[0].root.kind, removed[0].root.identity)
+        if current != plan:
+            raise RegistryLifecycleError(
+                "The approved registry plan no longer matches current inputs."
+            )
+
+    def _retain_content(self, plan: LockPlan, inputs: BundleInputs) -> None:
+        verified = inputs.verify()
+        entry = next(
+            (
+                entry
+                for entry in plan.locks.entries
+                if entry.bundle.archive_sha256 == plan.selection
+            ),
+            None,
+        )
+        if entry is None or (entry.bundle, entry.trust_sha256, entry.trust_mode) != (
+            verified.lock,
+            verified.trust_sha256,
+            verified.trust_mode,
+        ):
+            raise RegistryLifecycleError(
+                "The package or trust record differs from the reviewed inputs."
+            )
+        target = _content_path(self.location[0], entry, self.scope_id)
+        with _destination(target) as (parent, name):
+            directory = os.fstat(parent)
+            if (directory.st_dev, directory.st_ino) != self.location[1]:
+                raise RegistryLifecycleError("The reviewed private registry directory changed.")
+            if not os.path.lexists(target):
+                try:
+                    _publish(parent, name, verified)
+                except ValueError:
+                    if not os.path.lexists(target):
+                        raise
+
+    def _publish_locks(self, locks: RegistryLocks) -> None:
+        target = self.location[0] / f"registry-locks-{self.scope_id}-{locks.digest}"
+        if not os.path.lexists(target):
+            with TemporaryDirectory(prefix=".registry-locks-", dir=self.location[0]) as temp:
+                staged = Path(temp)
+                for kind in ("skill", "power"):
+                    with (staged / f"{kind}s.lock").open("xb") as stream:
+                        os.fchmod(stream.fileno(), 0o600)
+                        stream.write(_lock_bytes(locks, kind))
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                with _directory(None, staged.parts[1:]) as fd:
+                    os.fsync(fd)
+                with _directory(None, self.location[0].parts[1:]) as parent:
+                    directory = os.fstat(parent)
+                    if (directory.st_dev, directory.st_ino) != self.location[1]:
+                        raise RegistryLifecycleError(
+                            "The reviewed private registry directory changed."
+                        )
+                    try:
+                        rename_no_replace(parent, staged.name, parent, target.name)
+                    except FileExistsError:
+                        pass
+                    os.fsync(parent)
+        self._checked_locks(locks)
+
+    def _checked_locks(self, locks: RegistryLocks) -> dict[str, str]:
+        target = self.location[0] / f"registry-locks-{self.scope_id}-{locks.digest}"
+        with _directory(None, target.parts[1:]) as fd:
+            for kind in ("skill", "power"):
+                if _read(fd, PurePosixPath(f"{kind}s.lock"), _MAX_LOCK) != _lock_bytes(locks, kind):
+                    raise RegistryLifecycleError(
+                        "The published lock generation differs from its journal."
+                    )
+        return {key: str(target / f"{key}.lock") for key in ("skills", "powers")}
+
+    def _view(self, revision: str | None, locks: RegistryLocks) -> dict[str, object]:
+        return {
+            **locks.model_dump(mode="json"),
+            "revision": revision,
+            "locks": self._checked_locks(locks) if revision else {},
+            "state_sha256": locks.digest,
+        }
+
+    def inspect(self) -> dict[str, object]:
+        history = self._history(self._journal())
+        revision, locks = history[-1] if history else (None, RegistryLocks())
+        self._verify_entries(locks)
+        return self._view(revision, locks)
+
+    def generation_reference(self) -> RegistryGenerationRef | None:
+        """Return the active checked lock generation for a future contextual binding."""
+        for _ in range(4):
+            history = self._history(self._journal())
+            if not history:
+                return None
+            revision, locks = history[-1]
+            for entry in locks.entries:
+                self._check_revision_history(entry, history)
+            self._verify_entries(locks)
+            self._checked_locks(locks)
+            current = self._history(self._journal())
+            if current and current[-1][0] == revision:
+                return RegistryGenerationRef(
+                    scope_id=self.scope_id,
+                    revision=revision,
+                    state_sha256=locks.digest,
+                    skills_sha256=hashlib.sha256(_lock_bytes(locks, "skill")).hexdigest(),
+                    powers_sha256=hashlib.sha256(_lock_bytes(locks, "power")).hexdigest(),
+                )
+        raise RegistryLifecycleError(
+            "The active registry lock generation changed during inspection."
+        )
+
+    def _verify_entries(self, locks: RegistryLocks) -> None:
+        self._check_revocation(locks.entries, locks.revoked)
+        for entry in locks.entries:
+            resolved = _resolve_entry(
+                self.audience,
+                _content_path(self.location[0], entry, self.scope_id),
+                entry.bundle,
+                entry.trust_sha256,
+                entry.trust_mode,
+            )
+            if resolved != entry:
+                raise RegistryLifecycleError(
+                    "The retained package has a different exact resolution."
+                )
+
+    def replay(self, approved_digest: str) -> dict[str, object] | None:
+        """Return a committed receipt without re-applying its old plan."""
+        if len(approved_digest) != 64 or any(c not in "0123456789abcdef" for c in approved_digest):
+            raise RegistryLifecycleError("An exact registry review digest is required.")
+        journal = self._journal()
+        event = journal.get_event(self.scope, f"registry-{approved_digest}") if journal else None
+        return self._view(event.event_id, _from_event(event).locks) if event else None

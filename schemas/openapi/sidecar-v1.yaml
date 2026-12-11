@@ -1,0 +1,1641 @@
+openapi: 3.1.0
+info:
+  title: ALVEO local sidecar
+  version: '1'
+paths:
+  /healthz:
+    get:
+      summary: Health
+      operationId: health_healthz_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Health Healthz Get
+  /v1/projects:
+    get:
+      summary: Projects
+      operationId: projects_v1_projects_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 32
+          minimum: 1
+          default: 25
+          title: Limit
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 1024
+          - type: 'null'
+          title: Cursor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_ProjectView_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/tenants/{tenant}/projects/{project}/context:
+    get:
+      summary: Context
+      operationId: context_v1_tenants__tenant__projects__project__context_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: tenant
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Tenant
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Project
+      - name: feature
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/FeaturePath'
+          - type: 'null'
+          title: Feature
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextView'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/tenants/{tenant}/projects/{project}/tasks:
+    get:
+      summary: Tasks
+      operationId: tasks_v1_tenants__tenant__projects__project__tasks_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: tenant
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Tenant
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Project
+      - name: feature
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          title: Feature
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 1024
+          - type: 'null'
+          title: Cursor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_TaskView_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/tenants/{tenant}/projects/{project}/runs/plan:
+    post:
+      summary: Plan
+      operationId: plan_v1_tenants__tenant__projects__project__runs_plan_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: tenant
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Tenant
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanView'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/tenants/{tenant}/projects/{project}/runs:
+    post:
+      summary: Enqueue
+      operationId: enqueue_v1_tenants__tenant__projects__project__runs_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: tenant
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Tenant
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnqueueRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunView'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/tenants/{tenant}/projects/{project}/runs/{run_id}:
+    get:
+      summary: Run
+      operationId: run_v1_tenants__tenant__projects__project__runs__run_id__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: tenant
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Tenant
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Project
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Run Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunView'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/tenants/{tenant}/projects/{project}/runs/{run_id}/cancel:
+    post:
+      summary: Cancel
+      operationId: cancel_v1_tenants__tenant__projects__project__runs__run_id__cancel_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: tenant
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Tenant
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Project
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Run Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmptyRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunView'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/tenants/{tenant}/projects/{project}/runs/{run_id}/events:
+    get:
+      summary: Events
+      operationId: events_v1_tenants__tenant__projects__project__runs__run_id__events_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: tenant
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Tenant
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Project
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Run Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 100
+          title: Limit
+      - name: last-event-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 1024
+          - type: 'null'
+          title: Last-Event-Id
+      responses:
+        '200':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /ag-ui:
+    post:
+      summary: Observe
+      operationId: observe_ag_ui_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunAgentInput'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            text/event-stream: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+components:
+  schemas:
+    ActivityMessage:
+      properties:
+        subagentRunId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Subagentrunid
+        id:
+          type: string
+          title: Id
+        role:
+          type: string
+          const: activity
+          title: Role
+          default: activity
+        activityType:
+          type: string
+          title: Activitytype
+        content:
+          additionalProperties: true
+          type: object
+          title: Content
+        metadata:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata
+      additionalProperties: true
+      type: object
+      required:
+      - id
+      - activityType
+      - content
+      title: ActivityMessage
+      description: 'Structured progress that is not conversation content, materialised
+        as a
+
+        message so it keeps its place in the sequence. Stands alone rather than
+
+        composing BaseMessage, because its content is an object rather than a
+
+        string.'
+    ArtifactView:
+      properties:
+        kind:
+          type: string
+          title: Kind
+        path:
+          type: string
+          title: Path
+        sha256:
+          $ref: '#/components/schemas/Digest'
+      type: object
+      required:
+      - kind
+      - path
+      - sha256
+      title: ArtifactView
+    AssistantMessage:
+      properties:
+        subagentRunId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Subagentrunid
+        id:
+          type: string
+          title: Id
+        role:
+          type: string
+          const: assistant
+          title: Role
+          default: assistant
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        encryptedValue:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Encryptedvalue
+        metadata:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata
+        content:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Content
+        toolCalls:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/ToolCall'
+            type: array
+          - type: 'null'
+          title: Toolcalls
+      additionalProperties: true
+      type: object
+      required:
+      - id
+      title: AssistantMessage
+      description: 'A message from the agent. Content is optional because a turn may
+        consist
+
+        only of tool calls.'
+    AudioPart:
+      properties:
+        type:
+          type: string
+          const: audio
+          title: Type
+          default: audio
+        id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Id
+        source:
+          oneOf:
+          - $ref: '#/components/schemas/DataSource'
+          - $ref: '#/components/schemas/UrlSource'
+          - $ref: '#/components/schemas/FileSource'
+          title: Source
+          discriminator:
+            propertyName: type
+            mapping:
+              data: '#/components/schemas/DataSource'
+              file: '#/components/schemas/FileSource'
+              url: '#/components/schemas/UrlSource'
+        metadata:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Metadata
+      additionalProperties: true
+      type: object
+      required:
+      - source
+      title: AudioPart
+      description: An audio part.
+    Context:
+      properties:
+        description:
+          type: string
+          title: Description
+        value:
+          type: string
+          title: Value
+      additionalProperties: true
+      type: object
+      required:
+      - description
+      - value
+      title: Context
+      description: 'A named piece of ambient information given to the agent for the
+        run,
+
+        distinct from the conversation.'
+    ContextView:
+      properties:
+        provider:
+          type: string
+          const: spec-kit
+          title: Provider
+        version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Version
+        integration:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Integration
+        installed_integrations:
+          items:
+            type: string
+          type: array
+          title: Installed Integrations
+        feature:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Feature
+        feature_source:
+          anyOf:
+          - type: string
+            enum:
+            - explicit
+            - marker
+          - type: 'null'
+          title: Feature Source
+        artifacts:
+          items:
+            $ref: '#/components/schemas/ArtifactView'
+          type: array
+          title: Artifacts
+        missing_artifacts:
+          items:
+            type: string
+          type: array
+          title: Missing Artifacts
+      type: object
+      required:
+      - provider
+      - version
+      - integration
+      - installed_integrations
+      - feature
+      - feature_source
+      - artifacts
+      - missing_artifacts
+      title: ContextView
+    DataSource:
+      properties:
+        type:
+          type: string
+          const: data
+          title: Type
+          default: data
+        value:
+          type: string
+          title: Value
+        mimeType:
+          type: string
+          title: Mimetype
+      additionalProperties: true
+      type: object
+      required:
+      - value
+      - mimeType
+      title: DataSource
+      description: Bytes carried inline.
+    DeveloperMessage:
+      properties:
+        subagentRunId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Subagentrunid
+        id:
+          type: string
+          title: Id
+        role:
+          type: string
+          const: developer
+          title: Role
+          default: developer
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        encryptedValue:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Encryptedvalue
+        metadata:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata
+        content:
+          type: string
+          title: Content
+      additionalProperties: true
+      type: object
+      required:
+      - id
+      - content
+      title: DeveloperMessage
+      description: Instructions from the application developer.
+    Digest:
+      type: string
+      pattern: ^[a-f0-9]{64}$
+    DocumentPart:
+      properties:
+        type:
+          type: string
+          const: document
+          title: Type
+          default: document
+        id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Id
+        source:
+          oneOf:
+          - $ref: '#/components/schemas/DataSource'
+          - $ref: '#/components/schemas/UrlSource'
+          - $ref: '#/components/schemas/FileSource'
+          title: Source
+          discriminator:
+            propertyName: type
+            mapping:
+              data: '#/components/schemas/DataSource'
+              file: '#/components/schemas/FileSource'
+              url: '#/components/schemas/UrlSource'
+        metadata:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Metadata
+      additionalProperties: true
+      type: object
+      required:
+      - source
+      title: DocumentPart
+      description: A document part.
+    EmptyRequest:
+      properties: {}
+      additionalProperties: false
+      type: object
+      title: EmptyRequest
+    EnqueueRequest:
+      properties:
+        feature:
+          $ref: '#/components/schemas/FeaturePath'
+        task_id:
+          $ref: '#/components/schemas/TaskId'
+        risk:
+          $ref: '#/components/schemas/RiskLevel'
+          default: standard
+        approve_plan:
+          $ref: '#/components/schemas/Digest'
+      additionalProperties: false
+      type: object
+      required:
+      - feature
+      - task_id
+      - approve_plan
+      title: EnqueueRequest
+    FeaturePath:
+      type: string
+      maxLength: 1024
+      minLength: 1
+    FileSource:
+      properties:
+        type:
+          type: string
+          const: file
+          title: Type
+          default: file
+        value:
+          type: string
+          title: Value
+        provider:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Provider
+        mimeType:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mimetype
+      additionalProperties: true
+      type: object
+      required:
+      - value
+      title: FileSource
+      description: 'Bytes already at the provider, named by a handle the provider
+        issued: an
+
+        OpenAI or Anthropic file id, a Gemini file URI, a storage URL only that
+
+        provider can read. No bytes travel and nothing is fetched. Only the
+
+        provider that minted the handle can resolve it; a peer that cannot drops
+
+        the part as it drops any part it cannot use.'
+    FunctionCall:
+      properties:
+        name:
+          type: string
+          title: Name
+        arguments:
+          type: string
+          title: Arguments
+      additionalProperties: true
+      type: object
+      required:
+      - name
+      - arguments
+      title: FunctionCall
+      description: The name and arguments of a tool call.
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    ImagePart:
+      properties:
+        type:
+          type: string
+          const: image
+          title: Type
+          default: image
+        id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Id
+        source:
+          oneOf:
+          - $ref: '#/components/schemas/DataSource'
+          - $ref: '#/components/schemas/UrlSource'
+          - $ref: '#/components/schemas/FileSource'
+          title: Source
+          discriminator:
+            propertyName: type
+            mapping:
+              data: '#/components/schemas/DataSource'
+              file: '#/components/schemas/FileSource'
+              url: '#/components/schemas/UrlSource'
+        metadata:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Metadata
+      additionalProperties: true
+      type: object
+      required:
+      - source
+      title: ImagePart
+      description: An image part.
+    LifecycleId:
+      type: string
+      enum:
+      - ai-dlc
+      - spec-driven
+      - direct
+      - plan-execute
+    LifecycleView:
+      properties:
+        revision:
+          type: integer
+          const: 1
+          title: Revision
+        checkpoint_owner:
+          type: string
+          const: alveo
+          title: Checkpoint Owner
+        depth:
+          $ref: '#/components/schemas/WorkflowProfile'
+        risk:
+          $ref: '#/components/schemas/RiskLevel'
+        gates:
+          items:
+            $ref: '#/components/schemas/RouteGate'
+          type: array
+          title: Gates
+        upstream_commit:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Upstream Commit
+        route_sha256:
+          $ref: '#/components/schemas/Digest'
+      type: object
+      required:
+      - revision
+      - checkpoint_owner
+      - depth
+      - risk
+      - gates
+      - upstream_commit
+      - route_sha256
+      title: LifecycleView
+    Page_ProjectView_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ProjectView'
+          type: array
+          title: Items
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Cursor
+      type: object
+      required:
+      - items
+      title: Page[ProjectView]
+    Page_TaskView_:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/TaskView'
+          type: array
+          title: Items
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Cursor
+      type: object
+      required:
+      - items
+      title: Page[TaskView]
+    PlanRequest:
+      properties:
+        feature:
+          $ref: '#/components/schemas/FeaturePath'
+        task_id:
+          $ref: '#/components/schemas/TaskId'
+        risk:
+          $ref: '#/components/schemas/RiskLevel'
+          default: standard
+      additionalProperties: false
+      type: object
+      required:
+      - feature
+      - task_id
+      title: PlanRequest
+    PlanView:
+      properties:
+        schema_version:
+          $ref: '#/components/schemas/SchemaV1'
+        project_id:
+          type: string
+          title: Project Id
+        provider:
+          type: string
+          const: spec-kit
+          title: Provider
+        lifecycle:
+          $ref: '#/components/schemas/LifecycleId'
+        lifecycle_binding:
+          anyOf:
+          - $ref: '#/components/schemas/LifecycleView'
+          - type: 'null'
+        feature:
+          type: string
+          title: Feature
+        task_id:
+          type: string
+          title: Task Id
+        story_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Story Id
+        artifacts:
+          items:
+            $ref: '#/components/schemas/ArtifactView'
+          type: array
+          title: Artifacts
+        digest:
+          $ref: '#/components/schemas/Digest'
+        state:
+          type: string
+          enum:
+          - planned
+          - cancelled
+          title: State
+      type: object
+      required:
+      - schema_version
+      - project_id
+      - provider
+      - lifecycle
+      - feature
+      - task_id
+      - story_id
+      - artifacts
+      - digest
+      - state
+      title: PlanView
+    ProjectView:
+      properties:
+        tenant:
+          type: string
+          title: Tenant
+        project:
+          type: string
+          title: Project
+        role:
+          type: string
+          enum:
+          - reader
+          - operator
+          title: Role
+      type: object
+      required:
+      - tenant
+      - project
+      - role
+      title: ProjectView
+    ReasoningMessage:
+      properties:
+        subagentRunId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Subagentrunid
+        id:
+          type: string
+          title: Id
+        role:
+          type: string
+          const: reasoning
+          title: Role
+          default: reasoning
+        content:
+          type: string
+          title: Content
+        encryptedValue:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Encryptedvalue
+        metadata:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata
+      additionalProperties: true
+      type: object
+      required:
+      - id
+      - content
+      title: ReasoningMessage
+      description: 'A span of the agent''s reasoning, materialised as a message. Stands
+        alone
+
+        rather than composing BaseMessage, because it carries no name.'
+    ResumeEntry:
+      properties:
+        interruptId:
+          type: string
+          title: Interruptid
+        status:
+          type: string
+          enum:
+          - resolved
+          - cancelled
+          title: Status
+        payload:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Payload
+        metadata:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata
+      additionalProperties: true
+      type: object
+      required:
+      - interruptId
+      - status
+      title: ResumeEntry
+      description: An answer to one interrupt, sent on the run that continues from
+        it.
+    RiskLevel:
+      type: string
+      enum:
+      - low
+      - standard
+      - high
+    RouteGate:
+      type: string
+      enum:
+      - policy-check
+      - policy-denied
+      - human-approval
+      - elevated-policy-review
+      - human-review
+      - independent-review
+      title: RouteGate
+    RunAgentInput:
+      properties:
+        threadId:
+          type: string
+          title: Threadid
+        runId:
+          type: string
+          title: Runid
+        protocolVersion:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Protocolversion
+        parentRunId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Parentrunid
+        state:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: State
+        messages:
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/DeveloperMessage'
+            - $ref: '#/components/schemas/SystemMessage'
+            - $ref: '#/components/schemas/AssistantMessage'
+            - $ref: '#/components/schemas/UserMessage'
+            - $ref: '#/components/schemas/ToolMessage'
+            - $ref: '#/components/schemas/ActivityMessage'
+            - $ref: '#/components/schemas/ReasoningMessage'
+            discriminator:
+              propertyName: role
+              mapping:
+                activity: '#/components/schemas/ActivityMessage'
+                assistant: '#/components/schemas/AssistantMessage'
+                developer: '#/components/schemas/DeveloperMessage'
+                reasoning: '#/components/schemas/ReasoningMessage'
+                system: '#/components/schemas/SystemMessage'
+                tool: '#/components/schemas/ToolMessage'
+                user: '#/components/schemas/UserMessage'
+          type: array
+          title: Messages
+        tools:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/Tool'
+            type: array
+          - type: 'null'
+          title: Tools
+        context:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/Context'
+            type: array
+          - type: 'null'
+          title: Context
+        forwardedProps:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Forwardedprops
+        resume:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/ResumeEntry'
+            type: array
+          - type: 'null'
+          title: Resume
+      additionalProperties: true
+      type: object
+      required:
+      - threadId
+      - runId
+      - messages
+      title: RunAgentInput
+      description: 'A request to run an agent. Also echoed back as RUN_STARTED.input.
+        Only
+
+        threadId, runId and messages are required: those are the three the SDKs
+
+        already agree on, and for tools and context an absent key and an empty
+
+        array mean the same thing, so requiring them would catch nothing a
+
+        producer could get wrong.'
+    RunView:
+      properties:
+        schema_version:
+          $ref: '#/components/schemas/SchemaV1'
+        project_id:
+          type: string
+          title: Project Id
+        provider:
+          type: string
+          const: spec-kit
+          title: Provider
+        lifecycle:
+          $ref: '#/components/schemas/LifecycleId'
+        lifecycle_binding:
+          anyOf:
+          - $ref: '#/components/schemas/LifecycleView'
+          - type: 'null'
+        feature:
+          type: string
+          title: Feature
+        task_id:
+          type: string
+          title: Task Id
+        story_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Story Id
+        artifacts:
+          items:
+            $ref: '#/components/schemas/ArtifactView'
+          type: array
+          title: Artifacts
+        digest:
+          $ref: '#/components/schemas/Digest'
+        state:
+          type: string
+          enum:
+          - planned
+          - cancelled
+          title: State
+        run_id:
+          $ref: '#/components/schemas/Digest'
+        sequence:
+          type: integer
+          title: Sequence
+        created_at:
+          type: string
+          title: Created At
+        cancelled_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cancelled At
+        cancellation_sequence:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Cancellation Sequence
+      type: object
+      required:
+      - schema_version
+      - project_id
+      - provider
+      - lifecycle
+      - feature
+      - task_id
+      - story_id
+      - artifacts
+      - digest
+      - state
+      - run_id
+      - sequence
+      - created_at
+      title: RunView
+    SchemaV1:
+      type: integer
+      const: 1
+    SystemMessage:
+      properties:
+        subagentRunId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Subagentrunid
+        id:
+          type: string
+          title: Id
+        role:
+          type: string
+          const: system
+          title: Role
+          default: system
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        encryptedValue:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Encryptedvalue
+        metadata:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata
+        content:
+          type: string
+          title: Content
+      additionalProperties: true
+      type: object
+      required:
+      - id
+      - content
+      title: SystemMessage
+      description: Instructions from the system.
+    TaskId:
+      type: string
+      pattern: ^T[0-9]{3,8}$
+    TaskView:
+      properties:
+        id:
+          type: string
+          title: Id
+        completed:
+          type: boolean
+          title: Completed
+        story_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Story Id
+      type: object
+      required:
+      - id
+      - completed
+      - story_id
+      title: TaskView
+    TextPart:
+      properties:
+        type:
+          type: string
+          const: text
+          title: Type
+          default: text
+        id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Id
+        text:
+          type: string
+          title: Text
+        metadata:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Metadata
+      additionalProperties: true
+      type: object
+      required:
+      - text
+      title: TextPart
+      description: A text part.
+    Tool:
+      properties:
+        name:
+          type: string
+          title: Name
+        description:
+          type: string
+          title: Description
+        parameters:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Parameters
+        metadata:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata
+      additionalProperties: true
+      type: object
+      required:
+      - name
+      - description
+      title: Tool
+      description: A tool the agent may call.
+    ToolCall:
+      properties:
+        id:
+          type: string
+          title: Id
+        type:
+          type: string
+          const: function
+          title: Type
+          default: function
+        function:
+          $ref: '#/components/schemas/FunctionCall'
+        encryptedValue:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Encryptedvalue
+        metadata:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata
+      additionalProperties: true
+      type: object
+      required:
+      - id
+      - function
+      title: ToolCall
+      description: 'A call an assistant message made. Carries no subagent attribution
+        of its
+
+        own and inherits its containing message''s, since several calls can share
+
+        one parent.'
+    ToolMessage:
+      properties:
+        subagentRunId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Subagentrunid
+        id:
+          type: string
+          title: Id
+        role:
+          type: string
+          const: tool
+          title: Role
+          default: tool
+        content:
+          anyOf:
+          - type: string
+          - items:
+              oneOf:
+              - $ref: '#/components/schemas/TextPart'
+              - $ref: '#/components/schemas/ImagePart'
+              - $ref: '#/components/schemas/AudioPart'
+              - $ref: '#/components/schemas/VideoPart'
+              - $ref: '#/components/schemas/DocumentPart'
+              discriminator:
+                propertyName: type
+                mapping:
+                  audio: '#/components/schemas/AudioPart'
+                  document: '#/components/schemas/DocumentPart'
+                  image: '#/components/schemas/ImagePart'
+                  text: '#/components/schemas/TextPart'
+                  video: '#/components/schemas/VideoPart'
+            type: array
+          title: Content
+        toolCallId:
+          type: string
+          title: Toolcallid
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+        encryptedValue:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Encryptedvalue
+        metadata:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata
+      additionalProperties: true
+      type: object
+      required:
+      - id
+      - content
+      - toolCallId
+      title: ToolMessage
+      description: 'What a tool returned, as a message in the conversation. Stands
+        alone
+
+        rather than composing BaseMessage, because it carries no name.'
+    UrlSource:
+      properties:
+        type:
+          type: string
+          const: url
+          title: Type
+          default: url
+        value:
+          type: string
+          title: Value
+        mimeType:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mimetype
+      additionalProperties: true
+      type: object
+      required:
+      - value
+      title: UrlSource
+      description: Bytes referenced by URL, fetched by whoever needs them.
+    UserMessage:
+      properties:
+        subagentRunId:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Subagentrunid
+        id:
+          type: string
+          title: Id
+        role:
+          type: string
+          const: user
+          title: Role
+          default: user
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Name
+        encryptedValue:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Encryptedvalue
+        metadata:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Metadata
+        content:
+          anyOf:
+          - type: string
+          - items:
+              oneOf:
+              - $ref: '#/components/schemas/TextPart'
+              - $ref: '#/components/schemas/ImagePart'
+              - $ref: '#/components/schemas/AudioPart'
+              - $ref: '#/components/schemas/VideoPart'
+              - $ref: '#/components/schemas/DocumentPart'
+              discriminator:
+                propertyName: type
+                mapping:
+                  audio: '#/components/schemas/AudioPart'
+                  document: '#/components/schemas/DocumentPart'
+                  image: '#/components/schemas/ImagePart'
+                  text: '#/components/schemas/TextPart'
+                  video: '#/components/schemas/VideoPart'
+            type: array
+          title: Content
+      additionalProperties: true
+      type: object
+      required:
+      - id
+      - content
+      title: UserMessage
+      description: A message from the person using the application.
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    VideoPart:
+      properties:
+        type:
+          type: string
+          const: video
+          title: Type
+          default: video
+        id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Id
+        source:
+          oneOf:
+          - $ref: '#/components/schemas/DataSource'
+          - $ref: '#/components/schemas/UrlSource'
+          - $ref: '#/components/schemas/FileSource'
+          title: Source
+          discriminator:
+            propertyName: type
+            mapping:
+              data: '#/components/schemas/DataSource'
+              file: '#/components/schemas/FileSource'
+              url: '#/components/schemas/UrlSource'
+        metadata:
+          anyOf:
+          - {}
+          - type: 'null'
+          title: Metadata
+      additionalProperties: true
+      type: object
+      required:
+      - source
+      title: VideoPart
+      description: A video part.
+    WorkflowProfile:
+      type: string
+      enum:
+      - direct
+      - standard
+      - spec
+      - mission
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer

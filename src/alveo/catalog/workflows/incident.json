@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "incident",
+  "revision": 1,
+  "description": "Record an incident from approved evidence and request human triage.",
+  "steps": [
+    {
+      "id": "record",
+      "type": "agent",
+      "target": "incident-recorder"
+    },
+    {
+      "id": "validate",
+      "type": "validator",
+      "target": "incident-record-verifier",
+      "depends_on": [
+        {
+          "step": "record"
+        }
+      ]
+    },
+    {
+      "id": "triage",
+      "type": "human",
+      "target": "incident-owner",
+      "depends_on": [
+        {
+          "step": "validate"
+        }
+      ]
+    }
+  ]
+}

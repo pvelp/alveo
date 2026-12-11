@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "plugin_api": 1,
+  "identity": {
+    "namespace": "alveo",
+    "id": "python-engineering",
+    "version": "1.0.0"
+  },
+  "summary": "Review Python changes for compatibility, testability and documented package boundaries.",
+  "components": [
+    {
+      "kind": "role-extension",
+      "ref": {
+        "namespace": "alveo",
+        "id": "python-engineering",
+        "version": "1.0.0"
+      },
+      "required": true
+    },
+    {
+      "kind": "workflow",
+      "ref": {
+        "namespace": "alveo",
+        "id": "spec-driven",
+        "version": "1.0.0"
+      },
+      "required": true
+    }
+  ],
+  "resources": {
+    "max_memory_mib": 512,
+    "max_wall_seconds": 1200,
+    "max_parallel_agents": 2
+  },
+  "trust": "review-required",
+  "dependencies": [
+    {
+      "namespace": "alveo",
+      "id": "local-review",
+      "version": "1.0.0"
+    }
+  ],
+  "permissions": [
+    {
+      "capability": "dependency",
+      "operation": "inspect",
+      "scope": "project"
+    }
+  ]
+}

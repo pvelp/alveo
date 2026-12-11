@@ -1,0 +1,362 @@
+{
+  "schema_version": 1,
+  "teams": [
+    {
+      "schema_version": 1,
+      "identity": {
+        "namespace": "alveo",
+        "id": "software-engineering",
+        "version": "1.0.0"
+      },
+      "mission": "Build and verify approved software changes.",
+      "mode": "elastic",
+      "default_workflow": "spec-driven",
+      "review_policy": "independent-agent",
+      "review_gates": [
+        "acceptance"
+      ],
+      "collaboration": [
+        "Provide canonical references and verification receipts to the independent reviewer."
+      ],
+      "max_parallel_agents": 4,
+      "max_total_agents": 12,
+      "members": [
+        {
+          "id": "lead",
+          "role": {
+            "namespace": "alveo",
+            "id": "lead",
+            "version": "1.0.0"
+          },
+          "duty": "lead"
+        },
+        {
+          "id": "analyst",
+          "role": {
+            "namespace": "alveo",
+            "id": "analyst",
+            "version": "1.0.0"
+          },
+          "duty": "support"
+        },
+        {
+          "id": "architect",
+          "role": {
+            "namespace": "alveo",
+            "id": "architect",
+            "version": "1.0.0"
+          },
+          "duty": "support"
+        },
+        {
+          "id": "backend",
+          "role": {
+            "namespace": "alveo",
+            "id": "backend",
+            "version": "1.0.0"
+          },
+          "duty": "worker"
+        },
+        {
+          "id": "frontend",
+          "role": {
+            "namespace": "alveo",
+            "id": "frontend",
+            "version": "1.0.0"
+          },
+          "duty": "worker"
+        },
+        {
+          "id": "qa",
+          "role": {
+            "namespace": "alveo",
+            "id": "qa",
+            "version": "1.0.0"
+          },
+          "duty": "support"
+        },
+        {
+          "id": "appsec",
+          "role": {
+            "namespace": "alveo",
+            "id": "appsec",
+            "version": "1.0.0"
+          },
+          "duty": "support"
+        },
+        {
+          "id": "devops",
+          "role": {
+            "namespace": "alveo",
+            "id": "devops",
+            "version": "1.0.0"
+          },
+          "duty": "support"
+        },
+        {
+          "id": "technical-writer",
+          "role": {
+            "namespace": "alveo",
+            "id": "technical-writer",
+            "version": "1.0.0"
+          },
+          "duty": "support"
+        },
+        {
+          "id": "quality-reviewer",
+          "role": {
+            "namespace": "alveo",
+            "id": "quality-reviewer",
+            "version": "1.0.0"
+          },
+          "duty": "reviewer"
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "identity": {
+        "namespace": "alveo",
+        "id": "secure-engineering",
+        "version": "1.0.0"
+      },
+      "mission": "Deliver software with independent defensive review of its trust boundaries.",
+      "mode": "fixed",
+      "default_workflow": "spec-driven",
+      "review_policy": "independent-agent",
+      "review_gates": [
+        "acceptance"
+      ],
+      "collaboration": [
+        "Provide canonical references and verification receipts to the independent reviewer."
+      ],
+      "max_parallel_agents": 3,
+      "max_total_agents": 5,
+      "members": [
+        {
+          "id": "lead",
+          "role": {
+            "namespace": "alveo",
+            "id": "lead",
+            "version": "1.0.0"
+          },
+          "duty": "lead"
+        },
+        {
+          "id": "architect",
+          "role": {
+            "namespace": "alveo",
+            "id": "architect",
+            "version": "1.0.0"
+          },
+          "duty": "support"
+        },
+        {
+          "id": "backend",
+          "role": {
+            "namespace": "alveo",
+            "id": "backend",
+            "version": "1.0.0"
+          },
+          "duty": "worker"
+        },
+        {
+          "id": "appsec",
+          "role": {
+            "namespace": "alveo",
+            "id": "appsec",
+            "version": "1.0.0"
+          },
+          "duty": "reviewer"
+        },
+        {
+          "id": "qa",
+          "role": {
+            "namespace": "alveo",
+            "id": "qa",
+            "version": "1.0.0"
+          },
+          "duty": "support"
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "identity": {
+        "namespace": "alveo",
+        "id": "security-research",
+        "version": "1.0.0"
+      },
+      "mission": "Review approved code and data for defensive hardening and verification.",
+      "mode": "fixed",
+      "default_workflow": "research",
+      "review_policy": "independent-agent",
+      "review_gates": [
+        "acceptance"
+      ],
+      "collaboration": [
+        "Provide canonical references and verification receipts to the independent reviewer."
+      ],
+      "max_parallel_agents": 2,
+      "max_total_agents": 3,
+      "members": [
+        {
+          "id": "appsec",
+          "role": {
+            "namespace": "alveo",
+            "id": "appsec",
+            "version": "1.0.0"
+          },
+          "duty": "worker"
+        },
+        {
+          "id": "researcher",
+          "role": {
+            "namespace": "alveo",
+            "id": "researcher",
+            "version": "1.0.0"
+          },
+          "duty": "support"
+        },
+        {
+          "id": "quality-reviewer",
+          "role": {
+            "namespace": "alveo",
+            "id": "quality-reviewer",
+            "version": "1.0.0"
+          },
+          "duty": "reviewer"
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "identity": {
+        "namespace": "alveo",
+        "id": "content-production",
+        "version": "1.0.0"
+      },
+      "mission": "Write and verify audience-specific content before publication approval.",
+      "mode": "fixed",
+      "default_workflow": "documentation",
+      "review_policy": "independent-agent",
+      "review_gates": [
+        "acceptance"
+      ],
+      "collaboration": [
+        "Provide canonical references and verification receipts to the independent reviewer."
+      ],
+      "max_parallel_agents": 2,
+      "max_total_agents": 3,
+      "members": [
+        {
+          "id": "lead",
+          "role": {
+            "namespace": "alveo",
+            "id": "lead",
+            "version": "1.0.0"
+          },
+          "duty": "lead"
+        },
+        {
+          "id": "content-author",
+          "role": {
+            "namespace": "alveo",
+            "id": "content-author",
+            "version": "1.0.0"
+          },
+          "duty": "worker"
+        },
+        {
+          "id": "quality-reviewer",
+          "role": {
+            "namespace": "alveo",
+            "id": "quality-reviewer",
+            "version": "1.0.0"
+          },
+          "duty": "reviewer"
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "identity": {
+        "namespace": "alveo",
+        "id": "business-product-research",
+        "version": "1.0.0"
+      },
+      "mission": "Collect evidence and present traceable business and product findings.",
+      "mode": "fixed",
+      "default_workflow": "research",
+      "review_policy": "independent-agent",
+      "review_gates": [
+        "acceptance"
+      ],
+      "collaboration": [
+        "Provide canonical references and verification receipts to the independent reviewer."
+      ],
+      "max_parallel_agents": 2,
+      "max_total_agents": 3,
+      "members": [
+        {
+          "id": "analyst",
+          "role": {
+            "namespace": "alveo",
+            "id": "analyst",
+            "version": "1.0.0"
+          },
+          "duty": "lead"
+        },
+        {
+          "id": "researcher",
+          "role": {
+            "namespace": "alveo",
+            "id": "researcher",
+            "version": "1.0.0"
+          },
+          "duty": "worker"
+        },
+        {
+          "id": "quality-reviewer",
+          "role": {
+            "namespace": "alveo",
+            "id": "quality-reviewer",
+            "version": "1.0.0"
+          },
+          "duty": "reviewer"
+        }
+      ]
+    },
+    {
+      "schema_version": 1,
+      "identity": {
+        "namespace": "alveo",
+        "id": "personal-finance-solo",
+        "version": "1.0.0"
+      },
+      "mission": "Summarize private ledger activity under the owner's authority.",
+      "mode": "solo",
+      "default_workflow": "direct",
+      "review_policy": "human",
+      "review_gates": [
+        "acceptance"
+      ],
+      "collaboration": [
+        "The owner reviews outputs and resolves out-of-scope requests."
+      ],
+      "max_parallel_agents": 1,
+      "max_total_agents": 1,
+      "members": [
+        {
+          "id": "finance-steward",
+          "role": {
+            "namespace": "alveo",
+            "id": "finance-steward",
+            "version": "1.0.0"
+          },
+          "duty": "worker"
+        }
+      ]
+    }
+  ]
+}

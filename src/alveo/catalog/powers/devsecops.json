@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "plugin_api": 1,
+  "identity": {
+    "namespace": "alveo",
+    "id": "devsecops",
+    "version": "1.0.0"
+  },
+  "summary": "Review local CI, dependency and deployment declarations for defensive control gaps.",
+  "components": [
+    {
+      "kind": "role-extension",
+      "ref": {
+        "namespace": "alveo",
+        "id": "devsecops",
+        "version": "1.0.0"
+      },
+      "required": true
+    },
+    {
+      "kind": "workflow",
+      "ref": {
+        "namespace": "alveo",
+        "id": "incident",
+        "version": "1.0.0"
+      },
+      "required": true
+    }
+  ],
+  "resources": {
+    "max_memory_mib": 256,
+    "max_wall_seconds": 900,
+    "max_parallel_agents": 1
+  },
+  "trust": "review-required",
+  "dependencies": [
+    {
+      "namespace": "alveo",
+      "id": "local-review",
+      "version": "1.0.0"
+    }
+  ],
+  "permissions": [
+    {
+      "capability": "dependency",
+      "operation": "inspect",
+      "scope": "project"
+    },
+    {
+      "capability": "configuration",
+      "operation": "inspect",
+      "scope": "project"
+    }
+  ]
+}

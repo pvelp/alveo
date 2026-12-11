@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "plugin_api": 1,
+  "identity": {
+    "namespace": "alveo",
+    "id": "personal-finance",
+    "version": "1.0.0"
+  },
+  "summary": "Compose local ledger reports and reconciliation with a one-agent finance profile.",
+  "components": [
+    {
+      "kind": "role-extension",
+      "ref": {
+        "namespace": "alveo",
+        "id": "personal-finance",
+        "version": "1.0.0"
+      },
+      "required": true
+    },
+    {
+      "kind": "workflow",
+      "ref": {
+        "namespace": "alveo",
+        "id": "continuous",
+        "version": "1.0.0"
+      },
+      "required": true
+    }
+  ],
+  "resources": {
+    "max_memory_mib": 256,
+    "max_wall_seconds": 600,
+    "max_parallel_agents": 1
+  },
+  "trust": "review-required",
+  "dependencies": [
+    {
+      "namespace": "alveo",
+      "id": "local-finance-reports",
+      "version": "1.0.0"
+    }
+  ]
+}

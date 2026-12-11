@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "direct",
+  "revision": 1,
+  "description": "Handle a direct request through one worker.",
+  "steps": [
+    {
+      "id": "respond",
+      "type": "agent",
+      "target": "worker"
+    }
+  ]
+}

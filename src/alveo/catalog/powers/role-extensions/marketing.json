@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "identity": {
+    "namespace": "alveo",
+    "id": "marketing",
+    "version": "1.0.0"
+  },
+  "role": {
+    "namespace": "alveo",
+    "id": "content-author",
+    "version": "1.0.0"
+  },
+  "guidance": "Use the approved audience, positioning, evidence and brand voice. Flag unsubstantiated claims and prepare copy for editorial review. Publication and external distribution require a separate owner decision."
+}

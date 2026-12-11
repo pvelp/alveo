@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "identity": {
+    "namespace": "alveo",
+    "id": "local-review",
+    "version": "1.0.0"
+  },
+  "role": {
+    "namespace": "alveo",
+    "id": "quality-reviewer",
+    "version": "1.0.0"
+  },
+  "guidance": "Check each claim against the exact artifact and revision. Record which decisions require independent review, alongside unresolved questions and observed verification results."
+}

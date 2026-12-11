@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "identity": {
+    "namespace": "alveo",
+    "id": "documentation",
+    "version": "1.0.0"
+  },
+  "role": {
+    "namespace": "alveo",
+    "id": "technical-writer",
+    "version": "1.0.0"
+  },
+  "guidance": "Use versioned project sources to write accurate setup, usage and troubleshooting guidance. Preserve existing terminology and distinguish verified examples from instructions that need checking."
+}

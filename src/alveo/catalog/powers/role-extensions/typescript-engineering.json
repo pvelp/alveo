@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "identity": {
+    "namespace": "alveo",
+    "id": "typescript-engineering",
+    "version": "1.0.0"
+  },
+  "role": {
+    "namespace": "alveo",
+    "id": "frontend",
+    "version": "1.0.0"
+  },
+  "guidance": "Check the declared compiler target, module boundary, package lock and external interface types. Trace contract changes to callers and describe meaningful type, integration and client checks."
+}

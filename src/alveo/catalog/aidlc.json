@@ -1,0 +1,395 @@
+{
+  "commit": "a278ff752ef08068e491adaebd191767e4e203d9",
+  "license": "MIT-0",
+  "release": "2.12.0",
+  "repository": "https://github.com/awslabs/aidlc-workflows",
+  "stages": [
+    {
+      "conditional": false,
+      "id": "build-and-test",
+      "mode": "inline",
+      "phase": "construction",
+      "requires_stages": [
+        "code-generation"
+      ],
+      "sha256": "63e3007e9264610cbfc1a45a655b54f5a88c689fe3ffd582ad193f6458d36f4b",
+      "source_path": "core/aidlc-common/stages/construction/build-and-test.md"
+    },
+    {
+      "conditional": true,
+      "id": "ci-pipeline",
+      "mode": "inline",
+      "phase": "construction",
+      "requires_stages": [
+        "build-and-test"
+      ],
+      "sha256": "a4aa1afabc8a91236c781e68ccde62fdcf62438372ccc43d97b312c911d9a907",
+      "source_path": "core/aidlc-common/stages/construction/ci-pipeline.md"
+    },
+    {
+      "conditional": false,
+      "id": "code-generation",
+      "mode": "subagent",
+      "phase": "construction",
+      "requires_stages": [
+        "units-generation",
+        "functional-design",
+        "nfr-requirements",
+        "nfr-design",
+        "infrastructure-design"
+      ],
+      "sha256": "6591ddae291300ef968250e4cdab04265041ad77155f3993474abe52d915bfb3",
+      "source_path": "core/aidlc-common/stages/construction/code-generation.md"
+    },
+    {
+      "conditional": true,
+      "id": "functional-design",
+      "mode": "inline",
+      "phase": "construction",
+      "requires_stages": [
+        "units-generation",
+        "contract-design"
+      ],
+      "sha256": "fa13bb1745db9a9156d236ae868445ae0092b47df85b97f5bbb4dd5731762a26",
+      "source_path": "core/aidlc-common/stages/construction/functional-design.md"
+    },
+    {
+      "conditional": true,
+      "id": "infrastructure-design",
+      "mode": "inline",
+      "phase": "construction",
+      "requires_stages": [
+        "units-generation",
+        "nfr-design"
+      ],
+      "sha256": "30adf7432f80410f64bbdd0373d7de4209ba963e0da72281a9c568a9f78f5bdf",
+      "source_path": "core/aidlc-common/stages/construction/infrastructure-design.md"
+    },
+    {
+      "conditional": true,
+      "id": "nfr-design",
+      "mode": "inline",
+      "phase": "construction",
+      "requires_stages": [
+        "units-generation",
+        "nfr-requirements"
+      ],
+      "sha256": "27bd82c1aa53c253e47ff2ad08ca3c2e73f089540b1493541b22b76eac2f45bd",
+      "source_path": "core/aidlc-common/stages/construction/nfr-design.md"
+    },
+    {
+      "conditional": true,
+      "id": "nfr-requirements",
+      "mode": "inline",
+      "phase": "construction",
+      "requires_stages": [
+        "units-generation",
+        "functional-design"
+      ],
+      "sha256": "678d9d0fdee1130a8f1f8019bae6bf377a54d5f93867535c6e07b43854b03a4d",
+      "source_path": "core/aidlc-common/stages/construction/nfr-requirements.md"
+    },
+    {
+      "conditional": false,
+      "id": "approval-handoff",
+      "mode": "inline",
+      "phase": "ideation",
+      "requires_stages": [
+        "intent-capture",
+        "feasibility",
+        "scope-definition",
+        "team-formation",
+        "rough-mockups"
+      ],
+      "sha256": "fa25cce9f2f0bd86cf912feabdf536a81db5700d6af6a5e28dd175c723aea2e4",
+      "source_path": "core/aidlc-common/stages/ideation/approval-handoff.md"
+    },
+    {
+      "conditional": true,
+      "id": "feasibility",
+      "mode": "inline",
+      "phase": "ideation",
+      "requires_stages": [
+        "intent-capture",
+        "market-research"
+      ],
+      "sha256": "795b66b2397282e281f4b73d0b6d5e819ff92f5549434e918d06c8a5b6eea7df",
+      "source_path": "core/aidlc-common/stages/ideation/feasibility.md"
+    },
+    {
+      "conditional": false,
+      "id": "intent-capture",
+      "mode": "inline",
+      "phase": "ideation",
+      "requires_stages": [],
+      "sha256": "f3b65292c08ff133dc9269a0fe247aa4be917559a044710fe35ddc2340b300e0",
+      "source_path": "core/aidlc-common/stages/ideation/intent-capture.md"
+    },
+    {
+      "conditional": true,
+      "id": "market-research",
+      "mode": "inline",
+      "phase": "ideation",
+      "requires_stages": [
+        "intent-capture"
+      ],
+      "sha256": "1a4d8230516c6442db9dd5274b7e4f016696c19a113b38ac32420484ef10e676",
+      "source_path": "core/aidlc-common/stages/ideation/market-research.md"
+    },
+    {
+      "conditional": true,
+      "id": "rough-mockups",
+      "mode": "inline",
+      "phase": "ideation",
+      "requires_stages": [
+        "scope-definition",
+        "team-formation"
+      ],
+      "sha256": "ba6701b1784baaf0372a0594dbf2af1c4a7ff0c77be89c82d6720365631d1330",
+      "source_path": "core/aidlc-common/stages/ideation/rough-mockups.md"
+    },
+    {
+      "conditional": false,
+      "id": "scope-definition",
+      "mode": "inline",
+      "phase": "ideation",
+      "requires_stages": [
+        "intent-capture",
+        "feasibility"
+      ],
+      "sha256": "20d564d89490cdd6b2e77e919c0da3e2a9bf0be80cbac1638509cac0265fef65",
+      "source_path": "core/aidlc-common/stages/ideation/scope-definition.md"
+    },
+    {
+      "conditional": true,
+      "id": "team-formation",
+      "mode": "inline",
+      "phase": "ideation",
+      "requires_stages": [
+        "scope-definition"
+      ],
+      "sha256": "210ba72d0ac9f8a36d7836359cdd99720057bb9a9ff6488f071e04c5bc068c24",
+      "source_path": "core/aidlc-common/stages/ideation/team-formation.md"
+    },
+    {
+      "conditional": true,
+      "id": "contract-design",
+      "mode": "inline",
+      "phase": "inception",
+      "requires_stages": [
+        "units-generation"
+      ],
+      "sha256": "d784f8207ea41557a900d9d4ccb2d26dce29dcf019a1e41a13892ec883deb44d",
+      "source_path": "core/aidlc-common/stages/inception/contract-design.md"
+    },
+    {
+      "conditional": false,
+      "id": "delivery-planning",
+      "mode": "inline",
+      "phase": "inception",
+      "requires_stages": [
+        "units-generation"
+      ],
+      "sha256": "fc4e0771ae9428deca3c7c4011093e56d017a49bb2bf09315ad15b9b61f41e9f",
+      "source_path": "core/aidlc-common/stages/inception/delivery-planning.md"
+    },
+    {
+      "conditional": true,
+      "id": "domain-design",
+      "mode": "inline",
+      "phase": "inception",
+      "requires_stages": [
+        "requirements-analysis",
+        "refined-mockups"
+      ],
+      "sha256": "d43ebce315ba7f38417f3e596edcc1614413b4a7862d31e144c83621d1e769da",
+      "source_path": "core/aidlc-common/stages/inception/domain-design.md"
+    },
+    {
+      "conditional": true,
+      "id": "practices-discovery",
+      "mode": "subagent",
+      "phase": "inception",
+      "requires_stages": [
+        "state-init",
+        "reverse-engineering"
+      ],
+      "sha256": "f7fc18c7bd1760036379669ac29b88fac2dfecf94bb454ae36bafee24fd9a038",
+      "source_path": "core/aidlc-common/stages/inception/practices-discovery.md"
+    },
+    {
+      "conditional": true,
+      "id": "refined-mockups",
+      "mode": "inline",
+      "phase": "inception",
+      "requires_stages": [
+        "user-stories"
+      ],
+      "sha256": "2c34b501a5b768b5f122a6184a733ae67a63369d33bdd973769a7179f2d2c87e",
+      "source_path": "core/aidlc-common/stages/inception/refined-mockups.md"
+    },
+    {
+      "conditional": false,
+      "id": "requirements-analysis",
+      "mode": "inline",
+      "phase": "inception",
+      "requires_stages": [
+        "approval-handoff",
+        "reverse-engineering"
+      ],
+      "sha256": "966c9f2983ed840e7eb99d2c4a3d6d8c5bfa9bf3022b7c3ba372abe89665d6ca",
+      "source_path": "core/aidlc-common/stages/inception/requirements-analysis.md"
+    },
+    {
+      "conditional": true,
+      "id": "reverse-engineering",
+      "mode": "pipeline",
+      "phase": "inception",
+      "requires_stages": [
+        "state-init"
+      ],
+      "sha256": "a745f633ffa807b2203b4f7fc8ecffd782bf3edc038548cb127dc2591a5d2f2f",
+      "source_path": "core/aidlc-common/stages/inception/reverse-engineering.md"
+    },
+    {
+      "conditional": false,
+      "id": "units-generation",
+      "mode": "inline",
+      "phase": "inception",
+      "requires_stages": [
+        "domain-design"
+      ],
+      "sha256": "4734321ffaf0f7425b516f172340a8d077fc2c20113020ab35e93154eef81e47",
+      "source_path": "core/aidlc-common/stages/inception/units-generation.md"
+    },
+    {
+      "conditional": true,
+      "id": "user-stories",
+      "mode": "mob",
+      "phase": "inception",
+      "requires_stages": [
+        "requirements-analysis"
+      ],
+      "sha256": "4f33cc85661af1bb8e9b57c85dfb9b5828661f3e994270a8639eb89071321d00",
+      "source_path": "core/aidlc-common/stages/inception/user-stories.md"
+    },
+    {
+      "conditional": false,
+      "id": "state-init",
+      "mode": "inline",
+      "phase": "initialization",
+      "requires_stages": [
+        "workspace-detection"
+      ],
+      "sha256": "cc8c7d57d863bfecc9dbd50e660a2dfec2cfefdbe94d44ae8c8d5901bd1fa7e9",
+      "source_path": "core/aidlc-common/stages/initialization/state-init.md"
+    },
+    {
+      "conditional": false,
+      "id": "workspace-detection",
+      "mode": "inline",
+      "phase": "initialization",
+      "requires_stages": [
+        "workspace-scaffold"
+      ],
+      "sha256": "6793bd82cf807a5ba2089080477273b78ad23978081525674b4d7b95c9065996",
+      "source_path": "core/aidlc-common/stages/initialization/workspace-detection.md"
+    },
+    {
+      "conditional": false,
+      "id": "workspace-scaffold",
+      "mode": "inline",
+      "phase": "initialization",
+      "requires_stages": [],
+      "sha256": "1c9a34064da88011d05e3c0000cb1e9ce233ac7d2523bee30458b807c44257b2",
+      "source_path": "core/aidlc-common/stages/initialization/workspace-scaffold.md"
+    },
+    {
+      "conditional": true,
+      "id": "deployment-execution",
+      "mode": "inline",
+      "phase": "operation",
+      "requires_stages": [
+        "deployment-pipeline",
+        "environment-provisioning"
+      ],
+      "sha256": "5b47a01f31b21b4613e772caff44a12ea8df93fc6eba27732d870dbb0aafe75a",
+      "source_path": "core/aidlc-common/stages/operation/deployment-execution.md"
+    },
+    {
+      "conditional": true,
+      "id": "deployment-pipeline",
+      "mode": "inline",
+      "phase": "operation",
+      "requires_stages": [
+        "ci-pipeline",
+        "infrastructure-design"
+      ],
+      "sha256": "502ebb056195fc2a0fa9a861974d3a7f8532e214a1eb4b9c28c9acb79ebff66c",
+      "source_path": "core/aidlc-common/stages/operation/deployment-pipeline.md"
+    },
+    {
+      "conditional": true,
+      "id": "environment-provisioning",
+      "mode": "inline",
+      "phase": "operation",
+      "requires_stages": [
+        "infrastructure-design",
+        "deployment-pipeline"
+      ],
+      "sha256": "dfce650575d077de16fa6914fdc3d8a412ed4ec8db00b57ac0bcec4202b97f47",
+      "source_path": "core/aidlc-common/stages/operation/environment-provisioning.md"
+    },
+    {
+      "conditional": true,
+      "id": "feedback-optimization",
+      "mode": "inline",
+      "phase": "operation",
+      "requires_stages": [
+        "observability-setup",
+        "deployment-execution",
+        "incident-response",
+        "performance-validation"
+      ],
+      "sha256": "79308c960644de83e0cb90a66545c18b0caede44a383b6dcd88e64de79dec9c5",
+      "source_path": "core/aidlc-common/stages/operation/feedback-optimization.md"
+    },
+    {
+      "conditional": true,
+      "id": "incident-response",
+      "mode": "inline",
+      "phase": "operation",
+      "requires_stages": [
+        "observability-setup"
+      ],
+      "sha256": "c4e47be7102d8bb12035856fd334b320c2b42a8a2318c2f7e77ad00e34593b5a",
+      "source_path": "core/aidlc-common/stages/operation/incident-response.md"
+    },
+    {
+      "conditional": true,
+      "id": "observability-setup",
+      "mode": "inline",
+      "phase": "operation",
+      "requires_stages": [
+        "nfr-design",
+        "infrastructure-design",
+        "deployment-execution"
+      ],
+      "sha256": "ae5f17760a22b7cb6666fa042ea4ff96d9b1b3de9382ac7b42278b10b946b0c7",
+      "source_path": "core/aidlc-common/stages/operation/observability-setup.md"
+    },
+    {
+      "conditional": true,
+      "id": "performance-validation",
+      "mode": "inline",
+      "phase": "operation",
+      "requires_stages": [
+        "nfr-requirements",
+        "nfr-design",
+        "observability-setup"
+      ],
+      "sha256": "b0c6c383664b990f00195b4f5c068c9e5e9ff37177582eb77356dd6e74e976db",
+      "source_path": "core/aidlc-common/stages/operation/performance-validation.md"
+    }
+  ]
+}

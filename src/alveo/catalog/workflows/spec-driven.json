@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "spec-driven",
+  "revision": 1,
+  "description": "Validate the current specification, implement, and review the result.",
+  "steps": [
+    {
+      "id": "validate-spec",
+      "type": "validator",
+      "target": "spec-verifier"
+    },
+    {
+      "id": "implement",
+      "type": "agent",
+      "target": "implementer",
+      "depends_on": [
+        {
+          "step": "validate-spec"
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "type": "validator",
+      "target": "integration-verifier",
+      "depends_on": [
+        {
+          "step": "implement"
+        }
+      ]
+    },
+    {
+      "id": "accept",
+      "type": "human",
+      "target": "reviewer",
+      "depends_on": [
+        {
+          "step": "verify"
+        }
+      ]
+    }
+  ]
+}

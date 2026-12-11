@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "id": "evaluator-optimizer",
+  "revision": 1,
+  "description": "Evaluate a draft and allow one repair before human review.",
+  "steps": [
+    {
+      "id": "draft",
+      "type": "agent",
+      "target": "drafter"
+    },
+    {
+      "id": "evaluate",
+      "type": "validator",
+      "target": "draft-evaluator",
+      "depends_on": [
+        {
+          "step": "draft"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "needs-repair",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "id": "repair-needed",
+      "type": "branch",
+      "depends_on": [
+        {
+          "step": "evaluate"
+        }
+      ],
+      "when": {
+        "step": "evaluate",
+        "output": "needs-repair",
+        "equals": true
+      }
+    },
+    {
+      "id": "repair",
+      "type": "agent",
+      "target": "draft-optimizer",
+      "depends_on": [
+        {
+          "step": "repair-needed",
+          "outcome": "matched"
+        }
+      ]
+    },
+    {
+      "id": "recheck",
+      "type": "validator",
+      "target": "draft-evaluator",
+      "depends_on": [
+        {
+          "step": "repair"
+        }
+      ],
+      "on_failure": "escalate"
+    },
+    {
+      "id": "ready-for-review",
+      "type": "fan-in",
+      "join": "any",
+      "depends_on": [
+        {
+          "step": "repair-needed",
+          "outcome": "unmatched"
+        },
+        {
+          "step": "recheck"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "type": "human",
+      "target": "reviewer",
+      "depends_on": [
+        {
+          "step": "ready-for-review"
+        }
+      ]
+    }
+  ]
+}

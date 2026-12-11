@@ -1,0 +1,34 @@
+# Tasks: Workflow engine and elastic execution
+
+**Input** [Specification](spec.md) and [implementation plan](plan.md). All paths below are proposed implementation or proof locations. Preserve the relevant requirement, package revision and check receipt with each future completion. A test file alone does not establish a pass.
+
+## Phase 1 — US1 Route and schedule an approved workload
+
+- [x] T001 [US1] FR-005-001 — Implement mode routing in src/alveo/orchestration/routing.py. Verify the specified cases in `tests/orchestration/test_profile_routing.py` and retain the result for the tested revision.
+- [x] T002 [US1] FR-005-002 — Compile and validate workflow definitions in src/alveo/orchestration/workflow.py and catalog/workflows/. Verify the specified cases in `tests/orchestration/test_workflow_templates.py` and retain the result for the tested revision.
+- [x] T003 [US1] FR-005-003 — Implement time, occurrence and budget accounting in src/alveo/orchestration/schedules.py and src/alveo/orchestration/budget.py. Verify the specified cases in `tests/orchestration/test_schedule_budget.py` and retain the result for the tested revision. [Evidence](../011-release/evidence/canonical-workforce.md#completed-task-evidence).
+- [x] T014 [US1] FR-005-014 — Wire the default software lifecycle from pinned upstream stage metadata and explicit Evolution mapping in `src/alveo/orchestration/lifecycle.py`. Prove stable stage routing, explicit skips, correct provider authority and non-software profile preservation in `tests/orchestration/test_aidlc_lifecycle.py`. [Evidence](../011-release/evidence/offline-coordinator.md#completed-task-evidence).
+
+## Phase 2 — US2 Scale without losing scope or work
+
+- [ ] T004 [US2] FR-005-004 — Implement dependency-aware recommendations in src/alveo/orchestration/advisor.py. Verify the specified cases in `tests/orchestration/test_advisor_inputs.py` and retain the result for the tested revision.
+- [ ] T005 [US2] FR-005-005 — Implement proposal lifecycle and worker retirement in src/alveo/orchestration/teams.py. Verify the specified cases in `tests/orchestration/test_team_decisions.py` and retain the result for the tested revision.
+- [x] T006 [US2] FR-005-006 — Implement package freezing and revalidation in src/alveo/orchestration/packages.py. Verify the specified cases in `tests/orchestration/test_package_staleness.py` and retain the result for the tested revision. [Evidence](../011-release/evidence/guarded-work-and-intake.md#completed-task-evidence).
+- [ ] T007 [US2] FR-005-007 — Implement workspace allocation, resource locks and diff staging in src/alveo/orchestration/workspaces.py. Verify the specified cases in `tests/orchestration/test_multi_repo_scopes.py` and retain the result for the tested revision.
+
+## Phase 3 — US3 Recover without repeating effects
+
+- [x] T008 [US3] FR-005-008 — Implement scheduler and guarded transitions in src/alveo/orchestration/scheduler.py. Verify the specified cases in `tests/orchestration/test_leases_and_cancel.py` and retain the result for the tested revision. [Evidence](../011-release/evidence/authority-recovery.md#completed-task-evidence).
+- [ ] T009 [US3] FR-005-009 — Implement intent/receipt storage and reconciliation in src/alveo/orchestration/effects.py. Verify the specified cases in `tests/orchestration/test_effect_crash_windows.py` and retain the result for the tested revision.
+- [ ] T010 [US3] FR-005-010 — Implement restart and backup coordination in src/alveo/orchestration/recovery.py. Verify the specified cases in `tests/orchestration/test_restore_and_ownership.py` and retain the result for the tested revision.
+- [ ] T011 [US3] FR-005-011 — Implement the event journal, hooks and replay in src/alveo/orchestration/events.py. Verify the specified cases in `tests/orchestration/test_hook_replay.py` and retain the result for the tested revision.
+- [ ] T015 [US3] FR-005-015 — Adapt pinned native AI-DLC qualification and plugin/Sensor evidence in `src/alveo/providers/workflows/aidlc.py`. Run isolated contract fixtures and a real supported local CLI in `tests/integration/test_aidlc_upstream_contract.py`. Prove scoped resume, native owner conflict refusal and zero-exit failed-verdict handling.
+
+## Phase 4 — US4 Accept integrated results
+
+- [ ] T012 [US4] FR-005-012 — Implement integration and independent acceptance in src/alveo/orchestration/integration.py. Verify the specified cases in `tests/orchestration/test_integrated_acceptance.py` and retain the result for the tested revision.
+- [x] T013 [US4] FR-005-013 — Implement failure escalation and convergence in src/alveo/orchestration/convergence.py. Verify the specified cases in `tests/orchestration/test_repair_exhaustion.py` and retain the result for the tested revision. [Evidence](../011-release/evidence/authoring-convergence-and-evolution.md#completed-task-evidence).
+
+[Local routing, validation and run-planning evidence](evidence/local-run-planning.md).
+
+[Advisor and hook replay verification](../011-release/evidence/verified-wizards-and-journal.md#verified-foundations).

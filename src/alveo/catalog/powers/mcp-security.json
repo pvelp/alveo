@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "plugin_api": 1,
+  "identity": {
+    "namespace": "alveo",
+    "id": "mcp-security",
+    "version": "1.0.0"
+  },
+  "summary": "Review MCP schemas and authorization boundaries using local declarations.",
+  "components": [
+    {
+      "kind": "role-extension",
+      "ref": {
+        "namespace": "alveo",
+        "id": "mcp-security",
+        "version": "1.0.0"
+      },
+      "required": true
+    },
+    {
+      "kind": "workflow",
+      "ref": {
+        "namespace": "alveo",
+        "id": "plan-execute",
+        "version": "1.0.0"
+      },
+      "required": true
+    }
+  ],
+  "resources": {
+    "max_memory_mib": 256,
+    "max_wall_seconds": 600,
+    "max_parallel_agents": 1
+  },
+  "trust": "review-required",
+  "dependencies": [
+    {
+      "namespace": "alveo",
+      "id": "local-review",
+      "version": "1.0.0"
+    }
+  ],
+  "permissions": [
+    {
+      "capability": "contract",
+      "operation": "inspect",
+      "scope": "project"
+    },
+    {
+      "capability": "configuration",
+      "operation": "inspect",
+      "scope": "project"
+    }
+  ]
+}

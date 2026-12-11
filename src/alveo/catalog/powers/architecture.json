@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "plugin_api": 1,
+  "identity": {
+    "namespace": "alveo",
+    "id": "architecture",
+    "version": "1.0.0"
+  },
+  "summary": "Trace architectural decisions to canonical requirements and identify unresolved boundaries.",
+  "components": [
+    {
+      "kind": "role-extension",
+      "ref": {
+        "namespace": "alveo",
+        "id": "architecture",
+        "version": "1.0.0"
+      },
+      "required": true
+    },
+    {
+      "kind": "workflow",
+      "ref": {
+        "namespace": "alveo",
+        "id": "plan-execute",
+        "version": "1.0.0"
+      },
+      "required": true
+    },
+    {
+      "kind": "skill",
+      "ref": {
+        "namespace": "alveo",
+        "id": "alveo-bootstrap",
+        "version": "1.0.0"
+      },
+      "required": false
+    }
+  ],
+  "resources": {
+    "max_memory_mib": 384,
+    "max_wall_seconds": 1200,
+    "max_parallel_agents": 2
+  },
+  "trust": "review-required",
+  "dependencies": [
+    {
+      "namespace": "alveo",
+      "id": "local-review",
+      "version": "1.0.0"
+    }
+  ],
+  "permissions": [
+    {
+      "capability": "contract",
+      "operation": "read",
+      "scope": "project"
+    }
+  ]
+}

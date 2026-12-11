@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "identity": {
+    "namespace": "alveo",
+    "id": "research",
+    "version": "1.0.0"
+  },
+  "role": {
+    "namespace": "alveo",
+    "id": "researcher",
+    "version": "1.0.0"
+  },
+  "guidance": "Record the provenance and revision of supplied sources. Separate observations, interpretations and unsettled findings. Produce a synthesis with references suitable for independent review."
+}

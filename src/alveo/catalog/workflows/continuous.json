@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "continuous",
+  "revision": 1,
+  "description": "Handle one admitted recurring occurrence and verify its result.",
+  "steps": [
+    {
+      "id": "verify-occurrence",
+      "type": "validator",
+      "target": "occurrence-verifier"
+    },
+    {
+      "id": "perform",
+      "type": "agent",
+      "target": "recurring-task-worker",
+      "depends_on": [
+        {
+          "step": "verify-occurrence"
+        }
+      ]
+    },
+    {
+      "id": "verify-result",
+      "type": "validator",
+      "target": "result-verifier",
+      "depends_on": [
+        {
+          "step": "perform"
+        }
+      ]
+    }
+  ]
+}

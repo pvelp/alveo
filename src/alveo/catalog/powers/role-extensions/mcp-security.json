@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "identity": {
+    "namespace": "alveo",
+    "id": "mcp-security",
+    "version": "1.0.0"
+  },
+  "role": {
+    "namespace": "alveo",
+    "id": "appsec",
+    "version": "1.0.0"
+  },
+  "guidance": "Inspect reviewed local tool schemas, their data scope and declared authority. Record missing input restrictions, approval gates, credential references and output limits. Summarize defensive changes for the owner. This profile requires only offline review artifacts."
+}

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "learning",
+  "revision": 1,
+  "description": "Prepare a candidate learning artifact and request independent review.",
+  "steps": [
+    {
+      "id": "propose",
+      "type": "agent",
+      "target": "learning-proposer"
+    },
+    {
+      "id": "evaluate",
+      "type": "validator",
+      "target": "learning-evaluator",
+      "depends_on": [
+        {
+          "step": "propose"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "type": "human",
+      "target": "learning-reviewer",
+      "depends_on": [
+        {
+          "step": "evaluate"
+        }
+      ]
+    }
+  ]
+}
