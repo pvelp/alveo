@@ -4,6 +4,7 @@ import hashlib
 import json
 import secrets
 import socket
+import ssl
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 
@@ -22,6 +23,14 @@ from alveo.server.auth import SidecarConfig
 
 ORG = "/api/v2/organizations/default"
 BOT = ORG + "/bots/observer"
+
+
+def test_pinned_https_requires_modern_tls_and_peer_verification():
+    from alveo.providers.runtimes.openbot import _tls_context
+
+    context = _tls_context()
+    assert context.minimum_version >= ssl.TLSVersion.TLSv1_2
+    assert context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname
 
 
 @pytest.fixture

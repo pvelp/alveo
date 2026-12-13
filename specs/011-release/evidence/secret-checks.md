@@ -32,3 +32,15 @@ Local Trivy 0.75.0 identified 55 packages in the product lock and 46
 in the tooling lock. The report tests reject missing inventories and
 exercise fixable and unfixed findings. The [Verify workflow](https://github.com/pvelp/alveo/actions/workflows/verify.yml)
 records CodeQL analysis and both Trivy scans per revision.
+
+The [first hosted security run](https://github.com/pvelp/alveo/actions/runs/49130316226)
+on `a887cfa` uploaded Python and Actions results. CodeQL reported four
+Python alerts. Trivy counted 101 dependency entries and 1,425 entries in
+the example image. Its gate rejected the image on 18 fixable high or
+critical records. This is negative evidence for the original image and
+positive evidence for the gate. The source changes explicitly set the
+TLS floor, recognize both comment endings and use private modes in two
+test wrappers. The example now copies only the managed interpreter,
+installed environment and demo into the pinned Sidecar runtime base.
+The image job checks the resulting inventory and starts the same image
+on isolated loopback for the health check and AG-UI smoke test.

@@ -99,7 +99,8 @@ def test_rejects_a_selected_task_without_a_visible_summary(tmp_path: Path, body:
     assert speckit.read_speckit_task_snapshot(root, "docs/work/change", "T002").task.id == "T002"
 
 
-def test_ignores_duplicate_and_standalone_tasks_in_inline_comments(tmp_path: Path) -> None:
+@pytest.mark.parametrize("closing", [b"-->", b"--!>"])
+def test_ignores_duplicate_and_standalone_tasks_in_inline_comments(tmp_path: Path, closing) -> None:
     root = tmp_path.resolve()
     make_feature(
         root,
@@ -107,7 +108,8 @@ def test_ignores_duplicate_and_standalone_tasks_in_inline_comments(tmp_path: Pat
         b"- [x] T001 Duplicate of the active task\n"
         b"--> another <!-- comment starts here\n"
         b"- [ ] T002 Entirely hidden task\n"
-        b"--> - [ ] T003 Stray text on the comment closing line\n"
+        + closing
+        + b" - [ ] T003 Stray text on the comment closing line\n"
         b"Here is the literal `<!--` as inline code.\n"
         b"- [ ] T001 [US4] Active task <!-- private note -->\n",
     )

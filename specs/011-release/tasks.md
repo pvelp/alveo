@@ -23,7 +23,7 @@ Write the referenced test before implementation and verify the expected failure,
 
 - [x] T011 [US2] FR-011-005 — Protect contributor state and staged changes with offline Kingfisher, verify GitHub history scanning and repository protection settings, and replace the release secret check. Test clean and sensitive inputs and record separate hosted evidence. [Evidence](evidence/secret-checks.md)
 
-- [ ] T012 [US2] FR-011-005 — Run CodeQL for Python and Actions, Trivy for both dependency locks and the OpenBot example image on pushes and pull requests. Preserve offline release image verification. Verify coverage and failure handling in local tests and hosted runs. [Evidence](evidence/secret-checks.md)
+- [x] T012 [US2] FR-011-005 — Run CodeQL for Python and Actions, Trivy for both dependency locks and the OpenBot example image on pushes and pull requests. Preserve offline release image verification. Verify coverage and failure handling in local tests and hosted runs. [Evidence](evidence/secret-checks.md)
 
 ## Dependency order
 

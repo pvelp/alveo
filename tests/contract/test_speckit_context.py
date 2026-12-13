@@ -232,7 +232,7 @@ def test_directory_substituting_a_canonical_file_does_not_leak_a_descriptor(
     opened: list[int] = []
 
     def track_open(
-        path: str | Path, flags: int, mode: int = 0o777, *, dir_fd: int | None = None
+        path: str | Path, flags: int, mode: int = 0o600, *, dir_fd: int | None = None
     ) -> int:
         fd = original_open(path, flags, mode, dir_fd=dir_fd)
         if path == "plan.md":

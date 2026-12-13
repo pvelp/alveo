@@ -214,7 +214,7 @@ def test_rejected_resource_directory_closes_descriptor(
     opened = []
     real_open = os.open
 
-    def observe_open(name: str, flags: int, mode: int = 0o777, *, dir_fd: int | None = None) -> int:
+    def observe_open(name: str, flags: int, mode: int = 0o600, *, dir_fd: int | None = None) -> int:
         descriptor = real_open(name, flags, mode, dir_fd=dir_fd)
         if name == "assets":
             opened.append(descriptor)

@@ -17,6 +17,15 @@ DEMO = ROOT / "examples/openbot"
 COMPOSE = ["docker", "compose", "--env-file", os.devnull, "-f", str(DEMO / "compose.yaml")]
 
 
+def test_demo_runtime_excludes_build_tools():
+    dockerfile = (DEMO / "Dockerfile").read_text()
+    runtime = dockerfile.split("\nFROM ")[-1]
+    assert runtime.startswith("gcr.io/distroless/cc-debian13:nonroot@sha256:")
+    assert "COPY --from=builder /opt/alveo/.venv" in runtime
+    assert "USER 65532:65532" in runtime
+    assert "uv sync" not in runtime
+
+
 def test_demo_is_isolated_and_bound_only_to_loopback():
     services = yaml.safe_load((DEMO / "compose.yaml").read_text())["services"]
     assert set(services) == {"sidecar"}

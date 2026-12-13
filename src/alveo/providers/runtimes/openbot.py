@@ -101,6 +101,12 @@ def pin(origin: str, expected: str) -> Peer:
     return peer
 
 
+def _tls_context() -> ssl.SSLContext:
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    return context
+
+
 def _get(registration: Registration, path: str) -> dict[str, object]:
     from alveo.server.auth import _read_private
 
@@ -113,9 +119,7 @@ def _get(registration: Registration, path: str) -> dict[str, object]:
             raw.settimeout(5)
             raw.connect((peer.address, peer.port))
             connection.sock = (
-                ssl.create_default_context().wrap_socket(raw, server_hostname=peer.host)
-                if peer.tls
-                else raw
+                _tls_context().wrap_socket(raw, server_hostname=peer.host) if peer.tls else raw
             )
             key = _read_private(registration.api_key_file, 1024).decode("ascii").removesuffix("\n")
             if not re.fullmatch(r"obk_[A-Za-z0-9._-]{16,512}", key):

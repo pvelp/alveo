@@ -34,7 +34,7 @@ _TASK_ROW = re.compile(
     r"(?:[ \t]+(?P<summary>.*))?"
 )
 _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
-_COMMENT_MARKUP = re.compile(r"(<!--|-->|`+)")
+_COMMENT_MARKUP = re.compile(r"(<!--|--!?>|`+)")
 _SPEC_KIT_REVISIONS = {
     "1.1.3": "0282d03eb6fc3091b3deaa3a855d4030dc40cd6c",
     "1.5.0": "5e688358d1b016b4ea9ff0c06d463e0a526bdecf",
@@ -382,7 +382,7 @@ def _strip_comments(line: str, comment: bool) -> tuple[str, bool]:
         if part.startswith("`"):
             remaining_ticks[part] -= 1
         if comment:
-            comment = part != "-->"
+            comment = part not in ("-->", "--!>")
             continue
         if code:
             if part == code:

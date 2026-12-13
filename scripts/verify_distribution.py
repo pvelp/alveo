@@ -176,8 +176,18 @@ def smoke(artifact: Path, constraints: Path, *, require_wal: bool, core: bool = 
         directory = Path(workdir)
         bin_path = directory / "bin"
         environment = os.environ.copy()
-        for key in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV", "CONDA_PREFIX"):
+        # Inspect text as a non-interactive user, without inherited ANSI styling.
+        for key in (
+            "PYTHONPATH",
+            "PYTHONHOME",
+            "VIRTUAL_ENV",
+            "CONDA_PREFIX",
+            "GITHUB_ACTIONS",
+            "FORCE_COLOR",
+            "PY_COLORS",
+        ):
             environment.pop(key, None)
+        environment["COLUMNS"] = "80"
         environment["UV_TOOL_DIR"] = str(directory / "tools")
         environment["UV_TOOL_BIN_DIR"] = str(bin_path)
         environment["UV_PYTHON_DOWNLOADS"] = "never"
