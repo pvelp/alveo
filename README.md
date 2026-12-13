@@ -1,158 +1,151 @@
-# ALVEO
+![ALVEO](docs/assets/readme/alveo.svg)
 
-**English** · [Русский](README.ru.md)
+**English** / [Русский](README.ru.md) · [Start](#quick-start) · [Review](#code-review) · [Team](#agent-teams)
 
-ALVEO is a local toolkit for building software products with AI agents. It connects a product
-repository, its requirements and tasks, and the roles and tools available to agents. Developers
-can review the scope of a task and the permissions it needs before any work starts.
+**ALVEO is a local CLI for building software with AI agents.** Describe a change in Markdown or pick a Spec Kit task. ALVEO suggests a team, gathers context and shows you a plan.
 
-The name stands for **Agent Lifecycle, Verification, Evolution, and Orchestration**.
-The software workflow uses Spec Kit for requirements and tasks and AI-DLC for delivery stages.
+Start with one agent. Bring in a second for review. You choose the files they see and the changes you accept.
 
-## What works today
+## Quick start
 
-- **Project setup and context.** Connect an existing repository and read its requirements,
-  tasks and project documents. Spec Kit files stay where the team already maintains them.
-- **Workspaces.** Group projects, knowledge folders and Git repositories in a local Workspace. Assign one versioned employee to several projects, select a runtime per assignment and move the reviewed configuration to another machine. [Workspace setup](docs/cli-guide.md#bind-a-workspace)
-- **Vault discovery.** Find Obsidian Vaults under the folders you select. The scan stops before opening notes. [CLI example](docs/cli-guide.md#find-an-existing-obsidian-vault)
-- **Task handoff.** Preview and queue a Spec Kit task or a local request file. ALVEO records
-  the reviewed source versions, checks for stale inputs and supports cancellation.
-  Spec Kit tasks can also be frozen into scoped work packages.
-- **Codex and OpenBot Desktop on macOS.** Check installed clients with
-  `alveo runtime clients`. Ask one client for a Python patch, run its tests
-  offline in Docker and have the other client review the tested changes.
-  You choose the files and approve each step. [Setup and example](docs/client-delivery.md#review-a-python-change)
-- **Roles, teams and tools.** Draft roles and teams, inspect dependencies and requested permissions,
-  and package reusable Skills and Powers. A Skill describes a repeatable procedure. A Power groups
-  capabilities and declares the permissions they need. [Starter Power catalog](docs/power-catalog.md)
-- **Project knowledge and learning.** Search project sources, trace drafts back to their sources,
-  and bring approved experience records into Evolution for review. Preview
-  [task context and estimated tokens](docs/cli-guide.md#inspect-a-workspace-task-context)
-  or generate a [Markdown dashboard](docs/cli-guide.md#publish-a-workspace-dashboard).
-- **Local integrations.** Read project context and preview setup from MCP clients. Observe runs
-  and review plans over local HTTP or AG-UI. [Local API and MCP](docs/sidecar.md)
+You'll need Git, Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/installation/). Setup runs locally without Docker or a model account.
 
-## How ALVEO works with agents
-
-```mermaid
-flowchart TD
-    TEAM["Developer or product team"] --> REPO["Product repository: code, requirements and tasks"]
-    REPO --> ALVEO["ALVEO: project context and work package"]
-    CATALOG["Roles, Skills and Powers"] --> ALVEO
-    ALVEO --> JOURNAL["Human approval and local run journal"]
-    JOURNAL -.-> AGENTS["Isolated agents: implementation, tests and review"]
-    AGENTS -.-> RESULT["Changes and verification evidence"]
-    RESULT -.-> REVIEW["Maintainer review and acceptance"]
-    REVIEW -.-> REPO
-    RESULT -.-> LEARN["Evolution: evaluate improvements"]
-    LEARN -.-> CATALOG
-
-    classDef coordination fill:#5145B8,stroke:#8679ED,stroke-width:2px,color:#FFFFFF
-    classDef approval fill:#FFE6AB,stroke:#AA670C,stroke-width:2px,color:#5F3300
-    classDef project fill:#CFE6FF,stroke:#3673C2,stroke-width:2px,color:#12345C
-    classDef execution fill:#BCF1F6,stroke:#147E94,stroke-width:2px,color:#074451
-    classDef evidence fill:#C3F4D9,stroke:#208559,stroke-width:2px,color:#07442D
-    classDef learning fill:#FBD7EA,stroke:#B34A84,stroke-width:2px,color:#661744
-    class ALVEO coordination
-    class TEAM,JOURNAL,REVIEW approval
-    class REPO project
-    class AGENTS execution
-    class RESULT evidence
-    class CATALOG,LEARN learning
-```
-
-Dotted arrows show the end-to-end automation still in development. In the current preview,
-developers can prepare the handoff, review the scope and record an approved task in the local journal.
-
-## How an agent team is structured
-
-The `software-engineering` template gives a product feature a lead, implementation roles,
-specialists and a separate reviewer. The diagram shows who does what.
-
-```mermaid
-flowchart TD
-    OWNER["Maintainer · sets scope and accepts the work"] --> LEAD["Lead · breaks down the work and coordinates the team"]
-    LEAD --> DESIGN["Analyst and architect · clarify requirements and design"]
-    LEAD --> WORK["Backend and frontend engineers · implement the feature"]
-    LEAD --> SUPPORT["QA, AppSec, DevOps and technical writer · contribute checks and documentation"]
-    DESIGN --> WORK
-    WORK --> REVIEW["Independent reviewer · checks changes and evidence"]
-    SUPPORT --> REVIEW
-    REVIEW -->|Changes requested| LEAD
-    REVIEW -->|Ready for acceptance| OWNER
-
-    classDef coordination fill:#5145B8,stroke:#8679ED,stroke-width:2px,color:#FFFFFF
-    classDef approval fill:#FFE6AB,stroke:#AA670C,stroke-width:2px,color:#5F3300
-    classDef execution fill:#BCF1F6,stroke:#147E94,stroke-width:2px,color:#074451
-    classDef verification fill:#C3F4D9,stroke:#208559,stroke-width:2px,color:#07442D
-    class LEAD coordination
-    class OWNER approval
-    class DESIGN,WORK,SUPPORT execution
-    class REVIEW verification
-```
-
-The design draws on Anthropic's **orchestrator-workers** and **evaluator-optimizer** patterns.
-The lead delegates work, and a separate reviewer can send it back for changes. You can define
-and preview teams today. Automated team execution is on the roadmap.
-[Anthropic's workflow patterns](https://www.anthropic.com/engineering/building-effective-agents)
-
-### Team options
-
-- **Solo (`solo`)** — one agent with human review.
-- **Fixed (`fixed`)** — a predefined set of roles for a repeatable workflow.
-- **Elastic (`elastic`)** — a team definition that allows its size to vary within configured limits.
-
-Built-in templates for building a product include these teams.
-
-| Template | Mode | Use it for |
-| --- | --- | --- |
-| `software-engineering` | Elastic | Deliver a feature across backend and frontend with specialist support and independent review. |
-| `secure-engineering` | Fixed | Implement changes with architecture and QA support and a dedicated AppSec reviewer. |
-| `security-research` | Fixed | Assess your product's security and independently review the findings. |
-| `business-product-research` | Fixed | Research a product decision and review the evidence behind it. |
-| `content-production` | Fixed | Write and review product documentation or release content. |
-
-Run `alveo registry catalog --json` to inspect the available templates and their roles.
-
-## Capability matrix
-
-| Workflow | Available in this preview | Requires separate verification |
-| --- | --- | --- |
-| Local projects | Setup, Workspace bindings, portable employee assignments and rollback | Your own data migration and recovery plan |
-| Delivery | Task planning, file exchange and one approved text delivery | Live account access and supervised project execution |
-| Runtime adapters | Offline inspection, qualification reports and protocol tests | Authenticated Codex and Claude sessions with enforced isolation |
-| Integrations | Optional local HTTP, MCP and AG-UI interfaces | A deployed OpenBot round trip and its account permissions |
-| Distribution | Local uv installation and verification scripts | Release approval and results for every supported platform |
-
-## Roadmap
-
-- [ ] Verify reviewed task exchange with authorized ChatGPT Work clients.
-- [ ] Run approved tasks in isolated Codex and Claude Code sessions with cancellation and resume.
-- [ ] Coordinate agents across dependent tasks with separate workspaces, permissions and budgets.
-- [ ] Bring back code changes, test results and review evidence so maintainers can accept the work
-  and update its status in the source task list.
-- [ ] Use Evolution to evaluate and approve improvements to Skills and Powers for reuse across projects.
-
-## Install
-
-The default install gives you ALVEO Core. Its [release checks](docs/releases/README.md#core-releases)
-cover macOS ARM64 and Linux ARM64 and x86_64. Managed Codex, Claude Code,
-OpenBot and WSL2 each need separate evidence.
-
-You need Git and uv. [Install uv](https://docs.astral.sh/uv/getting-started/installation/)
+**1. Install ALVEO**
 
 ```sh
-git clone https://github.com/pvelp/alveo.git
-cd alveo
-uv tool install .
+uv tool install \
+git+https://github.com/pvelp/alveo.git
 alveo --version
 ```
 
-The examples run locally without Docker or a provider account. Commands that use a journal
-require a compatible SQLite build. Check yours with `alveo doctor --json`.
-[Installation details](docs/cli-guide.md#install-from-a-local-checkout)
+**2. Preview your team**
 
-## Example 1 · Set up a software project
+From your product repository, run the setup wizard in preview mode.
+
+```sh
+alveo setup --dry-run --json
+```
+
+Enter one answer at each prompt.
+
+| Prompt | Answer |
+| :--- | :--- |
+| Project kind | `software` for the AI-DLC development workflow |
+| Project identifier | A short project name such as `example` |
+| Specification provider | `starter` to use the starter team and keep your current specification setup |
+
+Look for `team_preview` in the output. You'll see **10 roles**, a requirement for independent review and an empty list of granted permissions. Your project files are unchanged.
+
+**3. Connect the project**
+
+Run `alveo setup` with the same answers. Review the plan and confirm creation of `.alveo/project.json`. Sending work to agents requires separate approval.
+
+<details>
+<summary><strong>Prefer to set up with an AI assistant?</strong></summary>
+
+Generate the Codex guide and give it to your assistant with this prompt.
+
+```sh
+alveo bootstrap guide --runtime codex
+```
+
+> Inspect this repository and recommend an ALVEO team for product development. Preserve the current specifications and backlog. Show me the roles, requested permissions and dry-run results. Stop before applying changes.
+
+</details>
+
+## Your first task
+
+Choose one of the two paths below. Create a private directory for the journal once, next to your project, with `mkdir -m 700 ../alveo-state`.
+
+### From a Markdown file
+
+For a project without a specification provider, write the request in `change.md`. Here's a small change with a testable requirement.
+
+> Clamp a percentage to the range 0 to 100. Preserve every value inside the range, including 0 and 100.
+
+```sh
+alveo run plan --request change.md \
+  --store ../alveo-state
+```
+
+### From Spec Kit
+
+Substitute your feature directory and an open task ID from `tasks.md`. Requirements, plans and tasks stay in Spec Kit.
+
+```sh
+alveo run plan \
+  --feature specs/001-accounts \
+  --task T001 --store ../alveo-state
+```
+
+Both commands preview a plan. Review it before [queuing the request](docs/cli-guide.md#plan-work-without-a-specification-provider) or [preparing the Spec Kit task](docs/cli-guide.md#plan-work-from-spec-kit). Planning sends nothing to an agent.
+
+## Code review
+
+On macOS, ask **Codex** or **OpenBot Desktop** to propose a Python patch. ALVEO runs `unittest` offline in Docker and sends the other client the original code, proposed changes and test result for review.
+
+![ALVEO asks for approval at each step. One agent proposes a patch, Docker runs tests, the other agent reviews the code and you decide what to apply.](docs/assets/readme/workflow.svg)
+
+**A bug that passed the test.** In the percentage example, the test checked `-3`, `50` and `150`. All three assertions passed. The OpenBot reviewer spotted that the function would return one when `n = 0`.
+
+```diff
+-    return n or 1
++    return n
+```
+
+We added checks for `0` and `100`. The test failed on the original code and passed with the fix.
+
+For this exercise we supplied the patch locally and ran Docker and OpenBot live. A full run with an authenticated Codex worker on a real project is still pending.
+
+[Set up the clients and permissions →](docs/client-delivery.md#review-a-python-change) · [See the test results](specs/006-runtimes/evidence/code-delivery.md)
+
+> **Before you run it** — This workflow needs a Workspace assignment, a Markdown request without a specification provider, configured clients and a cached Docker image. Model calls may incur charges. The patch stays in a separate file until you decide to apply it.
+
+## Agent teams
+
+- **Solo** · One agent and a human reviewer for a small fix.
+- **Fixed** · A consistent set of roles for repeatable work.
+- **Elastic** · A flexible team with an agent limit for product development.
+
+Here's how the `software-engineering` starter team divides the work.
+
+![The lead assigns work to analysts, architects, engineers and specialists in testing, security, operations and documentation. An independent reviewer checks the result.](docs/assets/readme/team.svg)
+
+The lead delegates work and the reviewer can send it back for changes. These roles follow [Anthropic's workflow patterns](https://www.anthropic.com/engineering/building-effective-agents). You can assemble and preview teams today. Automated team execution is on the roadmap.
+
+<details>
+<summary><strong>Explore five templates or create your own team</strong></summary>
+
+- `software-engineering` — ship a product feature.
+- `secure-engineering` — implement a change with AppSec review.
+- `security-research` — assess your product's security.
+- `business-product-research` — research a product decision.
+- `content-production` — write documentation or release notes.
+
+Browse the catalog, then open the role or team wizard.
+
+```sh
+alveo registry catalog --json
+alveo agent create
+alveo team create
+```
+
+The wizards produce drafts for review. Check the role versions and any capabilities you still need to provide.
+
+</details>
+
+## What works today
+
+| Tool | What you can do |
+| :--- | :--- |
+| [Workspace](docs/cli-guide.md#bind-a-workspace) | Connect repositories and knowledge folders. Set agent permissions per project. |
+| [Task context](docs/cli-guide.md#inspect-a-workspace-task-context) | Inspect sources and estimate token usage before sending a task. |
+| [Skills and Powers](docs/power-catalog.md) | Package instructions and tools for a role and review requested permissions. |
+| [Evolution](docs/cli-guide.md#record-private-project-experience) | Capture a lesson and propose a Skill improvement for review. |
+| [MCP and AG-UI](docs/sidecar.md) | Read context and observe work in progress through a local service. |
+
+<details>
+<summary><strong>CLI reference and troubleshooting</strong></summary>
 
 The first panel of `alveo --help` shows the everyday commands.
 
@@ -167,65 +160,27 @@ The first panel of `alveo --help` shows the everyday commands.
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ```
 
-In your product repository, preview setup without writing a registration.
-
 ```sh
-alveo setup --dry-run --json
+alveo doctor --json
+alveo runtime clients --json
 ```
 
-Choose `software`, name the project and enter `starter` at the specification provider
-prompt. ALVEO keeps the existing provider when it finds one, or sets up the project without
-a provider when the project has no registration or specification artifacts. Review the
-proposed team and registration. Run `alveo setup` with the same answers and check
-the current plan before confirming.
-You can select a provider explicitly before choosing the starter team.
+The first command checks the environment and SQLite compatibility for the journal. The second reports installed clients on your Mac.
 
-Use `alveo setup --advanced` to choose a runtime mode and set limits on steps, tokens,
-cost and time per attempt.
+[Install and upgrade](docs/cli-guide.md#install-from-a-local-checkout) · [ALVEO Core checks](docs/releases/README.md#core-releases) · [Runtime adapters](docs/runtime-adapters.md)
 
-To connect a shared knowledge folder, [configure a private Workspace store](docs/cli-guide.md#bind-a-workspace)
-and run `alveo setup --workspace studio`. Choose a runtime to add the ten starter roles
-or choose `none` to skip team setup. Check the folders with `alveo workspace list`.
+</details>
 
-For a project without a specification provider, prepare a run from a file such as
-`change.md`. [Plan work from a local request](docs/cli-guide.md#plan-work-without-a-specification-provider)
-or [select an assigned employee](docs/cli-guide.md#assign-a-request-to-one-employee) for the plan.
-After approval, [prepare a private Markdown brief](docs/cli-guide.md#prepare-a-private-task-brief)
-to review the objective, expected outputs and acceptance criteria.
-For a [manual handoff](specs/006-runtimes/evidence/file-exchange.md), approve the recipient
-and exact file separately, then check the signed result and independent review locally.
+## Roadmap
 
-In a Spec Kit project, inspect the files and versions for a feature. Replace the example
-path with the feature directory in your repository.
+- [ ] Verify a full product development cycle with Codex and OpenBot Desktop.
+- [ ] Verify ChatGPT Work handoffs and Claude Code execution.
+- [ ] Run dependent tasks across a team with separate permissions and budgets.
+- [ ] Update the original task list after human acceptance.
+- [ ] Evaluate new Skills and Powers across projects.
 
-```sh
-alveo project context --feature specs/001-platform --json
-alveo bootstrap guide --runtime codex
-```
+---
 
-The second command prints the setup instructions for an agent. The CLI guide shows how to
-prepare and queue a specific task from the same feature. [Working from Spec Kit](docs/cli-guide.md#plan-work-from-spec-kit)
+**ALVEO** · Agent Lifecycle, Verification, Evolution, and Orchestration
 
-For an AI-assisted preview, give your assistant the printed guide and this prompt.
-
-> Prepare ALVEO setup for this repository only. Preserve my current specification
-> provider and backlog. Ask about ambiguous ownership. Show me the validated manifest,
-> dry-run changes and plan digest. Stop before applying. If you have no shell access,
-> give me the manifest and the commands I can run locally.
-
-## Example 2 · Prepare a custom team
-
-In your project, open the role wizard to define what a contributor should do. In the team
-wizard, choose slots from the bundled roles and set a review policy.
-
-```sh
-alveo agent create
-alveo team create
-```
-
-The commands produce definitions for review. The team preview lists the exact role versions and
-any capabilities that still need to be provided.
-
-[CLI guide](docs/cli-guide.md) · [Architecture](specs/001-platform/plan.md) ·
-[Runtime adapters](docs/runtime-adapters.md) · [Journal hooks](docs/journal-hooks.md) ·
-[Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Apache-2.0 license](LICENSE)
+[CLI guide](docs/cli-guide.md) · [Architecture](specs/001-platform/plan.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Apache 2.0](LICENSE)

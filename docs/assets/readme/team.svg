@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="350" viewBox="0 0 960 350" role="img" aria-labelledby="title">
+  <title id="title">Product engineering team</title>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 6 3 0 6" fill="none" stroke="#82869f" stroke-width="2"/>
+    </marker>
+  </defs>
+  <g stroke="#82869f" stroke-width="2.5" stroke-linejoin="round" fill="none" marker-end="url(#arrow)">
+    <path d="M480 72v38"/>
+    <path d="M480 90H152v20"/>
+    <path d="M480 90H808v20"/>
+    <path d="M152 233v24h328v14"/>
+    <path d="M808 233v24H480v14"/>
+    <path d="M480 233v38"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#171930">
+    <rect x="212" y="0" width="536" height="72" rx="16" fill="#302a68"/>
+    <text x="480" y="31" fill="#fff" font-size="25" font-weight="700">Team lead</text>
+    <text x="480" y="56" fill="#eeeaff" font-size="19" font-weight="400">Breaks down the task and assigns work</text>
+    <rect x="0" y="117" width="304" height="116" rx="16" fill="#d8d1ff"/>
+    <text x="152" y="153" fill="#191a35" font-size="25" font-weight="700">Design</text>
+    <text x="152" y="184" fill="#191a35" font-size="20" font-weight="400">Analyst and architect</text>
+    <text x="152" y="209" fill="#191a35" font-size="20" font-weight="400">clarify requirements</text>
+    <rect x="328" y="117" width="304" height="116" rx="16" fill="#b9edff"/>
+    <text x="480" y="153" fill="#191a35" font-size="25" font-weight="700">Engineering</text>
+    <text x="480" y="184" fill="#191a35" font-size="20" font-weight="400">Backend and frontend</text>
+    <text x="480" y="209" fill="#191a35" font-size="20" font-weight="400">build the feature</text>
+    <rect x="656" y="117" width="304" height="116" rx="16" fill="#ffd4bc"/>
+    <text x="808" y="153" fill="#191a35" font-size="25" font-weight="700">Support</text>
+    <text x="808" y="184" fill="#191a35" font-size="20" font-weight="400">QA, AppSec, DevOps</text>
+    <text x="808" y="209" fill="#191a35" font-size="20" font-weight="400">and technical writer</text>
+    <rect x="166" y="278" width="628" height="72" rx="16" fill="#a0f4dc"/>
+    <text x="480" y="309" fill="#191a35" font-size="25" font-weight="700">Independent reviewer</text>
+    <text x="480" y="335" fill="#191a35" font-size="19" font-weight="400">Checks the result and sends feedback to the team</text>
+  </g>
+</svg>

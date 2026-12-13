@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="244" viewBox="0 0 960 244" role="img" aria-labelledby="title">
+  <title id="title">Вы выбираете файлы и подтверждаете каждый шаг</title>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 6 3 0 6" fill="none" stroke="#82869f" stroke-width="2"/>
+    </marker>
+  </defs>
+  <g stroke="#82869f" stroke-width="2.5" stroke-linejoin="round" fill="none" marker-end="url(#arrow)">
+    <path d="M108 68v21"/>
+    <path d="M356 68v21"/>
+    <path d="M604 68v21"/>
+    <path d="M852 68v21"/>
+    <path d="M220 170h19"/>
+    <path d="M468 170h19"/>
+    <path d="M716 170h19"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#171930">
+    <rect x="0" y="0" width="960" height="68" rx="16" fill="#302a68"/>
+    <text x="93" y="43" fill="#87f9e3" font-size="25" font-weight="700">ALVEO</text>
+    <path d="M182 16v36" stroke="#8e86c0" stroke-width="2"/>
+    <text x="573" y="43" fill="#ffffff" font-size="24" font-weight="600">Вы выбираете файлы и подтверждаете каждый шаг</text>
+    <rect x="0" y="96" width="216" height="148" rx="16" fill="#d8d1ff"/>
+    <path transform="translate(108 135)" d="M-12-9-24 0-12 9M12-9 24 0 12 9M5-15-5 15" stroke="#202040" fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="108" y="184" fill="#191a35" font-size="26" font-weight="700">Агент 1</text>
+    <text x="108" y="217" fill="#191a35" font-size="19" font-weight="400">Готовит патч</text>
+    <rect x="248" y="96" width="216" height="148" rx="16" fill="#b9edff"/>
+    <path transform="translate(356 135)" d="M-21-10-10 0-21 10M-2 10H19" stroke="#202040" fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="356" y="184" fill="#191a35" font-size="26" font-weight="700">Docker</text>
+    <text x="356" y="217" fill="#191a35" font-size="19" font-weight="400">Запускает тесты</text>
+    <rect x="496" y="96" width="216" height="148" rx="16" fill="#ffd4bc"/>
+    <path transform="translate(604 135)" d="M8 6 20 18M11-4A14 14 0 1 1-17-4 14 14 0 1 1 11-4" stroke="#202040" fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="604" y="184" fill="#191a35" font-size="26" font-weight="700">Агент 2</text>
+    <text x="604" y="217" fill="#191a35" font-size="19" font-weight="400">Проверяет код</text>
+    <rect x="744" y="96" width="216" height="148" rx="16" fill="#a0f4dc"/>
+    <path transform="translate(852 135)" d="M-18 1-5 13 19-13" stroke="#202040" fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="852" y="184" fill="#191a35" font-size="26" font-weight="700">Вы</text>
+    <text x="852" y="217" fill="#191a35" font-size="19" font-weight="400">Принимаете решение</text>
+  </g>
+</svg>

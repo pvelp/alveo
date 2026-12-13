@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="350" viewBox="0 0 960 350" role="img" aria-labelledby="title">
+  <title id="title">Команда разработки продукта</title>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 6 3 0 6" fill="none" stroke="#82869f" stroke-width="2"/>
+    </marker>
+  </defs>
+  <g stroke="#82869f" stroke-width="2.5" stroke-linejoin="round" fill="none" marker-end="url(#arrow)">
+    <path d="M480 72v38"/>
+    <path d="M480 90H152v20"/>
+    <path d="M480 90H808v20"/>
+    <path d="M152 233v24h328v14"/>
+    <path d="M808 233v24H480v14"/>
+    <path d="M480 233v38"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#171930">
+    <rect x="212" y="0" width="536" height="72" rx="16" fill="#302a68"/>
+    <text x="480" y="31" fill="#fff" font-size="25" font-weight="700">Тимлид</text>
+    <text x="480" y="56" fill="#eeeaff" font-size="19" font-weight="400">Делит задачу на части и распределяет работу</text>
+    <rect x="0" y="117" width="304" height="116" rx="16" fill="#d8d1ff"/>
+    <text x="152" y="153" fill="#191a35" font-size="25" font-weight="700">Архитектура</text>
+    <text x="152" y="184" fill="#191a35" font-size="20" font-weight="400">Аналитик и архитектор</text>
+    <text x="152" y="209" fill="#191a35" font-size="20" font-weight="400">уточняют требования</text>
+    <rect x="328" y="117" width="304" height="116" rx="16" fill="#b9edff"/>
+    <text x="480" y="153" fill="#191a35" font-size="25" font-weight="700">Разработка</text>
+    <text x="480" y="184" fill="#191a35" font-size="20" font-weight="400">Backend и frontend</text>
+    <text x="480" y="209" fill="#191a35" font-size="20" font-weight="400">реализуют функцию</text>
+    <rect x="656" y="117" width="304" height="116" rx="16" fill="#ffd4bc"/>
+    <text x="808" y="153" fill="#191a35" font-size="25" font-weight="700">Поддержка</text>
+    <text x="808" y="184" fill="#191a35" font-size="20" font-weight="400">QA, AppSec, DevOps</text>
+    <text x="808" y="209" fill="#191a35" font-size="20" font-weight="400">и технический писатель</text>
+    <rect x="166" y="278" width="628" height="72" rx="16" fill="#a0f4dc"/>
+    <text x="480" y="309" fill="#191a35" font-size="25" font-weight="700">Независимый ревьюер</text>
+    <text x="480" y="335" fill="#191a35" font-size="19" font-weight="400">Проверяет результат и возвращает замечания команде</text>
+  </g>
+</svg>
