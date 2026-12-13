@@ -142,3 +142,25 @@ the project lock and Git ref lock. Record intent before writing, recheck current
 evidence under lock and verify the resulting revision and blob before recording the
 receipt. Reconcile only an exact postimage. Keep editor-owned files on the existing
 [handoff path](evidence/task-handoff-inspection.md) and never update their checkout.
+
+## US2 · Interactive brief authoring (FR-003-018, SC-003-006)
+
+Under [ADR-033](../../docs/project/adr.md#adr-033--interactive-project-brief-authoring),
+keep the pre-registration command independent of task execution. A bounded
+owner-selected idea and answers are the only content inputs. Use an isolated
+recipient, a fresh explicit confirmation per message, a private, content-free
+pending marker before each send, and no retry on ambiguous delivery. Reuse
+the pinned clients, task text screening, strict JSON decoder, descriptor-based
+file reads and atomic no-replace publication. No new dependency or privilege
+for an existing worker.
+
+1. Exercise invalid responses and a Russian design prompt before implementing
+   the two-stage contract in `src/alveo/context/brief.py`. Preserve the owner's
+   text, separate suggestions and flag unanswered decisions.
+2. Exercise an interrupted or stale exchange before wiring the terminal flow
+   and provider calls under `src/alveo/cli/brief.py` and
+   `src/alveo/providers/runtimes/brief.py`. Verify exact previews, two separate
+   confirmations and a final write decision. Never consume a canonical task.
+3. Exercise the installed CLI, refusal cases, a real loopback transport and
+   disposable Codex processes, including failed writes and interrupted sends.
+   Record the distinction from a paid model run.

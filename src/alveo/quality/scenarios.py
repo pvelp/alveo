@@ -32,10 +32,10 @@ JOURNEYS: dict[int, tuple[str, ...]] = {
     2: _cases(
         "integration",
         "attach_ownership canonical_adoption feature_context_isolation "
-        "canonical_task_updates speckit_workflow_dispatch",
+        "canonical_task_updates speckit_workflow_dispatch brief_authoring",
     )
     + _cases("contracts", "speckit_provider speckit_extension_boundary")
-    + _cases("contract", "speckit_tasks speckit_context"),
+    + _cases("contract", "speckit_tasks speckit_context brief"),
     3: _cases(
         "integration",
         "sdd_lifecycle scoped_sdd_execution canonical_drift release_gates "

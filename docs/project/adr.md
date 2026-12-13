@@ -793,3 +793,23 @@ private review data outside GitHub. Require an owner-signed intent bound
 to the reviewed candidate and a separate protected deployment for each
 destination. Never supply a PyPI password or reuse a publishing credential
 in a build job. Reject an existing release rather than replacing it.
+
+## ADR-033 — Interactive project brief authoring
+
+Owner-approved on 2026-12-13 for FR-003-018. Add an interactive `alveo brief` before registration
+or planning. The operator selects an isolated OpenBot Desktop recipient or a
+dedicated Codex profile. Treat this as a separate permission for authoring
+text. Never infer it from project or worker permissions. Use the existing
+pinned client transports. No repository discovery, tool use by ALVEO, run
+dispatch, automatic retry or acceptance of requirements. An external agent's
+own tools and account remain under operator control.
+
+Accept free text or explicitly selected `brief.md` in the current directory.
+Preview the exact recipient and message before each of at most two sends.
+Ask up to five project-specific questions, allow unknowns, then request a
+structured proposal in the author's language. Distinguish commitments,
+suggestions, unresolved questions and observable acceptance checks. Render
+the original description with the proposal locally. Review before writing.
+Create `brief.md` for new projects or a separate `brief.proposed.md` for
+an existing file. Never replace user files. Neither file becomes a Spec Kit
+specification or task list. Preserve ADR-028 for assigned work.

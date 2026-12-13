@@ -64,6 +64,8 @@ A lead or a downstream consumer can see approved intent, implementation evidence
 | DriftIssue | Affected refs, inconsistency, blocked actions and approved resolution |
 | MigrationPlan | Source and target, identity mapping, expected hashes, backup and handoff receipt |
 
+- **FR-003-018** (US2, ADR-033) Let the owner develop a free-form idea or existing project brief with a selected AI client. Ask only relevant clarification questions, retain unknowns, preview each disclosure, distinguish proposed scope and verifiable outcomes, and require explicit consent to save a new document. Preserve all original and provider-owned artifacts.
+
 ## Success criteria
 
 - **SC-003-001** Onboarding the Spec Kit, OpenSpec, cc-sdd, native and none fixtures selects the expected capability profile. Ambiguous discovery waits for the owner.
@@ -71,3 +73,4 @@ A lead or a downstream consumer can see approved intent, implementation evidence
 - **SC-003-003** An adopted custom constitution, template, extension and dirty source file retain their original bytes after attachment. Auditable task and approval provenance is visible from the project manifest.
 - **SC-003-004** A real new-software path can link constitution through convergence and release evidence. If an authenticated stage cannot run, the result records the exact capability limitation and remains incomplete.
 - **SC-003-005** A custom Spec Kit feature run through AI-DLC stage mappings produces no second authored spec, plan or backlog. An imported workspace missing a required stage, gate, digest or complete status mapping cannot continue automatically.
+- **SC-003-006** A Russian-language website idea yields questions and a reviewable proposal in Russian, including motion and accessibility checks. Cancellation, changed input, unsafe text, ambiguous delivery, invalid replies and write conflicts cannot overwrite existing files or start a run.
