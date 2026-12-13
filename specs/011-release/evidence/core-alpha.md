@@ -63,3 +63,21 @@ independent T014 review found no discrepancy in the source, artifact
 pins, installation receipts, security reports or recorded attestations.
 The journal accepted the verification result for Core only. T015 remains
 separate and includes installation from PyPI.
+
+## GitHub prerelease
+
+On 2026-12-13 the [publication workflow](https://github.com/pvelp/alveo/actions/runs/49144354963)
+verified the signed GitHub decision and provenance for candidate 49139027399.
+After protected environment approval it published
+[ALVEO Core v0.1.0-alpha.1](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.1).
+The tag resolves to `09519ed4c97efdf79e336349c53500c169a5af12`.
+The workflow ran on `455d0261b96a13aa22b70a13a991b48bb8d2a0a2`, which
+includes subsequent evidence and task updates. The package source, scripts
+and workflows are identical on both revisions.
+
+Downloaded all five release assets. Their names, contents, GitHub digests
+and checksum manifest matched the attested inventory above. Separate clean
+uv installations on macOS ARM64 from the published wheel and source archive
+passed the Core installation checks. A third installation from the public
+wheel URL in the README returned `alveo 0.1.0a1` and displayed setup help.
+Both PyPI jobs were skipped. T015 remains open for PyPI verification.

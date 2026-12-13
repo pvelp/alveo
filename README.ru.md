@@ -8,13 +8,13 @@
 
 ## Быстрый старт
 
-Для установки нужны Git, Python 3.12+ и [uv](https://docs.astral.sh/uv/getting-started/installation/). Настройка работает локально, без Docker и аккаунтов ИИ-сервисов.
+Для установки [ALVEO Core v0.1.0-alpha.1](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.1) на macOS ARM64 или Linux ARM64 / x86-64 нужны Python 3.12+ и [uv](https://docs.astral.sh/uv/getting-started/installation/). Настройка работает локально, без Docker и аккаунтов ИИ-сервисов.
 
 **1. Установите ALVEO**
 
 ```sh
 uv tool install \
-git+https://github.com/pvelp/alveo.git
+https://github.com/pvelp/alveo/releases/download/v0.1.0-alpha.1/alveo_cli-0.1.0a1-py3-none-any.whl
 alveo --version
 ```
 

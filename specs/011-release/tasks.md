@@ -27,7 +27,7 @@ Write the referenced test before implementation and verify the expected failure,
 
 - [x] T013 [US2] FR-011-011 — Verify Release Please version mapping, lock consistency, changelog and first Core release PR. [Evidence](evidence/core-alpha.md)
 - [x] T014 [US2] FR-011-011 — Exercise a single attested build, Core scenarios and installation of the same artifacts across all Core targets. [Verified inventory](evidence/core-alpha.md#attested-core-candidate)
-- [ ] T015 [US2] FR-011-007, FR-011-011 — Test publication boundaries and verify the owner-approved GitHub prerelease and PyPI installation against the signed inventory.
+- [ ] T015 [US2] FR-011-007, FR-011-011 — Test publication boundaries and verify the owner-approved GitHub prerelease and PyPI installation against the signed inventory. [GitHub verified, PyPI deferred](evidence/core-alpha.md#github-prerelease).
 
 ## Dependency order
 

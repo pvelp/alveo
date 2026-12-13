@@ -8,13 +8,13 @@ Start with one agent. Bring in a second for review. You choose the files they se
 
 ## Quick start
 
-You'll need Git, Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/installation/). Setup runs locally without Docker or a model account.
+Install [ALVEO Core v0.1.0-alpha.1](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.1) on macOS ARM64 or Linux ARM64 / x86-64 with Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/installation/). Setup runs locally without Docker or a model account.
 
 **1. Install ALVEO**
 
 ```sh
 uv tool install \
-git+https://github.com/pvelp/alveo.git
+https://github.com/pvelp/alveo/releases/download/v0.1.0-alpha.1/alveo_cli-0.1.0a1-py3-none-any.whl
 alveo --version
 ```
 
