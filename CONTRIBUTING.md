@@ -62,3 +62,14 @@ before the build matrix. The historical baseline contains one fingerprint
 for the synthetic localhost credential in the original code-contract test.
 Staged changes and distribution scans never use that baseline. Keep GitHub
 Secret Scanning and Push Protection enabled as independent safeguards.
+
+## Code and supply chain checks
+
+The Verify workflow runs CodeQL for Python and Actions with the
+security-extended suites. Review findings in GitHub Code scanning.
+Trivy 0.75.0 analyzes both uv lockfiles and a fresh local build of the
+OpenBot example image. Download the Trivy reports from the workflow run
+within seven days. Missing package inventories and fixable high or critical
+findings fail these jobs. Review the remaining findings before release.
+The [release host](docs/releases/README.md#verify-built-artifacts) separately
+scans the actual offline Sidecar image. The hosted jobs publish no image.

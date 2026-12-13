@@ -93,7 +93,10 @@ def test_cli_help_lists_installed_local_commands(tmp_path: Path) -> None:
         assert name in result.stdout
 
 
-def test_cli_help_puts_the_daily_workflow_before_specialized_tools(tmp_path: Path) -> None:
+def test_cli_help_puts_the_daily_workflow_before_specialized_tools(tmp_path, monkeypatch):
+    # Typer forces ANSI styling under Actions even for a captured pipe.
+    for name in ("GITHUB_ACTIONS", "FORCE_COLOR", "PY_COLORS"):
+        monkeypatch.delenv(name, raising=False)
     result = run_cli(tmp_path, "--help")
     assert result.returncode == 0, result.stderr
     everyday, _, specialized = result.stdout.partition("Project configuration")

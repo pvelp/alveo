@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from alveo.domain.runtime import CapabilityUnavailable, ExecutableIdentity, RuntimeEvent
+from alveo.providers.runtimes._exit import exit_probe
 from alveo.providers.runtimes._wire import ParsedStream
 from alveo.security.broker import BrokerRoot, ProcessBroker, relative_file
 from alveo.security.isolation import _same_local_executable
@@ -167,8 +168,8 @@ def _execute(
         home.check()
     if cancel is not None and cancel.is_set():
         return ProcessResult("cancelled", None, "cancelled")
-    waitid = getattr(os, "waitid", None)
-    if waitid is None:
+    exited = exit_probe()
+    if exited is None:
         raise CapabilityUnavailable("This platform cannot verify process termination.")
     deadline = time.monotonic() + min(max_duration, plan.timeout_seconds)
     try:
@@ -197,7 +198,7 @@ def _execute(
         finally:
             stream.close()
         # Keep the leader unreaped until group cleanup so its ID cannot be reused.
-        while waitid(os.P_PID, child.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is None:
+        while not exited(child.pid):
             _check(deadline, cancel)
             time.sleep(0.01)
         plan.check(root)

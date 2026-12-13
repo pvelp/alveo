@@ -16,7 +16,19 @@ reviewed fingerprint. The negative test still supplies the same bytes.
 The staged and artifact checks have no exceptions.
 
 Both GitHub repository controls were enabled and confirmed via a separate
-read. The open secret scanning alert count was zero at that check. The
-[hosted Verify runs](https://github.com/pvelp/alveo/actions/workflows/verify.yml)
-record remote checks per revision. Local and hosted verification are
-separate from release qualification.
+read. The open secret scanning alert count was zero at that check. A local
+snapshot of 676 tracked and non-ignored untracked files passed the offline
+scan without the history exception. No tracked files matched ignore rules.
+
+The [GitHub Actions Kingfisher job](https://github.com/pvelp/alveo/actions/runs/49128855515/job/151126936477)
+passed on Ubuntu for `543a74e`. It verified the Linux archive checksum,
+scanned history reachable from HEAD and passed the clean and staged-secret
+commit tests. This covers the contributor checks in T011. Release
+qualification remains separate under T005.
+
+## T012 hosted checks
+
+Local Trivy 0.75.0 identified 55 packages in the product lock and 46
+in the tooling lock. The report tests reject missing inventories and
+exercise fixable and unfixed findings. The [Verify workflow](https://github.com/pvelp/alveo/actions/workflows/verify.yml)
+records CodeQL analysis and both Trivy scans per revision.

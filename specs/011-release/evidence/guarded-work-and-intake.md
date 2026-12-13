@@ -24,6 +24,14 @@ checks. The signed intake fixtures generate ephemeral keys.
 
 ## Completed task evidence
 
+On 2026-12-13, Python 3.13.18 reproduced both extension header failures
+from the hosted run. The guard now checks each header before handing
+the member to the stdlib reader. The original GNU and PAX parser traps
+both passed on that interpreter. The macOS 3.12.13 runtime selection
+passed 149 tests including repeated non-reaping observation, process
+cancellation, broker, code delivery and local client protocol checks.
+The Darwin SDK confirmed a 104-byte siginfo_t with si_pid at offset 12.
+
 | Task | Verified behavior | Reproduction suite |
 |---|---|---|
 | 002/T004 | The guarded effect path derives required checks from explicitly loaded owner policy. Conflicting rules, missing results, invalid waivers and changed policy fail closed. Every new approval binds the reviewed requirements at issue, reservation and fenced claim. After the original human revokes approval, the coordinator can retire a legacy reservation whose history proves it was never claimed. Retirement preserves the original key, and a racing claim precludes retirement. | `tests/security/test_human_gates.py`, `tests/security/test_grant_lifecycle.py`, `tests/orchestration/test_effect_crash_windows.py` |

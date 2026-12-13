@@ -17,6 +17,7 @@ from tempfile import TemporaryDirectory
 from alveo.domain.runtime import CapabilityUnavailable, ExecutableIdentity
 from alveo.security.secrets import validate_task_text
 
+from ._exit import exit_probe
 from ._proposal import CODE_LIMIT
 from .codex import CodexAdapter
 from .headless import RESULT_SCHEMA
@@ -88,8 +89,8 @@ def _run(
     argv: tuple[str, ...], cwd: Path, env: dict[str, str], data: bytes, deadline: float
 ) -> tuple[int, bytes, bytes]:
     """Keep stderr only in memory to distinguish OS denial from a broken command."""
-    waitid = getattr(os, "waitid", None)
-    if waitid is None or time.monotonic() >= deadline:
+    exited = exit_probe()
+    if exited is None or time.monotonic() >= deadline:
         raise ValueError
     child = subprocess.Popen(
         argv,
@@ -136,7 +137,7 @@ def _run(
                     if len(out) > 1024 * 1024 or len(err) > 65536:
                         raise ValueError
         # Retain the leader's PID until group cleanup, even after EOF on both pipes.
-        while waitid(os.P_PID, child.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is None:
+        while not exited(child.pid):
             if time.monotonic() >= deadline:
                 raise ValueError
             time.sleep(0.01)

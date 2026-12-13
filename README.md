@@ -18,27 +18,34 @@ git+https://github.com/pvelp/alveo.git
 alveo --version
 ```
 
-**2. Preview your team**
+**2. Set up a new or existing project**
 
-From your product repository, run the setup wizard in preview mode.
+Run the wizard once in an empty folder or an existing checkout.
 
 ```sh
-alveo setup --dry-run --json
+alveo setup
 ```
 
 Enter one answer at each prompt.
 
 | Prompt | Answer |
 | :--- | :--- |
-| Project kind | `software` for the AI-DLC development workflow |
-| Project identifier | A short project name such as `example` |
-| Specification provider | `starter` to use the starter team and keep your current specification setup |
+| Project kind | Press Enter for `software` |
+| Project identifier | Accept the suggested name or enter `example` |
+| Specification provider | Type `starter` for the software team |
 
-Look for `team_preview` in the output. You'll see **10 roles**, a requirement for independent review and an empty list of granted permissions. Your project files are unchanged.
+ALVEO keeps an existing Spec Kit project or works without a specification provider. If it finds several, choose which one owns the backlog.
 
-**3. Connect the project**
+Review the **10 roles** in `team_preview` and confirm to save `.alveo/project.json`. This registers the team template. To assign work to a specific agent, [bind the roles to a runtime](docs/cli-guide.md#bind-a-workspace). Skills and execution permissions are separate.
 
-Run `alveo setup` with the same answers. Review the plan and confirm creation of `.alveo/project.json`. Sending work to agents requires separate approval.
+<details>
+<summary><strong>Preview only, without saving</strong></summary>
+
+```sh
+alveo setup --dry-run --json
+```
+
+</details>
 
 <details>
 <summary><strong>Prefer to set up with an AI assistant?</strong></summary>

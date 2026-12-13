@@ -770,3 +770,14 @@ localhost fixture in historical scans only. Keep the hook installation local
 to ALVEO and preserve existing hooks. GitHub Secret Scanning and Push Protection
 provide additional repository controls. Do not install hooks in user projects
 during ALVEO setup.
+
+## ADR-031 — Hosted source, dependency and image checks
+
+Run GitHub CodeQL security-extended queries for Python and Actions on the
+public repository. Only the analysis job can write security events. Do
+not upload analysis databases. Reuse the pinned Trivy version for both
+uv locks and the locally built OpenBot example. Do not publish images.
+Reject missing coverage and high or critical findings with available
+fixes in Trivy. Report unfixed findings for review. Keep the release
+Sidecar OCI scan and its stricter offline acceptance policy unchanged.
+Reconsider Semgrep when a project-specific rule needs a second engine.

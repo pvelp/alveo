@@ -60,7 +60,7 @@ evidence owners. Record proof and status in the canonical tasks and release reco
 | 8 · Project answers and audience-safe derived artifacts | [008](../008-knowledge/spec.md), FR-008-001–005 | T003 |
 | 9 · Live Codex, Claude and OpenBot plus protocol contracts | [006](../006-runtimes/spec.md), FR-006-001–009; [007](../007-sidecar/spec.md), FR-007-001–009 | T004 |
 | 10 · Security and recovery controls under negative tests | [002](../002-security/spec.md), FR-002-001–011; [005](../005-orchestration/spec.md), FR-005-008–011 | T001, T004 |
-| 11 · Installation, artifacts, licenses, docs and release review | [011](spec.md), FR-011-001, FR-011-005–007, FR-011-010 | T001, T005–T007, T010 |
+| 11 · Installation, artifacts, licenses, docs and release review | [011](spec.md), FR-011-001, FR-011-005–007, FR-011-010 | T001, T005–T007, T010–T012 |
 | 12 · AI-DLC composition and Evolution | [003](../003-canon/spec.md), FR-003-017; [005](../005-orchestration/spec.md), FR-005-014–015; [009](../009-learning/spec.md), FR-009-006–007 | T008 |
 
 ## CR v2.1 regression sequence
@@ -131,3 +131,10 @@ with read-only access and full history. Check the pinned Kingfisher release
 before use. Test clean and synthetic staged content, including partially staged
 files. Keep dependency scanning separate. Verify host settings and record
 the status of hosted runs independently from local proof.
+
+## Hosted security checks under ADR-031
+
+Run Python and Actions CodeQL analysis and separate dependency and image
+scans alongside the installation matrix. Exercise missing coverage and
+blocking findings in tests. Verify the hosted checks against the pushed
+revision. Keep the offline release image scan on its provisioned host.

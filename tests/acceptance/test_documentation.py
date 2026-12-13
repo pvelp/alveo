@@ -6,6 +6,7 @@ import shlex
 import subprocess
 from pathlib import Path
 
+import pytest
 from markdown_it import MarkdownIt
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,6 +18,27 @@ def examples(path, language):
         for token in MarkdownIt().parse((ROOT / path).read_text())
         if token.type == "fence" and token.info == language
     ]
+
+
+@pytest.mark.parametrize(
+    ("readme", "provider"), [("README.md", "none"), ("README.ru.md", "spec-kit")]
+)
+def test_readme_one_pass_setup(tmp_path, wheel_cli, installed_command, readme, provider):
+    constitution = tmp_path / ".specify/memory/constitution.md"
+    if provider == "spec-kit":
+        constitution.parent.mkdir(parents=True)
+        constitution.write_text("# Existing rules\n")
+    command = next(line for line in examples(readme, "sh") if line.startswith("alveo setup"))
+    assert shlex.split(command) == ["alveo", "setup"]
+    output = installed_command(wheel_cli, "setup", answers="software\nexample\nstarter\ny\n")
+    assert '"team_preview"' in output
+    registration = json.loads((tmp_path / ".alveo/project.json").read_text())
+    assert registration["manifest"]["team"]["template"] == "software-engineering"
+    assert registration["manifest"]["specification"]["provider"] == provider
+    if provider == "spec-kit":
+        assert constitution.read_text() == "# Existing rules\n"
+    else:
+        assert not constitution.exists()
 
 
 def test_readme_cli_preview_matches_real_installed_output(wheel_cli, installed_command):

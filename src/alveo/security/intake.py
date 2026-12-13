@@ -42,12 +42,16 @@ class IntakeError(ValueError):
 
 class _PlainTarMember(tarfile.TarInfo):
     @classmethod
-    def frombuf(cls, buf: bytes | bytearray, encoding: str, errors: str) -> Self:
-        member = super().frombuf(buf, encoding, errors)
-        # TarInfo processes PAX, GNU and sparse metadata before the iterator yields.
+    def fromtarfile(cls, archive: tarfile.TarFile) -> Self:
+        # Inspect the header before the stdlib dispatches extension handlers.
+        # Newer CPython versions bypass public frombuf() during that dispatch.
+        stream = archive.fileobj
+        offset = stream.tell()
+        member = cls.frombuf(stream.read(tarfile.BLOCKSIZE), archive.encoding, archive.errors)
         if member.type not in _REGULAR_MEMBERS and member.type != tarfile.DIRTYPE:
             raise IntakeError("The archive contains an unsupported member header.")
-        return member
+        stream.seek(offset)
+        return super().fromtarfile(archive)
 
 
 class PackageProvenance(ConfigModel):

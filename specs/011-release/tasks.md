@@ -21,7 +21,9 @@ Write the referenced test before implementation and verify the expected failure,
 
 - [x] T010 [US2] Deliver FR-011-010 under ADR-027 in `src/alveo/quality/`, release scripts, CI and release documentation. Verify SC-011-010 with `pytest tests/integration/test_release_gates.py tests/contract/test_core_distribution.py tests/contract/test_core_scenarios.py` and isolated Core builds and installs. [Evidence](evidence/core.md).
 
-- [ ] T011 [US2] FR-011-005 — Protect contributor state and staged changes with offline Kingfisher, verify GitHub history scanning and repository protection settings, and replace the release secret check. Test clean and sensitive inputs and record separate hosted evidence. [Evidence](evidence/secret-checks.md)
+- [x] T011 [US2] FR-011-005 — Protect contributor state and staged changes with offline Kingfisher, verify GitHub history scanning and repository protection settings, and replace the release secret check. Test clean and sensitive inputs and record separate hosted evidence. [Evidence](evidence/secret-checks.md)
+
+- [ ] T012 [US2] FR-011-005 — Run CodeQL for Python and Actions, Trivy for both dependency locks and the OpenBot example image on pushes and pull requests. Preserve offline release image verification. Verify coverage and failure handling in local tests and hosted runs. [Evidence](evidence/secret-checks.md)
 
 ## Dependency order
 

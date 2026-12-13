@@ -1,6 +1,8 @@
 """Trusted disposable child programs. No vendor executable, credentials or profile."""
 
 import hashlib
+import os
+import subprocess
 import sys
 import threading
 import time
@@ -17,6 +19,32 @@ SESSION = "01234567-1234-1234-1234-123456789abc"
 START = '{"type":"system","subtype":"init","session_id":"' + SESSION + '"}'
 END = '{"type":"result","subtype":"success","is_error":false,"session_id":"' + SESSION + '"}'
 GOOD = f"print({START!r}); print({END!r})"
+
+
+def test_exit_probe_never_reaps_the_leader(monkeypatch):
+    from alveo.providers.runtimes._exit import exit_probe
+
+    if sys.platform == "darwin":
+        monkeypatch.delattr(os, "waitid", raising=False)
+    exited = exit_probe()
+    assert exited is not None
+    with subprocess.Popen(
+        [sys.executable, "-I", "-S", "-c", "input(); raise SystemExit(17)"],
+        stdin=subprocess.PIPE,
+    ) as child:
+        try:
+            assert not exited(child.pid)
+        finally:
+            child.stdin.write(b"finish\n")
+            child.stdin.close()
+        deadline = time.monotonic() + 5
+        while not exited(child.pid):
+            assert time.monotonic() < deadline
+            time.sleep(0.01)
+        assert exited(child.pid)
+        assert child.wait(timeout=2) == 17
+    with pytest.raises(ChildProcessError):
+        exited(child.pid)
 
 
 def program(code, data=b"", timeout=4):

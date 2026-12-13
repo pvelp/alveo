@@ -150,6 +150,11 @@ network, host credentials, escape from a process group, executable immutability 
 untrusted code. Exercise cancellation, terminal races, failed streams and recovery using
 disposable trusted local programs. Keep vendor execution and remote effects unqualified.
 
+Use the same non-reaping waitid probe for process transport and Codex
+delivery. On macOS builds without the Python wrapper, call the Darwin
+LP64 equivalent with the same flags. Test repeated observation before
+reaping, an active child and failure after reaping.
+
 ## T005, T007 and T010 coordinator adapters
 
 Bind one invocation to one approved projection, role, input digest and live coordinator
