@@ -164,3 +164,15 @@ integration surfaces described here. Keep this file as planning evidence rather 
   [Kiro Powers](https://kiro.dev/docs/powers/)
   [ExpeL](https://arxiv.org/abs/2308.10144)
   [Voyager](https://arxiv.org/abs/2305.16291)
+
+## Release automation
+
+Reviewed 2026-12-13 for ADR-032. All actions run from immutable commits.
+They are CI tools and add no dependencies to the installed CLI.
+
+| Component | Role and boundary |
+| --- | --- |
+| [Release Please Action 5.0.2](https://github.com/googleapis/release-please-action/tree/668c1de704f17c706ec89857d41bc761a4835d9a) and [Release Please 17.12.0](https://github.com/googleapis/release-please/tree/2768360c56c9ed25f74e0d25f6953f607043f5f9), Apache-2.0 | Derive draft PRs from Conventional Commits. Its Python updater writes SemVer. Normalize the project and lock atomically. Disable native release creation. |
+| [Download Artifact 8.0.2](https://github.com/actions/download-artifact/tree/9000827ccba6bdab643e8b6fd33ac0654aef8333), MIT | Retrieve one named Core artifact by run. Cross-run access uses a read-only token. Recheck the reviewed digest before publication. |
+| [Attest 4.2.2](https://github.com/actions/attest/tree/1e69f48acb82d1966a394da916b4c1698aa569d6), MIT | Generate provenance on the trusted main workflow after host checks. Verify each file against the expected signer and revision. |
+| [PyPA Publish 1.14.3](https://github.com/pypa/gh-action-pypi-publish/tree/7245906fb61fa33a13554f9d5fb856fe61758086), BSD-3-Clause | Upload the two Python artifacts with OIDC and PEP 740 attestations. Requires a matching publisher registered by the owner on PyPI. |
