@@ -100,7 +100,13 @@ def test_core_excludes_hosts_even_with_opt_ins_but_keeps_local_contracts(
     assert PROBE + "test_optimized_python_refuses_probe_before_touching_the_host" not in excluded
     assert COMPOSE + "test_real_compose_startup_and_ag_ui" in excluded
     assert COMPOSE + "test_resolved_configuration" in excluded
-    assert report["files"][COMPOSE[:-2]] == {"pass": 2}
+    local_compose = {
+        COMPOSE + "test_demo_is_isolated_and_bound_only_to_loopback",
+        COMPOSE + "test_demo_provisions_private_state_and_serves_ag_ui",
+        COMPOSE + "test_demo_runtime_excludes_build_tools",
+    }
+    assert {node for node in collection - excluded if node.startswith(COMPOSE)} == local_compose
+    assert report["files"][COMPOSE[:-2]] == {"pass": len(local_compose)}
     assert not any(node.startswith(RUNTIME) for node in excluded)
     assert all(row["passed"] and row["local"] == "pass" for row in report["journeys"])
     assert len(report["journeys"]) == 13

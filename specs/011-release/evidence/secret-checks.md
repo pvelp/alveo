@@ -44,3 +44,13 @@ test wrappers. The example now copies only the managed interpreter,
 installed environment and demo into the pinned Sidecar runtime base.
 The image job checks the resulting inventory and starts the same image
 on isolated loopback for the health check and AG-UI smoke test.
+
+On `a4343c7`, both [Python](https://github.com/pvelp/alveo/actions/runs/49130962798/job/151133812881)
+and [Actions](https://github.com/pvelp/alveo/actions/runs/49130962798/job/151133812938)
+returned zero CodeQL results. The [lock scans](https://github.com/pvelp/alveo/actions/runs/49130962798/job/151133812911)
+reported no vulnerabilities. The [image check](https://github.com/pvelp/alveo/actions/runs/49130962798/job/151133813023)
+counted 39 packages, with no critical or high findings. Its remaining 41
+records covered 20 distinct IDs without a reported fixed version. The
+same image passed the authenticated AG-UI check. These observations cover
+the security jobs only. The Core suite also needs to account for the new
+local Dockerfile contract separately from the two opt-in host checks.
