@@ -49,9 +49,11 @@ defines stable interfaces and no shared write scopes.
 
 ## Release evidence
 
-The owner ratified the constitution and approved the architecture on 2026-12-11. Implementation is underway. No product release record exists. Feature 011 owns the release gates.
-The first release record must point to the exact integrated revision and per-platform, per-runtime
-check receipts. Current local Spec Kit setup is development toolchain evidence only.
+The owner ratified the constitution and approved the architecture on 2026-12-11.
+[ALVEO Core v0.1.0-alpha.1](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.1)
+shipped on GitHub on 2026-12-13. Feature 011 records the
+[verified revision, supported platforms and published files](../../specs/011-release/evidence/core-alpha.md#github-prerelease).
+Live runtime qualification, WSL2 and Sidecar are outside this Core release.
 See [initial local installation evidence](../../specs/001-platform/evidence/local-bootstrap.md)
 and [profile and context evidence](../../specs/005-orchestration/evidence/profile-inspection.md)
 for verified implementation scope.
