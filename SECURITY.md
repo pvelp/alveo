@@ -13,3 +13,9 @@ Runtime inventory and plan previews expose their evidence and qualification stat
 execution requires an enforceable worker boundary and a qualified adapter. Release acceptance
 also requires current runtime and isolation evidence. See the
 [project threat model](docs/project/threatmodel.md) and [constitution](.specify/memory/constitution.md).
+
+Before installing a candidate, obtain the approved checksum manifest digest
+or Ed25519 public key independently from its maintainer. Follow the
+[offline artifact checks](docs/releases/README.md#verify-built-artifacts).
+Stop on a missing or mismatched file. Report the affected package, version
+and digest privately. Keep signing keys outside the build environment.

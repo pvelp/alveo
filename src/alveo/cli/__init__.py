@@ -26,6 +26,12 @@ from alveo.cli.solo import app as solo_app
 from alveo.cli.task_updates import app as task_updates_app
 from alveo.cli.wizard import agent_app, team_app
 from alveo.cli.workflows import app as workflow_app
+from alveo.cli.workspace import app as workspace_app
+from alveo.config.schemas import ManifestType
+
+_PROJECT_CONFIGURATION = "Project configuration"
+_AGENT_TOOLS = "Agent and workflow tools"
+_ADMIN_TOOLS = "Administration and integrations"
 
 app = typer.Typer(
     no_args_is_help=True,
@@ -35,25 +41,26 @@ app = typer.Typer(
 )
 config_app = typer.Typer(no_args_is_help=True, help="Validate project manifests.")
 project_app = typer.Typer(no_args_is_help=True, help="Inspect canonical project context.")
-app.add_typer(config_app, name="config")
-app.add_typer(bootstrap_app, name="bootstrap")
 app.add_typer(project_app, name="project")
-app.add_typer(workflow_app, name="workflow")
 app.add_typer(run_app, name="run")
-app.add_typer(recovery_app, name="recovery")
-app.add_typer(runtime_app, name="runtime")
-app.add_typer(sidecar_app, name="sidecar")
-app.add_typer(openbot_app, name="openbot")
-app.add_typer(registry_app, name="registry")
-app.add_typer(solo_app, name="solo")
-app.add_typer(knowledge_app, name="knowledge")
-app.add_typer(hooks_app, name="hooks")
-app.add_typer(audit_app, name="audit")
-app.add_typer(learning_app, name="learning")
-app.add_typer(skills_app, name="skills")
-app.add_typer(task_updates_app, name="tasks")
-app.add_typer(agent_app, name="agent")
-app.add_typer(team_app, name="team")
+app.add_typer(workspace_app, name="workspace", rich_help_panel=_PROJECT_CONFIGURATION)
+app.add_typer(config_app, name="config", rich_help_panel=_PROJECT_CONFIGURATION)
+app.add_typer(bootstrap_app, name="bootstrap", rich_help_panel=_PROJECT_CONFIGURATION)
+app.add_typer(agent_app, name="agent", rich_help_panel=_AGENT_TOOLS)
+app.add_typer(team_app, name="team", rich_help_panel=_AGENT_TOOLS)
+app.add_typer(workflow_app, name="workflow", rich_help_panel=_AGENT_TOOLS)
+app.add_typer(registry_app, name="registry", rich_help_panel=_AGENT_TOOLS)
+app.add_typer(knowledge_app, name="knowledge", rich_help_panel=_AGENT_TOOLS)
+app.add_typer(learning_app, name="learning", rich_help_panel=_AGENT_TOOLS)
+app.add_typer(skills_app, name="skills", rich_help_panel=_AGENT_TOOLS)
+app.add_typer(task_updates_app, name="tasks", rich_help_panel=_AGENT_TOOLS)
+app.add_typer(solo_app, name="solo", rich_help_panel=_AGENT_TOOLS)
+app.add_typer(recovery_app, name="recovery", rich_help_panel=_ADMIN_TOOLS)
+app.add_typer(runtime_app, name="runtime", rich_help_panel=_ADMIN_TOOLS)
+app.add_typer(sidecar_app, name="sidecar", rich_help_panel=_ADMIN_TOOLS)
+app.add_typer(openbot_app, name="openbot", rich_help_panel=_ADMIN_TOOLS)
+app.add_typer(hooks_app, name="hooks", rich_help_panel=_ADMIN_TOOLS)
+app.add_typer(audit_app, name="audit", rich_help_panel=_ADMIN_TOOLS)
 
 
 def _version_option(value: bool) -> None:
@@ -80,7 +87,7 @@ class CompletionShell(StrEnum):
     FISH = "fish"
 
 
-@app.command()
+@app.command(rich_help_panel=_PROJECT_CONFIGURATION)
 def completion(shell: CompletionShell) -> None:
     """Print the completion script for an explicit shell."""
     # Use the pinned Typer generator without probing the process tree for a shell.
@@ -118,7 +125,7 @@ def doctor(
         raise typer.Exit(2)
 
 
-@app.command()
+@app.command(rich_help_panel=_ADMIN_TOOLS)
 def capabilities(json_output: JsonOutput = False) -> None:
     """Report which ALVEO operations are currently available."""
     report = environment_report()
@@ -127,19 +134,23 @@ def capabilities(json_output: JsonOutput = False) -> None:
     emit(report["capabilities"])
 
 
-@app.command()
+@app.command(rich_help_panel=_PROJECT_CONFIGURATION)
 def inspect(
     root: Annotated[
         list[Path] | None,
         typer.Option("--root", help="Project root. Repeat for explicitly scoped workspaces."),
     ] = None,
     json_output: JsonOutput = False,
+    vaults_only: Annotated[
+        bool,
+        typer.Option("--vaults-only", help="Find Obsidian Vault markers under explicit roots."),
+    ] = False,
 ) -> None:
     """Discover project artifacts without executing project code."""
-    from alveo.bootstrap.discovery import discover_roots
+    from alveo.bootstrap.discovery import discover_roots, discover_vaults
 
     try:
-        report = discover_roots(root or [Path(".")])
+        report = discover_vaults(root or []) if vaults_only else discover_roots(root or [Path(".")])
     except (OSError, ValueError) as exc:
         fail(exc)
     if not json_output:
@@ -149,31 +160,46 @@ def inspect(
     emit(report)
 
 
+ManifestKind = Annotated[
+    ManifestType,
+    typer.Option("--kind", help="Select the manifest format."),
+]
+
+
 @config_app.command()
-@app.command()
+@app.command(rich_help_panel=_PROJECT_CONFIGURATION)
 def validate(
     path: Annotated[Path, typer.Argument(help="Manifest file in JSON or YAML.")],
     json_output: JsonOutput = False,
+    kind: ManifestKind = "bootstrap",
 ) -> None:
-    """Validate a bootstrap manifest."""
-    from alveo.config import ManifestError, load_manifest
+    """Check a manifest offline without selecting roots, installing or activating definitions."""
+    from alveo.config import BootstrapManifest, ManifestError
+    from alveo.config.schemas import load_typed_manifest
+    from alveo.config.workspace import WorkspaceManifest
 
     try:
-        manifest = load_manifest(path)
+        document = load_typed_manifest(path, kind)
     except ManifestError as exc:
         fail(exc)
-    if json_output:
-        emit({"valid": True, "project_id": manifest.project.id})
+    if isinstance(document, WorkspaceManifest):
+        key, identifier = "workspace_id", document.workspace_id
+    elif isinstance(document, BootstrapManifest):
+        key, identifier = "project_id", document.project.id
     else:
-        typer.echo(f"Valid manifest for {manifest.project.id}.")
+        key, identifier = "kind", kind
+    if json_output:
+        emit({"valid": True, key: identifier})
+    else:
+        typer.echo(f"Valid manifest for {identifier}.")
 
 
 @config_app.command()
-def schema() -> None:
-    """Print the bootstrap manifest JSON Schema."""
-    from alveo.config import BootstrapManifest
+def schema(kind: ManifestKind = "bootstrap") -> None:
+    """Print a generated JSON Schema with a typed example."""
+    from alveo.config.schemas import manifest_schema
 
-    emit(BootstrapManifest.model_json_schema())
+    emit(manifest_schema(kind))
 
 
 @app.command()
@@ -277,7 +303,22 @@ def project_refs(
     emit(report)
 
 
-@app.command()
+@project_app.command("speckit-capabilities")
+def project_speckit_capabilities(
+    root: ProjectRoot = Path("."),
+    integration: Annotated[str | None, typer.Option("--integration")] = None,
+) -> None:
+    """Inspect installed Spec Kit stages and optional tooling without running them."""
+    from alveo.providers.specs.speckit_tooling import inspect_speckit_tooling
+
+    try:
+        report = inspect_speckit_tooling(root, integration=integration)
+    except (OSError, ValueError) as exc:
+        fail(exc)
+    emit(report)
+
+
+@app.command(rich_help_panel=_PROJECT_CONFIGURATION)
 def diff(
     config: Annotated[Path, typer.Option("--config", help="Manifest file in JSON or YAML.")],
     root: ProjectRoot = Path("."),
@@ -296,14 +337,25 @@ def diff(
     emit(report)
 
 
-@app.command("init")
-@app.command("attach")
+@app.command("init", rich_help_panel=_PROJECT_CONFIGURATION)
+@app.command("attach", rich_help_panel=_PROJECT_CONFIGURATION)
 @app.command()
 def setup(
     config: Annotated[
         Path | None, typer.Option("--config", help="Manifest file in JSON or YAML.")
     ] = None,
-    root: ProjectRoot = Path("."),
+    root: Annotated[Path | None, typer.Option(help="Project registration root.")] = None,
+    workspace: Annotated[str | None, typer.Option(help="Set up a Workspace by ID.")] = None,
+    workspace_store: Annotated[
+        Path | None, typer.Option(help="Private Workspace directory.")
+    ] = None,
+    bind: Annotated[
+        list[str] | None,
+        typer.Option(metavar="ID=PATH", help="Map a Workspace manifest root. Repeat per root."),
+    ] = None,
+    advanced: Annotated[
+        bool, typer.Option("--advanced", help="Ask about runtime automation and dispatch budgets.")
+    ] = False,
     dry_run: Annotated[bool, typer.Option("--dry-run", help="Preview without writing.")] = False,
     non_interactive: Annotated[
         bool,
@@ -331,8 +383,29 @@ def setup(
     from alveo.config import load_manifest
 
     try:
+        if workspace is not None:
+            from alveo.cli.workspace_setup import setup_workspace
+
+            if root is not None or advanced or session or resume or revise:
+                raise BootstrapError("Use Workspace setup separately from project registration.")
+            setup_workspace(
+                workspace,
+                workspace_store,
+                config,
+                bind,
+                dry_run=dry_run,
+                non_interactive=non_interactive,
+                json_output=json_output,
+                approval=approve_plan,
+            )
+            return
+        if workspace_store is not None or bind:
+            raise BootstrapError("Select --workspace to use Workspace options.")
+        root = root or Path(".")
         if sum(option is not None for option in (config, session, resume)) > 1:
             raise BootstrapError("Select exactly one of --config, --session or --resume.")
+        if advanced and (config is not None or resume is not None):
+            raise BootstrapError("Use --advanced when starting a new setup wizard.")
         if revise and (resume is None or non_interactive):
             raise BootstrapError("Revising a setup journal requires interactive --resume.")
         wizard = None
@@ -342,7 +415,9 @@ def setup(
             if non_interactive and resume is None:
                 raise BootstrapError("Non-interactive setup requires --config or --resume.")
             wizard = (
-                WizardSession.resume(root, resume) if resume else WizardSession.start(root, session)
+                WizardSession.resume(root, resume)
+                if resume
+                else WizardSession.start(root, session, advanced=advanced)
             )
             if revise:
                 wizard.answer("back")
@@ -376,7 +451,7 @@ def setup(
         typer.echo("Project registered." if changed else "Project is already registered.")
 
 
-@app.command()
+@app.command(rich_help_panel=_PROJECT_CONFIGURATION)
 def export(root: ProjectRoot = Path(".")) -> None:
     """Export portable configuration from a registered project as versioned JSON."""
     from alveo.bootstrap.lifecycle import export_bundle
@@ -388,7 +463,7 @@ def export(root: ProjectRoot = Path(".")) -> None:
     emit(bundle.model_dump(mode="json", exclude_none=True))
 
 
-@app.command("import")
+@app.command("import", rich_help_panel=_PROJECT_CONFIGURATION)
 def import_bundle(
     bundle: Path,
     root: ProjectRoot = Path("."),
@@ -415,7 +490,7 @@ def import_bundle(
     emit({**report, "status": "created" if changed else "unchanged"})
 
 
-@app.command()
+@app.command(rich_help_panel=_PROJECT_CONFIGURATION)
 def detach(
     root: ProjectRoot = Path("."),
     dry_run: Annotated[bool, typer.Option("--dry-run", help="Preview without writing.")] = False,

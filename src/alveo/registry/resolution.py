@@ -28,7 +28,7 @@ from ._local import (
     read_bounded,
     resource_path,
 )
-from .powers import resolve_power_graph
+from .powers import PowerResolution, resolve_power_graph
 from .skills import _frontmatter, referenced_resources
 
 type Visibility = Literal["public", "organization", "user", "project"]
@@ -42,19 +42,16 @@ class RegistryAudience(ConfigModel):
     user: StableId
 
 
-class CatalogSource(ConfigModel):
+class CatalogScope(ConfigModel):
     id: StableId
     namespace: StableId
     visibility: Visibility
-    root: Path
     tenant: StableId | None = None
     project: StableId | None = None
     user: StableId | None = None
 
     @model_validator(mode="after")
     def check_origin(self) -> Self:
-        if not self.root.is_absolute() or ".." in self.root.parts or self.root == self.root.parent:
-            raise ValueError("A local catalog requires an explicit absolute root.")
         if (
             (self.visibility != "public") != (self.tenant is not None)
             or (self.visibility == "project") != (self.project is not None)
@@ -69,6 +66,16 @@ class CatalogSource(ConfigModel):
             and self.project in (None, audience.project)
             and self.user in (None, audience.user)
         )
+
+
+class CatalogSource(CatalogScope):
+    root: Path
+
+    @model_validator(mode="after")
+    def check_root(self) -> Self:
+        if not self.root.is_absolute() or ".." in self.root.parts or self.root == self.root.parent:
+            raise ValueError("A local catalog requires an explicit absolute root.")
+        return self
 
 
 class ResourcePin(ConfigModel):
@@ -100,6 +107,7 @@ class RegistryResolution:
     ordered: tuple[RevisionPin, ...]
     omitted_optional: tuple[tuple[str, DefinitionRef], ...]
     digest: str
+    power: PowerResolution | None = None
 
 
 @dataclass(frozen=True)
@@ -251,8 +259,9 @@ def resolve_local_registry(
         ordered.append(pin)
 
     visit(root)
+    power = None
     if root.kind == "power":
-        resolve_power_graph(
+        power = resolve_power_graph(
             root.identity,
             powers,
             available_components={
@@ -274,5 +283,9 @@ def resolve_local_registry(
         json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
     return RegistryResolution(
-        audience, tuple(ordered), tuple(sorted(omitted, key=lambda k: (k[0], k[1].key))), digest
+        audience,
+        tuple(ordered),
+        tuple(sorted(omitted, key=lambda k: (k[0], k[1].key))),
+        digest,
+        power,
     )

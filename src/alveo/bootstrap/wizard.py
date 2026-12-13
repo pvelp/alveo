@@ -14,19 +14,23 @@ from uuid import uuid4
 from pydantic import Field, JsonValue, TypeAdapter, ValidationError, model_validator
 
 from alveo.bootstrap.agent import BootstrapKind, draft_manifest
-from alveo.bootstrap.discovery import _directory
+from alveo.bootstrap.discovery import _directory, discover_project
 from alveo.bootstrap.project import (
     BootstrapError,
+    _decode_registration,
     _identity,
     _project_root,
     _read_managed_file,
+    _read_registration,
     _resolve_root,
 )
+from alveo.bootstrap.team import software_starter
 from alveo.config import BootstrapManifest
 from alveo.config.loader import decode_document
 from alveo.config.models import ConfigModel, RuntimeId, SpecProviderId, StableId
 from alveo.config.registry_authoring import AuthoringProposal
 from alveo.domain.roles import RoleSlot, SchemaV1, Version
+from alveo.domain.runtime import RuntimeMode
 from alveo.learning.sanitize import credential_shaped_text
 from alveo.storage import StorageLocation, owner_storage_location
 from alveo.storage._atomic import rename_no_replace
@@ -41,6 +45,11 @@ _STAGE = re.compile(r"\.wizard-[0-9a-f]{32}\.tmp")
 _MAX_STEPS = 256
 _MAX_BYTES = 8192
 _DEFAULT = "default"
+_PROJECT_PROVIDER_QUESTION = 2
+_PROJECT_REQUIRED_QUESTIONS = 3
+_PROJECT_RUNTIME_QUESTION = 3
+_PROJECT_TEAM_QUESTION = 4
+_STARTER = "starter"
 type WizardForm = Literal["project", "agent", "team"]
 
 
@@ -62,7 +71,7 @@ class Question:
                 return value
             if value == _DEFAULT:
                 value = self.default
-            if re.fullmatch(r"[0-9]{1,6}", value) is None or not (
+            if re.fullmatch(r"[0-9]{1,12}", value) is None or not (
                 self.minimum <= int(value) <= self.maximum
             ):
                 raise BootstrapError("Enter a number within the displayed bounds or use skip.")
@@ -101,13 +110,29 @@ QUESTIONS = (
     Question("Project identifier", "project"),
     Question("Specification provider", _DEFAULT, (_DEFAULT, *get_args(SpecProviderId))),
     Question("Default runtime", _DEFAULT, (_DEFAULT, *get_args(RuntimeId))),
-    Question("Team mode", "solo", ("solo", "fixed", "elastic")),
+    Question("Team mode", "solo", ("solo", "fixed", "elastic", _STARTER)),
     Question("Scaling recommendations", "disabled", ("disabled", "recommend")),
     Question("Parallel agent limit", _DEFAULT, minimum=1),
     Question("Total agent limit", _DEFAULT, minimum=1),
     Question("Network policy", _DEFAULT, (_DEFAULT, "deny", "allowlist")),
     Question("Private project learning", _DEFAULT, (_DEFAULT, "enabled", "disabled")),
     Question("Repair limit for evidence-gated work", _DEFAULT, minimum=0),
+)
+
+_BUDGET_QUESTIONS = {
+    "max_steps": Question("Steps per attempt", _DEFAULT, minimum=0, maximum=999_999_999),
+    "max_tokens": Question("Tokens per attempt", _DEFAULT, minimum=0, maximum=999_999_999),
+    "max_cost_micros": Question(
+        "Cost per attempt in micros", _DEFAULT, minimum=0, maximum=999_999_999_999
+    ),
+    "max_time_ms": Question(
+        "Time per attempt in milliseconds", _DEFAULT, minimum=0, maximum=999_999_999
+    ),
+}
+_ADVANCED_QUESTIONS = (
+    *QUESTIONS,
+    Question("Runtime automation", _DEFAULT, (_DEFAULT, *get_args(RuntimeMode.__value__))),
+    *_BUDGET_QUESTIONS.values(),
 )
 
 
@@ -185,19 +210,38 @@ _FORMS = {
 }
 
 
+def _starter_provider(root: Path) -> str:
+    with _project_root(root) as fd:
+        current, _ = _read_registration(fd)
+    if current is not None:
+        manifest, _, _ = _decode_registration(current)
+        return manifest.specification.provider
+    discovery = discover_project(root)
+    if not discovery.provider_inventory_complete or len(discovery.root_providers) > 1:
+        raise BootstrapError("Select the specification provider before choosing the starter team.")
+    return next(iter(discovery.root_providers), "none")
+
+
 class _Checkpoint(ConfigModel):
     schema_version: SchemaV1 = 1
     root: str
     root_identity: tuple[int, int]
     journal_identity: tuple[int, int] | None = None
     form: WizardForm = "project"
+    advanced: bool = Field(default=False, exclude_if=lambda value: not value)
     revision: Annotated[int, Field(ge=0, lt=_MAX_STEPS)] = 0
-    cursor: Annotated[int, Field(ge=0, le=len(QUESTIONS))] = 0
+    cursor: Annotated[int, Field(ge=0, le=len(_ADVANCED_QUESTIONS))] = 0
     answers: tuple[str | None, ...]
+
+    @property
+    def questions(self) -> tuple[Question, ...]:
+        return _ADVANCED_QUESTIONS if self.advanced else _FORMS[self.form]
 
     @model_validator(mode="after")
     def check_answers(self) -> "_Checkpoint":
-        questions = _FORMS[self.form]
+        if self.advanced and self.form != "project":
+            raise ValueError("Advanced prompts require a project wizard.")
+        questions = self.questions
         if self.cursor > len(questions) or len(self.answers) != len(questions):
             raise ValueError("A setup checkpoint does not match its wizard.")
         for index, (question, answer) in enumerate(zip(questions, self.answers, strict=True)):
@@ -300,7 +344,12 @@ class WizardSession:
 
     @classmethod
     def start(
-        cls, root: Path, destination: Path | None = None, *, form: WizardForm = "project"
+        cls,
+        root: Path,
+        destination: Path | None = None,
+        *,
+        form: WizardForm = "project",
+        advanced: bool = False,
     ) -> "WizardSession":
         root = _resolve_root(root)
         with _project_root(root) as project:
@@ -308,7 +357,8 @@ class WizardSession:
                 root=str(root),
                 root_identity=_identity(project),
                 form=form,
-                answers=(None,) * len(_FORMS[form]),
+                advanced=advanced,
+                answers=(None,) * len(_ADVANCED_QUESTIONS if advanced else _FORMS[form]),
             )
         if destination is None:
             return cls(state, None)
@@ -334,7 +384,7 @@ class WizardSession:
 
     @property
     def complete(self) -> bool:
-        return self._state.cursor == len(_FORMS[self._state.form])
+        return self._state.cursor == len(self._state.questions)
 
     @property
     def project_binding(self) -> StorageLocation:
@@ -342,7 +392,7 @@ class WizardSession:
 
     @property
     def question(self) -> Question:
-        return _FORMS[self._state.form][self._state.cursor]
+        return self._state.questions[self._state.cursor]
 
     @property
     def suggested(self) -> str:
@@ -361,17 +411,49 @@ class WizardSession:
     def answer(self, value: str) -> None:
         cursor = self._state.cursor
         answers = list(self._state.answers)
+        questions = self._state.questions
         if value == "back":
             if cursor == 0:
                 raise BootstrapError("The setup wizard is already at its first question.")
             cursor -= 1
+        elif (
+            self._state.form == "project"
+            and cursor < len(questions)
+            and (
+                (value == "defaults" and cursor >= _PROJECT_REQUIRED_QUESTIONS)
+                or (value == _STARTER and cursor >= _PROJECT_PROVIDER_QUESTION)
+            )
+        ):
+            if value == _STARTER:
+                if cursor > _PROJECT_TEAM_QUESTION or answers[0] != "software":
+                    raise BootstrapError(
+                        "Choose starter before the team options in a software project."
+                    )
+                if cursor == _PROJECT_PROVIDER_QUESTION:
+                    answers[cursor] = _starter_provider(Path(self._state.root))
+                answers[_PROJECT_TEAM_QUESTION] = _STARTER
+            end = len(QUESTIONS) if value == _STARTER else len(questions)
+            for index in range(cursor, end):
+                if answers[index] is None:
+                    answers[index] = questions[index].normalize(questions[index].default)
+            cursor = end
         else:
             if self.complete:
                 raise BootstrapError("Go back before editing a completed setup journal.")
             answers[cursor] = self.question.normalize(
                 self.default_answer if value == "skip" else value
             )
+            if self._state.advanced and cursor == _PROJECT_RUNTIME_QUESTION:
+                if answers[cursor] != self._state.answers[cursor]:
+                    answers[len(QUESTIONS)] = None
             cursor += 1
+        if (
+            self._state.advanced
+            and cursor == len(QUESTIONS)
+            and (answers[_PROJECT_RUNTIME_QUESTION] == _DEFAULT)
+        ):
+            answers[cursor] = _DEFAULT
+            cursor += -1 if value == "back" else 1
         state = _Checkpoint.model_validate(
             {
                 **self._state.model_dump(),
@@ -412,25 +494,44 @@ class WizardSession:
             network,
             learning,
             repair,
+            *advanced,
         ) = cast("tuple[str, ...]", answers)
+        mode = _DEFAULT
+        budget = {}
+        if advanced:
+            mode, *limits = advanced
+            budget = {
+                name: int(value)
+                for name, value in zip(_BUDGET_QUESTIONS, limits, strict=True)
+                if value != _DEFAULT
+            }
         manifest = draft_manifest(
             identifier,
             cast("BootstrapKind", kind),
             provider=None if provider == _DEFAULT else cast("SpecProviderId", provider),
             runtime=None if runtime == _DEFAULT else cast("RuntimeId", runtime),
+            mode=None if mode == _DEFAULT else cast("RuntimeMode", mode),
+            dispatch_budget=budget,
         ).model_dump(mode="json", exclude_none=True)
+        if team == _STARTER and kind != "software":
+            raise BootstrapError("Choose a team mode for the standalone project.")
+        starter = software_starter() if team == _STARTER else None
+        parallel_default = starter.max_parallel_agents if starter is not None else None
+        total_default = starter.max_total_agents if starter is not None else None
         manifest["team"] = {
-            "mode": team,
+            "mode": starter.mode if starter is not None else team,
             "scaling": scaling,
-            "max_parallel_agents": None if parallel == _DEFAULT else int(parallel),
-            "max_total_agents": None if total == _DEFAULT else int(total),
+            "max_parallel_agents": parallel_default if parallel == _DEFAULT else int(parallel),
+            "max_total_agents": total_default if total == _DEFAULT else int(total),
         }
+        if starter is not None:
+            manifest["team"]["template"] = starter.identity.id
         if network != _DEFAULT:
             manifest["security"] = {"network": network}
         if learning != _DEFAULT:
             manifest["learning"] = {"enabled": learning == "enabled"}
-        if repair != _DEFAULT:
-            manifest["quality"] = {"max_repair_attempts": int(repair)}
+        if repair != _DEFAULT or starter is not None:
+            manifest["quality"] = {"max_repair_attempts": 0 if repair == _DEFAULT else int(repair)}
         try:
             return BootstrapManifest.model_validate(manifest)
         except ValidationError:

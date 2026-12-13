@@ -48,7 +48,7 @@ def _request(
 
 
 @pytest.fixture
-def sidecar(tmp_path: Path):
+def sidecar(tmp_path: Path, request):
     root = tmp_path / "workspace"
     feature = root / _FEATURE
     feature.mkdir(parents=True)
@@ -69,6 +69,7 @@ def sidecar(tmp_path: Path):
     key.touch(mode=0o600)
     key.write_text(secrets.token_hex(32))
     operator, reader, expired = (secrets.token_urlsafe(32) for _ in range(3))
+    reviewer = secrets.token_urlsafe(32)
     config = tmp_path / "sidecar.json"
     config.touch(mode=0o600)
     config.write_text(
@@ -90,13 +91,14 @@ def sidecar(tmp_path: Path):
                         "token_sha256": hashlib.sha256(token.encode()).hexdigest(),
                         "tenant": "finance",
                         "projects": ["accounts"],
-                        "role": "operator" if role == "operator" else "reader",
+                        "role": "operator" if role in ("operator", "reviewer") else "reader",
                         "expires_at": "2099-01-01T00:00:00Z"
                         if role != "expired"
                         else "2000-01-01T00:00:00Z",
                     }
                     for role, token in (
                         ("operator", operator),
+                        ("reviewer", reviewer),
                         ("reader", reader),
                         ("expired", expired),
                     )
@@ -104,6 +106,8 @@ def sidecar(tmp_path: Path):
             }
         )
     )
+    if hasattr(request, "param"):
+        config.write_text(json.dumps({**json.loads(config.read_text()), **request.param}))
     with socket.socket() as sock:
         try:
             sock.bind(("127.0.0.1", 0))
@@ -139,7 +143,7 @@ def sidecar(tmp_path: Path):
             process.terminate()
             _, stderr = process.communicate(timeout=3)
             pytest.fail(stderr.decode(errors="replace") or "Sidecar did not become ready.")
-        yield base, root, feature, store, operator, reader, expired
+        yield base, root, feature, store, operator, reader, expired, reviewer
     finally:
         if process.poll() is None:
             process.terminate()
@@ -151,7 +155,7 @@ def sidecar(tmp_path: Path):
 
 
 def test_real_http_auth_scope_tasks_and_body_limits(sidecar) -> None:
-    base, _, feature, store, operator, reader, expired = sidecar
+    base, _, feature, store, operator, reader, expired, _ = sidecar
     project = "/v1/tenants/finance/projects/accounts"
     assert _request(base, project + "/context")[0] == 401
     assert _request(base, project + "/context", token=expired)[0] == 401
@@ -177,7 +181,7 @@ def test_real_http_auth_scope_tasks_and_body_limits(sidecar) -> None:
 
 
 def test_http_grant_file_change_fails_closed_before_more_reads(sidecar) -> None:
-    base, root, _, _, operator, reader, _ = sidecar
+    base, root, _, _, operator, reader, _, _ = sidecar
     assert _request(base, "/v1/projects", token=reader)[0] == 200
     config = root.parent / "sidecar.json"
     records = json.loads(config.read_text())
@@ -193,7 +197,7 @@ def test_http_requires_rebinding_after_identical_project_is_detached_and_attache
     from alveo.bootstrap.ownership import apply_detach, compile_detach
     from alveo.bootstrap.project import registered_manifest
 
-    base, root, _, _, _, reader, _ = sidecar
+    base, root, _, _, _, reader, _, _ = sidecar
     path = f"/v1/tenants/finance/projects/accounts/context?feature={_FEATURE}"
     assert _request(base, path, token=reader)[0] == 200
     manifest, _, _ = registered_manifest(root)
@@ -207,7 +211,7 @@ def test_http_requires_rebinding_after_identical_project_is_detached_and_attache
 
 @pytest.mark.skipif(not supports_fixed_wal(), reason="SQLite runtime needs WAL fix")
 def test_real_http_run_reuses_cli_journal_and_reconnects(sidecar) -> None:
-    base, root, _, store, operator, reader, _ = sidecar
+    base, root, _, store, operator, reader, _, _ = sidecar
     project = "/v1/tenants/finance/projects/accounts"
     payload = {"feature": _FEATURE, "task_id": "T001", "risk": "high"}
     assert _request(base, project + "/runs/plan", token=reader, body=payload)[0] == 403
@@ -303,3 +307,30 @@ def test_real_http_run_reuses_cli_journal_and_reconnects(sidecar) -> None:
         )[0]
         == 409
     )
+
+
+def test_http_stage_resources_are_scoped_bounded_and_published(sidecar):
+    base, _, _, store, operator, reader, _, _ = sidecar
+    project = "/v1/tenants/finance/projects/accounts"
+    schema = json.loads(_request(base, "/openapi.json")[1])["paths"]
+    template = "/v1/tenants/{tenant}/projects/{project}"
+    for collection in ("approvals", "team-proposals", "skill-candidates"):
+        path = f"{project}/{collection}"
+        assert template + "/" + collection in schema
+        assert _request(base, path, token=reader)[0] == 403
+        assert _request(base, path + "?limit=0", token=operator)[0] == 422
+        assert _request(base, path.replace("finance", "other"), token=operator)[0] == 404
+        assert json.loads(_request(base, path, token=operator)[1]) == {
+            "items": [],
+            "next_cursor": None,
+        }
+    assert template + "/runs/{run_id}/resume" in schema
+    assert not list(store.iterdir())
+
+
+@pytest.mark.parametrize("sidecar", [{"requests_per_minute": 1}], indirect=True)
+def test_rate_limit_is_per_identity(sidecar):
+    base, _, _, _, operator, reader, _, _ = sidecar
+    assert _request(base, "/v1/projects", token=reader)[0] == 200
+    assert _request(base, "/v1/projects", token=reader)[0] == 429
+    assert _request(base, "/v1/projects", token=operator)[0] == 200

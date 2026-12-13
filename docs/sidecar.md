@@ -80,16 +80,52 @@ five minutes. A different principal, route or run requires a fresh observation.
 AG-UI clients can post a version 1.0 run observation to `/ag-ui`. Use
 `forwardedProps.alveo` with `operation: "inspect-run"`, `tenant`,
 `project` and `run_id`. The server returns the authorized journal state in
-ordered AG-UI events. Tool calls, approval decisions and runtime resume require
-a qualified execution path. Operator grants and approved plan digests are
-the authority for protected changes.
+ordered AG-UI events. To request an independent review, provision a separate
+operator for the same project. Post the reviewed plan to `/runs/requests`
+and open `/approvals` to see the pending request. AG-UI 1.0 clients can use
+`review-run` with interrupts or show the reference for an authenticated
+HTTP decision. Only the original requester or reviewer may resume a confirmed
+plan within 15 minutes. Rejected and expired digests stay blocked. Enqueue
+records the plan without launching a worker.
 
 For local MCP clients, configure the command `alveo sidecar mcp` with
-`--config` and `--token-file` pointing to the private files. This interface
-provides the MCP profile and authorized project grants, scoped canonical
-context and read-only bootstrap previews for registered projects over stdio.
-Remote MCP authorization and receiver approval flows have separate
-qualification requirements.
+`--config` and `--token-file` pointing to the private files. The supported
+transport is local stdio with protocol revision `2026-07-28`. By default
+the service exposes the profile, authorized grants, scoped context and
+bootstrap previews. The owner can pin a single confirmation on the reviewer's
+grant. Keep the same grants and pin until resume. A chat message alone
+cannot authorize a decision. Remote MCP is outside this profile.
 
+[HTTP, AG-UI and MCP review procedure](../specs/007-sidecar/evidence/local-reviews.md#operator-procedure) ·
 [OpenAPI reference](../schemas/openapi/sidecar-v1.yaml) ·
 [Canonical sidecar specification](../specs/007-sidecar/spec.md)
+
+## Use the keyboard console
+
+With the `sidecar` extra installed, open one registered project and feature.
+Use your own private token file. This local command shares the service's
+authorization and journal code and needs no running HTTP listener.
+
+```sh
+alveo sidecar console local example --feature specs/001-site \
+  --config /absolute/private/sidecar/sidecar.json \
+  --token-file /absolute/private/sidecar/bearer.txt
+```
+
+Type a command followed by Enter. Use `q` to exit. There is no client database.
+
+| Command | Result |
+|---|---|
+| `projects`, `context`, `tasks` | Granted projects, selected feature hashes and current canonical task status |
+| `run RUN_ID`, `log RUN_ID` | Recorded state or a page of redacted event kinds and times |
+| `next` | Continue the most recent page using its scoped cursor |
+| `activity` | Operator view of the first 50 scoped packages, dependencies, worker activity, latest attempt costs and project stale-document queue count |
+| `skills`, `approvals` | Operator view of project Skill candidate references or plan reviews |
+| `approve RUN_ID APPROVAL_ID`, `reject RUN_ID APPROVAL_ID` | Record a separate operator's decision about that exact plan |
+
+Reproduce the plan before deciding and compare its full digest with the run ID.
+A decision leaves resume to the authenticated participants. Use the
+[review procedure](../specs/007-sidecar/evidence/local-reviews.md#operator-procedure)
+with the returned references. Changing the token or provisioning requires a
+restart. Activity uses the journal configured for this project. A cost marked
+unknown has no observation. A missing package does not prove a task was skipped.

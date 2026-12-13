@@ -94,3 +94,31 @@ def bundle(
     except (OSError, ValueError) as exc:
         fail(exc)
     emit(result)
+
+
+@app.command()
+def superpowers(
+    profile: Annotated[str, typer.Option("--profile", help="Runtime profile ID.")],
+    root: ProjectRoot = Path("."),
+    feature: Annotated[str | None, typer.Option("--feature")] = None,
+    task: Annotated[str | None, typer.Option("--task")] = None,
+) -> None:
+    """Inspect pinned Superpowers Skills and optionally bind to an existing Spec Kit task."""
+    from alveo.providers.runtimes.profiles import runtime_profiles
+    from alveo.providers.specs.aidlc_bridge import bind_speckit_lifecycle
+    from alveo.registry.superpowers import superpowers_profile
+
+    try:
+        candidate = next((p for p in runtime_profiles() if p.profile_id == profile), None)
+        if candidate is None:
+            raise ValueError("Select a profile ID from alveo runtime profiles.")
+        if (feature is None) != (task is None):
+            raise ValueError("Specify --feature and --task together.")
+        binding = (
+            bind_speckit_lifecycle(root, feature, task)
+            if feature is not None and task is not None
+            else None
+        )
+        emit(superpowers_profile(candidate, binding))
+    except (OSError, ValueError) as exc:
+        fail(exc)

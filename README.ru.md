@@ -13,17 +13,25 @@ ALVEO — локальный инструмент для разработки п
 
 - **Подключение и контекст проекта.** Подключите существующий репозиторий, прочитайте его
   требования, задачи и документы. Файлы Spec Kit остаются там, где их ведёт команда.
+- **Рабочие пространства.** Объединяйте проекты, папки знаний и Git-репозитории в локальном Workspace. Одного сотрудника можно назначить на несколько проектов, выбрать для каждого назначения свой рантайм и перенести проверенную конфигурацию на другую машину. [Пример настройки (EN)](docs/cli-guide.md#bind-a-workspace)
+- **Поиск хранилищ Obsidian.** ALVEO находит Vault в выбранных папках и останавливает обход до чтения заметок. [Пример команды (EN)](docs/cli-guide.md#find-an-existing-obsidian-vault)
 - **Подготовка задачи для агента.** Соберите пакет с задачей, версиями исходных документов
   и границами работы. Его можно проверить перед постановкой в локальную очередь. Если
   требования изменились, проверка покажет, что параметры запуска устарели. Запуск можно отменить.
+- **Codex и OpenBot Desktop на macOS.** Проверьте установленные клиенты командой
+  `alveo runtime clients`. Поручите одному агенту подготовить патч на Python,
+  запустите тесты без сети в Docker и передайте изменения второму агенту на ревью.
+  Вы выбираете файлы и подтверждаете каждый шаг. [Настройка и пример (EN)](docs/client-delivery.md#review-a-python-change)
 - **Роли, команды и инструменты.** Готовьте определения ролей и команд, проверяйте
   зависимости и запрашиваемые разрешения, упаковывайте Skills и Powers. Skill описывает
   повторяемую процедуру, Power объединяет возможности и запрашиваемые разрешения.
   [Каталог Powers (EN)](docs/power-catalog.md)
 - **Знания и обучение.** Ищите информацию в документах проекта, отслеживайте источники
-  черновиков и собирайте одобренные записи опыта для разбора в Evolution.
+  черновиков и собирайте одобренные записи опыта для разбора в Evolution. Посмотрите
+  [контекст задачи и оценку токенов (EN)](docs/cli-guide.md#inspect-a-workspace-task-context)
+  или [создайте сводку в Obsidian (EN)](docs/cli-guide.md#publish-a-workspace-dashboard).
 - **Локальные интеграции.** Получайте контекст проекта и предварительные настройки через MCP.
-  Просматривайте события запусков через локальный HTTP или AG-UI.
+  Просматривайте события запусков и согласовывайте планы через локальный HTTP или AG-UI.
   [Локальный API и MCP (EN)](docs/sidecar.md)
 
 ## Как ALVEO работает с агентами
@@ -40,6 +48,19 @@ flowchart TD
     REVIEW -.-> REPO
     RESULT -.-> LEARN["Evolution: оценка улучшений"]
     LEARN -.-> CATALOG
+
+    classDef coordination fill:#5145B8,stroke:#8679ED,stroke-width:2px,color:#FFFFFF
+    classDef approval fill:#FFE6AB,stroke:#AA670C,stroke-width:2px,color:#5F3300
+    classDef project fill:#CFE6FF,stroke:#3673C2,stroke-width:2px,color:#12345C
+    classDef execution fill:#BCF1F6,stroke:#147E94,stroke-width:2px,color:#074451
+    classDef evidence fill:#C3F4D9,stroke:#208559,stroke-width:2px,color:#07442D
+    classDef learning fill:#FBD7EA,stroke:#B34A84,stroke-width:2px,color:#661744
+    class ALVEO coordination
+    class TEAM,JOURNAL,REVIEW approval
+    class REPO project
+    class AGENTS execution
+    class RESULT evidence
+    class CATALOG,LEARN learning
 ```
 
 Пунктиром показана сквозная автоматизация, которая ещё в разработке. В текущей версии
@@ -61,6 +82,15 @@ flowchart TD
     SUPPORT --> REVIEW
     REVIEW -->|Нужны доработки| LEAD
     REVIEW -->|Готово к приёмке| OWNER
+
+    classDef coordination fill:#5145B8,stroke:#8679ED,stroke-width:2px,color:#FFFFFF
+    classDef approval fill:#FFE6AB,stroke:#AA670C,stroke-width:2px,color:#5F3300
+    classDef execution fill:#BCF1F6,stroke:#147E94,stroke-width:2px,color:#074451
+    classDef verification fill:#C3F4D9,stroke:#208559,stroke-width:2px,color:#07442D
+    class LEAD coordination
+    class OWNER approval
+    class DESIGN,WORK,SUPPORT execution
+    class REVIEW verification
 ```
 
 В основе схемы два паттерна Anthropic — **orchestrator-workers** и **evaluator-optimizer**.
@@ -88,6 +118,8 @@ flowchart TD
 
 ## Роадмап
 
+- [ ] Назначать одного сотрудника в несколько проектов с отдельными правами и обмениваться проверенными файлами заданий с ChatGPT Work.
+
 - [ ] Запускать одобренные задачи в изолированных сессиях Codex и Claude Code с отменой и возобновлением.
 - [ ] Координировать агентов с учётом зависимостей задач, отдельных рабочих копий, разрешений и бюджета.
 - [ ] Возвращать изменения кода, результаты тестов и ревью, чтобы команда могла принять работу
@@ -96,6 +128,10 @@ flowchart TD
   между проектами.
 
 ## Установка
+
+По умолчанию устанавливается ALVEO Core. В [проверки ядра](docs/releases/README.md#core-releases)
+входят macOS ARM64 и Linux на ARM64 и x86_64. Управляемый запуск Codex,
+Claude Code, OpenBot и WSL2 проверяются отдельно.
 
 Понадобятся Git и uv. [Установка uv](https://docs.astral.sh/uv/getting-started/installation/)
 
@@ -110,17 +146,37 @@ alveo --version
 нужна совместимая сборка SQLite. Проверить её можно через `alveo doctor --json`.
 [Подробности установки (EN)](docs/cli-guide.md#install-from-a-local-checkout)
 
-## Пример 1 · Прочитать контекст функции из репозитория
+## Пример 1 · Настроить проект разработки
 
-Выполните команды в скачанном репозитории ALVEO или подставьте путь к функции из своего
-проекта Spec Kit.
+В каталоге своего продукта запустите мастер настройки.
 
 ```sh
 alveo setup
 ```
 
-Выберите тип `software` и Spec Kit. Проверьте и подтвердите регистрацию. Затем
-посмотрите, какие файлы и версии ALVEO связывает с выбранной функцией.
+Выберите `software`, укажите имя проекта и в ответ на вопрос о спецификациях введите
+`starter`. ALVEO предложит базовую команду разработки. Если в проекте уже есть Spec Kit,
+мастер сохранит его. В проекте без спецификаций можно сразу работать с локальным описанием
+задачи. Проверьте состав команды и параметры регистрации перед подтверждением.
+
+Для настройки режима работы и лимитов на одну попытку запустите `alveo setup --advanced`.
+Можно ограничить число шагов, токены, стоимость и время.
+
+Чтобы подключить общую папку знаний, [настройте локальное хранилище Workspace (EN)](docs/cli-guide.md#bind-a-workspace)
+и запустите `alveo setup --workspace studio`. Выберите среду выполнения для базовой команды
+из десяти ролей или `none`, чтобы пропустить этот шаг. Команда `alveo workspace list`
+покажет рабочие пространства и проверит доступность папок.
+
+Если проект обходится без системы спецификаций, опишите изменение в файле `change.md`.
+Можно [подготовить план по файлу (EN)](docs/cli-guide.md#plan-work-without-a-specification-provider)
+и [выбрать сотрудника проекта (EN)](docs/cli-guide.md#assign-a-request-to-one-employee).
+После одобрения плана можно [собрать задание в локальный Markdown-файл (EN)](docs/cli-guide.md#prepare-a-private-task-brief)
+и проверить цель, ожидаемый результат и критерии приёмки.
+Для [ручной передачи (EN)](specs/006-runtimes/evidence/file-exchange.md) отдельно утвердите
+получателя и файл. После возврата работы ALVEO проверит подписи исполнителя и рецензента.
+
+В проекте со Spec Kit укажите каталог нужной функции, чтобы увидеть связанные с ней
+файлы и версии.
 
 ```sh
 alveo project context --feature specs/001-platform --json

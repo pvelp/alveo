@@ -48,6 +48,10 @@ class TaskHandoffError(ValueError):
     """The selected task cannot produce an authorized, current handoff."""
 
 
+class _VerificationRequired(TaskHandoffError):
+    """The trusted caller must present the live verification context."""
+
+
 class TaskCompletionHandoff(ConfigModel):
     schema_version: SchemaV1 = 1
     status: Literal["awaiting-owner-application"] = "awaiting-owner-application"
@@ -102,6 +106,13 @@ def _handoff_id(path: str, preimage: str, *, instance: str | None = None) -> str
 def _read_tasks(root: Path, path: str) -> bytes:
     with _directory(None, root.parts[1:]) as fd:
         return _read(fd, PurePosixPath(path), _ARTIFACT_LIMIT)
+
+
+def _observed_digest(root: Path, path: str) -> str | None:
+    try:
+        return _hash(_read_tasks(root, path))
+    except (OSError, ValueError):
+        return None
 
 
 def _complete(data: bytes, index: int) -> bytes:
@@ -242,17 +253,17 @@ def _check_completion_authority(
     needs_verification = (
         manifest.quality is not None
         or frozen.risk == "high"
+        or frozen.request.workspace is not None
         or accepted.repair_verification_ref is not None
         or _VERIFICATION_ID.fullmatch(review_ref) is not None
         or event.causation_id is not None
     )
     if needs_verification or verification is not None:
-        if (
-            scheduler is None
-            or verification is None
-            or review_ref != verification.event_id
-            or event.causation_id != verification.event_id
-        ):
+        if scheduler is None or verification is None:
+            raise _VerificationRequired(
+                "The accepted task requires its exact current verification proof."
+            )
+        if review_ref != verification.event_id or event.causation_id != verification.event_id:
             raise TaskHandoffError(
                 "The accepted task requires its exact current verification proof."
             )
@@ -379,13 +390,12 @@ def _inspect_current(
     if handoff.registration_instance != project.registration_instance:
         raise TaskHandoffError("The task handoff was not found in this project.")
     state = "stale"
-    try:
-        observed = _hash(_read_tasks(project.root, handoff.path))
-    except FileNotFoundError:
-        observed = None
+    observed = _observed_digest(project.root, handoff.path)
+    reason = "source-unavailable" if observed is None else "source-changed"
     if observed == handoff.postimage_sha256:
         state = "postimage"
     elif observed == handoff.preimage_sha256:
+        reason = "revalidation-failed"
         head = store.head_sequence(project.scope)
         snapshot = _scheduler_snapshot(store, project.scope, head)
         if snapshot.coordinator is not None and snapshot.coordinator.actor_id == event.actor_id:
@@ -408,11 +418,16 @@ def _inspect_current(
                     scheduler=scheduler,
                     verification=verification,
                 )
+                final_digest = _observed_digest(project.root, handoff.path)
+                if final_digest != handoff.preimage_sha256:
+                    reason = "source-unavailable" if final_digest is None else "source-changed"
                 confirmed = (
                     current.model_copy(update={"handoff_id": handoff.handoff_id}) == handoff
-                    and _hash(_read_tasks(project.root, handoff.path)) == handoff.preimage_sha256
+                    and final_digest == handoff.preimage_sha256
                     and store.head_sequence(project.scope) == head
                 )
+            except _VerificationRequired:
+                reason = "verification-required"
             except (ValueError, OSError):
                 pass
             else:
@@ -420,4 +435,7 @@ def _inspect_current(
                     state = "ready"
     if _registered_project(project.root) != project:
         raise TaskHandoffError("The task handoff was not found in this project.")
-    return {"handoff": handoff.model_dump(mode="json"), "state": state}
+    result: dict[str, object] = {"handoff": handoff.model_dump(mode="json"), "state": state}
+    if state == "stale":
+        result["reason"] = reason
+    return result

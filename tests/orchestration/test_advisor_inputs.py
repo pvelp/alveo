@@ -513,3 +513,455 @@ def test_trigger_reassesses_changed_inputs_without_writes(tmp_path: Path, trigge
     assert updated.fingerprint != original.fingerprint and updated.requires_approval
     assert updated.sequential_requires_dependency_checks
     assert {item: item.read_bytes() for item in tmp_path.rglob("*") if item.is_file()} == snapshot
+
+
+def test_parallel_benefit_uses_same_ready_batch_and_respects_overhead(tmp_path):
+    path = graph(tmp_path / "workflow.json")
+    raw = inputs()
+    raw["policy"]["coordination_seconds"] = 2
+    result = assess(path, raw)
+    assert result.parallel_benefit.steps == ("api", "ui")
+    assert result.parallel_benefit.serial_seconds.lower == 6
+    assert result.parallel_benefit.parallel_seconds.upper == 7
+    assert result.parallel_benefit.minimum_overlap_seconds == 1
+    raw["policy"]["coordination_seconds"] = 3
+    denied = assess(path, raw)
+    assert not denied.workers
+    assert "parallel-benefit-insufficient" in denied.restrictions["api"]
+    raw["steps"][0].pop("estimate")
+    denied = assess(path, raw)
+    assert not denied.workers
+    assert "parallel-benefit-unknown" in denied.restrictions["ui"]
+
+
+@pytest.mark.parametrize("overflow", ["sum", "coordination"])
+def test_parallel_estimates_outside_safe_integer_range_are_unknown(tmp_path, overflow):
+    path = graph(tmp_path / "workflow.json")
+    raw = inputs()
+    if overflow == "sum":
+        raw["steps"][0]["estimate"]["seconds"]["upper"] = 2**53 - 1
+    else:
+        raw["policy"]["coordination_seconds"] = 2**53 - 1
+    plan = assess(path, raw)
+    assert not plan.workers and plan.parallel_benefit is None
+    assert "parallel-benefit-unknown" in plan.restrictions["api"]
+
+
+def test_retries_consume_call_and_iteration_budgets_before_recommending(tmp_path):
+    path = graph(tmp_path / "workflow.json")
+    definition = json.loads(path.read_text())
+    definition["steps"][1].update(retry={"max_retries": 2}, idempotency_key="api")
+    path.write_text(json.dumps(definition))
+    raw = inputs()
+    raw["capacity"].update(remaining_calls=4, max_iterations=3)
+    plan = assess(path, raw)
+    assert sum(worker.call_limit for worker in plan.workers) == 4
+    raw["capacity"]["remaining_calls"] = 3
+    limited = assess(path, raw)
+    assert not limited.workers and "call-limit" in limited.restrictions["ui"]
+    raw["capacity"]["max_iterations"] = 2
+    assert "iteration-limit" in assess(path, raw).restrictions["api"]
+
+
+def test_direct_assignment_requires_live_registered_membership(tmp_path):
+    from dulwich.repo import Repo
+
+    from alveo.bootstrap.workspace import bind_workspace
+    from alveo.cli import app
+    from alveo.config.workspace import WorkspaceManifest
+
+    root = tmp_path / "project"
+    _registered_project(root)
+    with Repo.init(root):
+        pass
+    store = tmp_path / "private"
+    store.mkdir(mode=0o700)
+    notes = tmp_path / "knowledge"
+    notes.mkdir()
+    manifest = {
+        "schema_version": 1,
+        "workspace_id": "studio",
+        "policy_revision": "local-v1",
+        "roots": {"repo": "repository", "notes": "knowledge"},
+        "employees": {
+            "alex": {
+                "revision": "1.0.0",
+                "runtimes": ["codex"],
+                "role": {"namespace": "alveo", "id": "backend", "version": "1.0.0"},
+            }
+        },
+        "projects": {
+            "delivery": {
+                "kind": "software",
+                "repositories": ["repo"],
+                "assignments": {"build": {"employee": "alex", "runtime": "codex"}},
+            }
+        },
+    }
+
+    def apply():
+        args = WorkspaceManifest.model_validate(manifest), store, {"repo": root, "notes": notes}
+        bind_workspace(*args, approval=bind_workspace(*args)["digest"])
+
+    apply()
+    path = graph(tmp_path / "workflow.json")
+    raw = inputs()
+    raw["project"] = {"root": str(root)}
+    raw["policy"]["component_owners"] = {"api": "delivery"}
+    raw["outcomes"]["ui"] = "success"
+    raw["steps"][0]["parallel_candidate"] = False
+    inventory = tmp_path / "input.json"
+
+    def advise(code=0):
+        inventory.write_text(json.dumps(raw))
+        result = CliRunner().invoke(
+            app,
+            [
+                "workflow",
+                "advise",
+                str(path),
+                "--inputs",
+                str(inventory),
+                "--workspace",
+                "studio",
+                "--employee",
+                "alex",
+                "--json",
+            ],
+            env={"ALVEO_WORKSPACE_STORE": str(store)},
+        )
+        assert result.exit_code == code, result.output
+        return json.loads(result.stdout) if not code else result.output
+
+    proposal = advise()
+    (worker,) = proposal["workers"]
+    assert worker["work_kind"] == "assigned-employee"
+    assert worker["assignment"]["employee"] == "alex"
+    assert worker["assignment"]["slot"] == "build"
+    assert worker["assignment"]["workspace"] == "studio"
+    assert worker["runtime"] == "codex"
+    assert worker["model_selection"] == "unverified"
+    assert "reviewed-project-assignment" in worker["rationale"]
+    assert proposal["requires_approval"] is True
+    assert '"mission"' not in json.dumps(proposal)
+    assert str(store) not in json.dumps(proposal)
+    raw["runtimes"]["codex"] = "unavailable"
+    assert "runtime-unavailable" in advise()["restrictions"]["api"]
+    raw["runtimes"]["codex"] = "available"
+    raw["runtimes"]["claude-code"] = "available"
+    raw["steps"][0]["runtime"] = "claude-code"
+    assert "employee-runtime-mismatch" in advise()["restrictions"]["api"]
+    del raw["steps"][0]["runtime"]
+    assert advise()["workers"][0]["runtime"] == "codex"
+    raw["outcomes"].pop("ui")
+    assert "one pending agent step" in advise(2)
+    raw["outcomes"]["api"] = "success"
+    assert "employee-role-mismatch" in advise()["restrictions"]["ui"]
+    raw["outcomes"] = {"contract": "success", "ui": "success"}
+    raw["steps"][0]["runtime"] = "codex"
+    del raw["runtimes"]["claude-code"]
+    raw["capacity"]["remaining_calls"] = 0
+    assert "call-limit" in advise()["restrictions"]["api"]
+    del raw["capacity"]["remaining_calls"]
+    manifest["employees"]["alex"]["revision"] = "1.0.1"
+    apply()
+    assert advise()["fingerprint"] != proposal["fingerprint"]
+    other = tmp_path / "foreign"
+    _registered_project(other)
+    raw["project"]["root"] = str(other)
+    assert "registration" in advise(2)
+    raw["project"]["root"] = str(root)
+    manifest["projects"]["delivery"].pop("assignments")
+    apply()
+    assert "assignment" in advise(2)
+
+
+def test_observer_derives_changes_without_operator_triggers(tmp_path):
+    from alveo.orchestration.advisor_events import AdvisorCheckpoint, observe_advisor
+
+    root = tmp_path / "project"
+    backlog = _registered_project(root)
+    store = tmp_path / "state"
+    store.mkdir(mode=0o700)
+    path = graph(tmp_path / "graph.json")
+    raw = inputs() | {"project": {"root": str(root)}, "trigger": "repeated-failure"}
+    raw["policy"]["component_owners"] = {"api": "delivery", "ui": "delivery"}
+
+    def refresh(previous=None, **options):
+        sample = AdvisorInputs.model_validate_json(json.dumps(raw))
+        return observe_advisor(
+            load_workflow(path), sample, store, bindings={}, previous=previous, **options
+        )
+
+    first = refresh()
+    assert first.triggers == ("attach", "planning")
+    assert len(first.proposal.workers) == 2
+    assert first.proposal.requires_approval
+    checkpoint = AdvisorCheckpoint.model_validate_json(first.checkpoint.model_dump_json())
+    assert refresh(checkpoint).proposal is None
+    assert refresh(checkpoint, request=True).triggers == ("request",)
+    backlog.write_text("changed")
+    update = refresh(checkpoint)
+    assert update.triggers == ("backlog-change",)
+    path.write_text(path.read_text().replace('"revision": 1', '"revision": 2'))
+    change = refresh(update.checkpoint)
+    assert change.triggers == ("graph-change",)
+    raw["capacity"]["remaining_calls"] = 0
+    limited = refresh(change.checkpoint)
+    assert limited.triggers == ("budget-change",)
+    assert not limited.proposal.workers
+    assert not list(store.iterdir())
+
+
+@pytest.mark.parametrize("final", ["accepted", "repeated-failure"])
+def test_observer_reconciles_scheduler_events_and_real_budget(tmp_path, final):
+    from datetime import timedelta
+
+    from test_package_staleness import FEATURE, NOW, _checkout, _request, _scheduler
+
+    from alveo.orchestration.advisor_events import observe_advisor
+    from alveo.orchestration.runs import enqueue_run, plan_work_package
+    from alveo.orchestration.scheduler import CleanupEvidence, DurableScheduler
+    from alveo.storage import supports_fixed_wal
+
+    if not supports_fixed_wal():
+        pytest.skip("Requires fixed SQLite WAL")
+
+    root = tmp_path / "registered"
+    store = _checkout(root)
+    path = graph(tmp_path / "graph.json")
+    raw = inputs() | {"project": {"root": str(root), "feature": FEATURE}}
+    raw["policy"]["component_owners"] = {"api": "delivery", "ui": "delivery"}
+    compiled = load_workflow(path)
+    package = plan_work_package(root, FEATURE, "T001", store, _request("accounts"))
+    enqueue_run(root, FEATURE, "T001", store, package.run_id)
+    initial, coordinator, worker, reviewer, roster = _scheduler(store, package.scope)
+    scheduler = DurableScheduler(
+        initial._store,
+        coordinator,
+        roster,
+        initial._limits.model_copy(update={"max_generations": 2}),
+    )
+    scheduler.plan(package, now=NOW)
+
+    def refresh(previous=None, binding=package.package_id):
+        return observe_advisor(
+            compiled,
+            AdvisorInputs.model_validate_json(json.dumps(raw)),
+            store,
+            bindings={"api": binding},
+            previous=previous,
+        )
+
+    preview = refresh()
+    assert len(preview.proposal.workers) == 2
+    assert preview.proposal.operational_inputs == "scheduler-and-operator"
+    with pytest.raises(AdvisorError):
+        refresh(binding="missing")
+    with pytest.raises(AdvisorError):
+        refresh(preview.checkpoint.model_copy(update={"head": 10000}))
+    raw["outcomes"]["api"] = "success"
+    with pytest.raises(AdvisorError):
+        refresh()
+    del raw["outcomes"]["api"]
+    before = preview
+    for attempt in range(1 if final == "accepted" else 2):
+        ready = scheduler.admit(
+            package.package_id,
+            reviewed_digest=package.digest,
+            live_admission_digest=package.admission_digest,
+            now=NOW,
+        )
+        if attempt:
+            from alveo.orchestration.advisor_events import leased_workers
+
+            assert ready.lease is None
+            journal = scheduler._store
+            assert leased_workers(journal, package.scope, journal.head_sequence(package.scope)) == {
+                worker
+            }
+        token = scheduler.acquire(
+            package.package_id,
+            worker,
+            expected_revision=ready.revision,
+            live_admission_digest=package.admission_digest,
+            deadline=NOW + timedelta(seconds=10),
+            now=NOW,
+        )
+        scheduler.record_start(
+            token, authenticated=worker, live_admission_digest=package.admission_digest, now=NOW
+        )
+        live = refresh(before.checkpoint)
+        assert "budget-change" in live.triggers
+        assert not live.proposal.workers
+        assert live.capacity.remaining_calls == 4 - token.generation
+        assert live.capacity.active_agents == 1
+        if final == "accepted":
+            scheduler.submit_result(
+                token,
+                authenticated=worker,
+                result_digest="a" * 64,
+                evidence_ref="evidence",
+                now=NOW,
+            )
+        else:
+            scheduler.report_failure(token, authenticated=worker, evidence_ref="evidence", now=NOW)
+        scheduler.confirm_cleanup(
+            token,
+            evidence=CleanupEvidence(termination_ref="stopped", reconciliation_ref="settled"),
+            now=NOW,
+        )
+        if final == "accepted":
+            scheduler.accept(
+                package.package_id,
+                reviewer=reviewer,
+                result_digest="a" * 64,
+                review_ref="review",
+                live_admission_digest=package.admission_digest,
+                now=NOW,
+            )
+        before = refresh(live.checkpoint)
+    if final == "accepted":
+        assert "completion" in before.triggers
+        assert "api" not in before.proposal.sequential_order
+    else:
+        assert "repeated-failure" in before.triggers
+        assert before.proposal.reported_failed_attempts[0].count == 2
+    assert refresh(before.checkpoint).proposal is None
+
+
+def test_complexity_requires_qualified_model_support(tmp_path):
+    path = graph(tmp_path / "graph.json")
+    raw = inputs()
+    original = assess(path, raw)
+    raw["steps"][0]["complexity"] = "complex"
+    updated = assess(path, raw)
+    assert updated.fingerprint != original.fingerprint
+    worker = updated.workers[0]
+    assert worker.model_selection == "unverified"
+    assert worker.complexity == "complex"
+    assert worker.recommended_model is None
+    assert "model-selection-unverified" in worker.rationale
+    raw["steps"][0]["recommended_model"] = "untrusted"
+    with pytest.raises(ValueError):
+        assess(path, raw)
+
+
+@pytest.mark.parametrize("reason", ["shared-resource", "dependency", "units", "steps"])
+def test_observer_stops_infeasible_batch_even_with_optimistic_inputs(tmp_path, reason):
+    from test_package_staleness import FEATURE, NOW, _checkout, _request, _scheduler
+
+    from alveo.orchestration.advisor_events import observe_advisor
+    from alveo.orchestration.runs import enqueue_run, plan_work_package
+    from alveo.storage import supports_fixed_wal
+
+    if not supports_fixed_wal():
+        pytest.skip("Requires fixed SQLite WAL")
+    root = tmp_path / "project"
+    store = _checkout(root)
+    raw = inputs() | {"project": {"root": str(root), "feature": FEATURE}}
+    raw["policy"]["component_owners"] = {"api": "delivery", "ui": "delivery"}
+    first = plan_work_package(root, FEATURE, "T001", store, _request("accounts"))
+    enqueue_run(root, FEATURE, "T001", store, first.run_id)
+    request = _request("settings")
+    changes = {
+        "shared-resource": {"resources": first.resources},
+        "dependency": {"dependency_ids": (first.package_id,)},
+        "units": {"budget_units": 2},
+        "steps": {"dispatch_bounds": request.dispatch_bounds.model_copy(update={"steps": 4})},
+    }
+    second = plan_work_package(
+        root, FEATURE, "T002", store, request.model_copy(update=changes[reason])
+    )
+    enqueue_run(root, FEATURE, "T002", store, second.run_id)
+    scheduler, *_ = _scheduler(store, first.scope)
+    for package in (first, second):
+        scheduler.plan(package, now=NOW)
+    update = observe_advisor(
+        load_workflow(graph(tmp_path / "graph.json")),
+        AdvisorInputs.model_validate_json(json.dumps(raw)),
+        store,
+        bindings={"api": first.package_id, "ui": second.package_id},
+    )
+    assert update.proposal.state == "sequential-only"
+    assert not update.proposal.workers
+    assert "scheduler-" + reason in update.proposal.restrictions["ui"]
+    assert scheduler.budget_accounting().steps == 0
+
+
+def test_runtime_cannot_assert_its_own_model_qualification(tmp_path):
+    import sys
+    from dataclasses import replace
+
+    from alveo.domain.runtime import CapabilityEvidence, ExecutableIdentity, ProfileBinding
+    from alveo.orchestration.advisor import ModelPreferences, ModelSettings
+    from alveo.providers.runtimes.profiles import runtime_profiles
+
+    executable = Path(sys.executable)
+    info = executable.stat()
+    identity = ExecutableIdentity(
+        str(executable), info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    )
+    current = ProfileBinding(identity, "0.175.0", "a" * 64, "b" * 64)
+    profile = next(p for p in runtime_profiles() if p.profile_id == "codex-headless")
+    reported = replace(
+        profile,
+        observation=current,
+        evidence=(
+            CapabilityEvidence("model-selection", "verified", "claimed"),
+            CapabilityEvidence("model:invented", "verified", "claimed"),
+        ),
+    )
+    settings = ModelSettings(reported, current, ModelPreferences(complex="invented"))
+    raw = inputs()
+    raw["steps"][0]["complexity"] = "complex"
+    proposal = propose(
+        load_workflow(graph(tmp_path / "graph.json")),
+        AdvisorInputs.model_validate_json(json.dumps(raw)),
+        model_settings={"codex": settings},
+    )
+    assert "invented" not in proposal.model_dump_json()
+    assert proposal.workers[0].model_selection == "unverified"
+
+
+def test_changed_bound_backlog_and_store_fail_closed(tmp_path):
+    from test_package_staleness import FEATURE, NOW, TASKS, _checkout, _request, _scheduler
+
+    from alveo.orchestration.advisor_events import observe_advisor
+    from alveo.orchestration.runs import enqueue_run, plan_work_package
+    from alveo.storage import supports_fixed_wal
+
+    if not supports_fixed_wal():
+        pytest.skip("Requires fixed SQLite WAL")
+    root = tmp_path / "project"
+    store = _checkout(root)
+    raw = inputs() | {"project": {"root": str(root), "feature": FEATURE}}
+    raw["policy"]["component_owners"] = {"api": "delivery", "ui": "delivery"}
+    first = plan_work_package(root, FEATURE, "T001", store, _request("accounts"))
+    enqueue_run(root, FEATURE, "T001", store, first.run_id)
+    scheduler, *_ = _scheduler(store, first.scope)
+    scheduler.plan(first, now=NOW)
+    compiled = load_workflow(graph(tmp_path / "graph.json"))
+    observations = AdvisorInputs.model_validate_json(json.dumps(raw))
+    bindings = {"api": first.package_id}
+    update = observe_advisor(compiled, observations, store, bindings=bindings)
+    alternate = tmp_path / "empty"
+    alternate.mkdir(mode=0o700)
+    with pytest.raises(AdvisorError):
+        observe_advisor(
+            compiled, observations, alternate, bindings=bindings, previous=update.checkpoint
+        )
+
+    tasks = root / FEATURE / "tasks.md"
+    tasks.write_text(TASKS.replace("T001 ", "T001 Changed "))
+    changed = observe_advisor(
+        compiled, observations, store, bindings=bindings, previous=update.checkpoint
+    )
+    assert "backlog-change" in changed.triggers
+    assert changed.proposal.state == "sequential-only"
+    assert "scheduler-stale" in changed.proposal.restrictions["api"]
+    tasks.write_text(TASKS)
+    current = observe_advisor(
+        compiled, observations, store, bindings=bindings, previous=changed.checkpoint
+    )
+    assert len(current.proposal.workers) == 2

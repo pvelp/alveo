@@ -30,6 +30,7 @@ from alveo.orchestration.packages import (
     PackageFreshness,
     check_work_package,
     require_admissible_package,
+    workspace_conflict,
 )
 from alveo.security.authority import AuthorityRole, AuthorityRoster
 from alveo.security.policy import Principal
@@ -326,6 +327,27 @@ class DurableScheduler:
     def inspect(self, package_id: str) -> TaskState | None:
         return project_task(self._store, self._scope, package_id)
 
+    def _context_inputs(
+        self, token: LeaseToken, authenticated: Principal, clock: Callable[[], datetime]
+    ) -> FrozenPackageInputs:
+        """Check the live execution lease around potentially long artifact verification."""
+        self._check_worker(token, authenticated)
+
+        def running() -> TaskState:
+            snapshot = _project(self._store, self._scope, self._store.head_sequence(self._scope))
+            if snapshot.coordinator != self._coordinator or snapshot.limits != self._limits:
+                raise SchedulerError("The committed coordinator or scheduler limits changed.")
+            return _require_lease(
+                snapshot, snapshot.tasks.get(token.package_id), token, clock(), TaskPhase.RUNNING
+            )
+
+        task = running()
+        if task.package.frozen_inputs is None:
+            raise SchedulerError("Worker context requires an exact frozen package.")
+        self._require_current_package(task.package, legacy_admission=False)
+        running()
+        return task.package.frozen_inputs
+
     def budget_accounting(self) -> BudgetAccounting:
         """Read project-wide dispatch usage under the persisted coordinator policy."""
         snapshot = _project(self._store, self._scope, self._store.head_sequence(self._scope))
@@ -503,6 +525,8 @@ class DurableScheduler:
         live_admission_digest: str,
         deadline: datetime,
         now: datetime,
+        preflight: Callable[[], None] | None = None,
+        causation_id: str | None = None,
     ) -> LeaseToken:
         self._require_role(worker, AuthorityRole.EXECUTOR)
         _check_clock(now)
@@ -514,6 +538,8 @@ class DurableScheduler:
             task = _require_task(current, now)
             if task.phase is not TaskPhase.READY or task.revision != expected_revision:
                 raise SchedulerError("The ready task revision changed before lease acquisition.")
+            if preflight is not None:
+                preflight()
             self._check_admission(task, live_admission_digest)
             generation = task.generation + 1
             snapshot.require_repair_generation(task, generation)
@@ -549,7 +575,7 @@ class DurableScheduler:
                 holds_resources=True,
             )
 
-        state = self._commit(package_id, self._coordinator, transition)
+        state = self._commit(package_id, self._coordinator, transition, causation_id=causation_id)
         assert state.lease is not None
         return state.lease
 
@@ -580,7 +606,15 @@ class DurableScheduler:
                 heartbeat_due_at=self._heartbeat(task, now),
             )
 
-        return self._commit(token.package_id, authenticated, transition)
+        # Order the final admission check and durable start against registry commits.
+        frozen = _require_task(self.inspect(token.package_id), now).package.frozen_inputs
+        if frozen is None:
+            return self._commit(token.package_id, authenticated, transition)
+        try:
+            with _lock_project(Path(frozen.root)):
+                return self._commit(token.package_id, authenticated, transition)
+        except (BootstrapError, OSError) as exc:
+            raise SchedulerError("The reviewed project registration is unavailable.") from exc
 
     def heartbeat(self, token: LeaseToken, *, authenticated: Principal, now: datetime) -> TaskState:
         self._check_worker(token, authenticated)
@@ -814,7 +848,10 @@ class DurableScheduler:
             with _lock_project(root):
                 manifest, _, _ = registered_manifest(root)
                 if verification is None and (
-                    manifest.quality is not None or frozen.risk == "high" or is_verification_ref
+                    manifest.quality is not None
+                    or frozen.risk == "high"
+                    or is_verification_ref
+                    or frozen.request.workspace is not None
                 ):
                     raise SchedulerError("This task requires a current verification receipt.")
                 return self._commit(
@@ -889,6 +926,10 @@ class DurableScheduler:
         def fits(item: TaskState) -> bool:
             return (
                 not resources.intersection(item.package.resources)
+                and not any(
+                    workspace_conflict(item.package.frozen_inputs, other.package.frozen_inputs)
+                    for other in held
+                )
                 and item.package.budget_units <= remaining
             )
 

@@ -11,8 +11,11 @@ from alveo.bootstrap.project import _lock_project
 from alveo.config.models import ConfigModel, StableId
 from alveo.domain.roles import SchemaV1
 from alveo.learning.candidate import CandidateJournal
-from alveo.learning.evaluate import EvaluationPlan, RunObservation, compare
+from alveo.learning.evaluate import ComponentPin, EvaluationPlan, RunObservation, compare
 from alveo.learning.experience import ExperienceJournal, _digest
+from alveo.learning.sanitize import Procedure
+from alveo.registry.lifecycle import RegistryLifecycle
+from alveo.registry.revocation import require_available
 from alveo.security.authority import (
     AuthorityAssignment,
     AuthorityRole,
@@ -58,6 +61,10 @@ class PromotionAuthority(ConfigModel):
     kind: Literal["skill", "power"]
     version: Version
     baseline_sha256: Digest
+    baseline_skills: Annotated[
+        tuple[ComponentPin, ...],
+        Field(max_length=16, strict=False, exclude_if=lambda pins: not pins),
+    ] = ()
     reviewer: Signer
     grader: Signer
     human: Signer
@@ -161,6 +168,12 @@ class Status(ConfigModel):
 
 
 def _verify(command: Command, signer: Signer, signature: bytes) -> None:
+    if command.actor != signer.actor:
+        raise ValueError("A signature from the assigned authority is required.")
+    verify_signature(command.signing_bytes(), signer, signature)
+
+
+def verify_signature(payload: bytes, signer: Signer, signature: bytes) -> None:
     try:
         from cryptography.exceptions import InvalidSignature
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -168,12 +181,10 @@ def _verify(command: Command, signer: Signer, signature: bytes) -> None:
         raise ValueError(
             "Promotion verification requires the registry installation extra."
         ) from None
-    if command.actor != signer.actor or len(signature) != 64:
+    if len(signature) != 64:
         raise ValueError("A signature from the assigned authority is required.")
     try:
-        Ed25519PublicKey.from_public_bytes(bytes.fromhex(signer.key)).verify(
-            signature, command.signing_bytes()
-        )
+        Ed25519PublicKey.from_public_bytes(bytes.fromhex(signer.key)).verify(signature, payload)
     except (InvalidSignature, ValueError):
         raise ValueError("The assigned authority signature is invalid.") from None
 
@@ -258,7 +269,7 @@ class PromotionJournal:
             else None,
         )
 
-    def _source(self, policy: PromotionAuthority, receipt: str) -> tuple[str, str]:
+    def _source(self, policy: PromotionAuthority, receipt: str) -> tuple[str, str, Procedure]:
         result = self.candidates._inspect_locked(receipt)
         proc = result.procedure
         if (
@@ -278,7 +289,11 @@ class PromotionJournal:
             policy.release.actor,
         }:
             raise ValueError("Promotion signers must be independent of the recorded writer.")
-        return _digest(proc.model_dump(mode="json")), row.actor_id
+        digest = _digest(proc.model_dump(mode="json"))
+        if proc.required_skills:
+            registry = RegistryLifecycle(self.feed.root, self.feed._store.location[0])
+            require_available(registry, digest, proc.required_skills)
+        return digest, row.actor_id, proc
 
     def inspect(self, receipt: str) -> Status:
         with _lock_project(self.feed.root):
@@ -312,14 +327,17 @@ class PromotionJournal:
         if action in ("revoke", "rollback"):
             digest = history[-1].command.procedure_sha256
         else:
-            digest, writer = self._source(policy, receipt)
+            digest, writer, procedure = self._source(policy, receipt)
             if evidence:
                 plan = evidence.plan
                 if (
                     plan.candidate.sha256 != digest
                     or plan.candidate.kind != policy.kind
                     or plan.baseline.sha256 != policy.baseline_sha256
-                    or plan.candidate.dependencies
+                    or plan.candidate.dependencies != procedure.required_skills
+                    or plan.baseline.dependencies != policy.baseline_skills
+                    or plan.baseline.permissions
+                    or plan.baseline.executables
                     or plan.candidate.permissions
                     or plan.candidate.executables
                     or plan.grader_id != policy.grader.actor

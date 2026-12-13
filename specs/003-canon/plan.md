@@ -58,3 +58,87 @@ materialize shadow spec files. Use the existing provider writer for approved mut
 The staged migration reader retains original statuses, native revision and digests, and checks
 complete custom stage and gate closure before a handoff. Unmappable or missing inputs require
 explicit reconciliation. A read-only native evidence import cannot confer approval.
+
+For change request 2.1 §9, carry each project's declared specification persistence and integration choice through adoption and greenfield routing. Exercise its installed version and preserve Git history and owner files. The existing knowledge reader supplies scoped spec and release facts to downstream roles. Route their change proposals through the canonical owner's handoff.
+
+## Scoped implementation handoff
+
+For T011 pin selected open IDs to the canonical task parser and exact feature.
+Accept a single task, an explicit numbered phase or the complete open feature.
+Derive scheduler exclusions from the same package declaration. Where provider
+execution scope is unverified, use an explicitly labeled local assignment and
+project gap report, retaining canonical source references and declared limits.
+An observed Skill file cannot establish native stage enforcement.
+
+For the final project gap check, read the selected specification, task rows
+and current independent drift reviews at one revision. Report each requirement's
+task links and missing reviews. An empty specification, an open or unlinked task,
+a requirement without a task or stale evidence leaves the check incomplete.
+Treat this result as an owner observation with no automatic status edits.
+[ADR-020](../../docs/project/adr.md#adr-020--scoped-local-assignments-and-recovery-checks)
+
+## Local provider boundaries for T015, T016 and T008
+
+Use the existing project registration, role roster and canonical snapshots. Limit the
+optional Spec Kit 1.5.0 extension to an explicit after-analyze request for a built-in
+reference export. Check the exact preview against the current configuration, installed
+stage, registration and feature before a human-approved local read. No project command
+text is executable. Exercise the installed stdio server with its discovered read tools.
+
+Compare an AI-DLC workspace export to the selected native state, the current stage
+bindings and independently reviewed source and receipt digests. Preserve unit identity
+and planned actions. Block unknown phases, custom stages, status loss, skipped gate
+evidence and overlapping ownership. Parity is a prerequisite for a separate migration
+decision. The comparison cannot transfer ownership or change the source.
+
+For immutable feature snapshots, negotiate direct stage instructions or a bounded
+1.5.0 workflow graph with an authorized runtime. Use the private journal to claim an
+invocation before calling that boundary. Keep native checkpoints in Spec Kit and use
+its run ID, status and definition for gated resume. Treat unknown outcomes as requiring
+reconciliation. Prove a real local workflow pause and resume with the pinned CLI in a
+temporary checkout. Keep authenticated stage execution separate under T012.
+
+## Local delivery contracts for T006, T007 and T014
+
+For T006 project a single owner-selected aggregate field from a scoped Markdown,
+Jira or GitLab record to a distinct mirror. Bind the source and destination revisions,
+feature, owner map, field and exact approval to a conditional receiver operation.
+Use a private journal claim before dispatch. Require receiver proof to resolve a lost
+response. Test with local connector fixtures and keep live credentials, vendor transport
+and editor-owned replacements outside this contract.
+
+For T007 use registered project policy and the supplied trusted risk assessment to
+select read, direct, approved repair or full delivery. Bind the chosen persistence,
+template, discovered invocation, current canonical inputs and gate receipts to the
+handoff. Exercise a fresh project through independent acceptance and an existing
+project through reuse, clarification and drift. Pass only current accepted evidence
+references to the owner knowledge reader. Runtime execution, task status, deployment
+and product release remain subject to their own controls.
+
+For T014 support an in-place transfer from Spec Kit to an explicitly staged native
+manifest that references the same authored files. Require complete identity and digest
+parity, a reviewed preview, a verified private registration backup and separate approval.
+Only replace the ALVEO-owned registration under the project lock. Verify the resulting
+provider and support a reviewed rollback from the exact committed revision.
+Test the interrupted write boundary and reject stale, lossy or ambiguous maps.
+
+## Live qualification evidence
+
+Use the [integrated verification plan](../011-release/plan.md#integrated-journeys-for-t002-t003-t004-t008-and-t009)
+to bind each operator observation to the exact candidate and independent
+reviewer. Check the relevant profile, managed output, approvals and denials
+separately. Missing authorization or an unverified environment prevents
+qualification. A signed report from a different campaign cannot qualify this one.
+
+## Conditional Git publication for T010
+
+Use the verified handoff as the exact one-byte edit. For a project whose existing
+canonical source is a private local bare Git branch, the trusted host selects that
+repository and branch explicitly. Require a reviewed checkout at the same commit
+and branch, matching canonical artifacts, a separate human's approval of the preview
+digest, and the authenticated scheduler coordinator. Pin the repository identity,
+registration, expected revision, handoff and resulting child commit. Serialize with
+the project lock and Git ref lock. Record intent before writing, recheck current
+evidence under lock and verify the resulting revision and blob before recording the
+receipt. Reconcile only an exact postimage. Keep editor-owned files on the existing
+[handoff path](evidence/task-handoff-inspection.md) and never update their checkout.

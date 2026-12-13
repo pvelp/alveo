@@ -12,10 +12,10 @@ from alveo.knowledge.provenance import ArtifactReader, ScopedRef
 from alveo.learning.experience import ExperienceJournal, _capture_id, _digest, _event_digest
 from alveo.learning.sanitize import SourceRef
 from alveo.orchestration.runs import require_package_run
-from alveo.orchestration.scheduler import TaskPhase
+from alveo.orchestration.scheduler import TaskPhase, TaskState
 from alveo.providers.specs.speckit import ArtifactRef
 from alveo.security.intake import _read_file
-from alveo.storage import EventInput, owner_storage_location
+from alveo.storage import EventInput, StoredEvent, owner_storage_location
 
 from .imports import (
     NATIVE,
@@ -142,6 +142,31 @@ class EvolutionJournal:
             read(grant.completion) if grant.completion else None,
         )
 
+    def _accepted(self, grant: CaptureGrant) -> tuple[StoredEvent, TaskState]:
+        feed = self.feed
+        head = feed._store.head_sequence(feed.scope)
+        event, state = feed._load_source(grant.accepted_event, head=head)
+        frozen = state.package.frozen_inputs
+        if (
+            state.phase != TaskPhase.ACCEPTED
+            or not state.review_ref
+            or frozen is None
+            or _event_digest(event) != grant.accepted_sha256
+            or (frozen.feature, frozen.task_id, state.generation)
+            != (grant.feature, grant.task, grant.local_attempt)
+        ):
+            raise ValueError("The independent local work proof differs.")
+        feed._confirm_source_history(event, state)
+        require_package_run(feed._store, state.package)
+        planned = feed._store.get_event(feed.scope, state.package.run_id)
+        if (
+            planned is None
+            or json.loads(planned.payload_json)["lifecycle_binding"]["upstream_commit"] != NATIVE
+        ):
+            raise ValueError("The reviewed work did not use the pinned AI-DLC lifecycle.")
+        validate_selection(grant)
+        return event, state
+
     def _preview_locked(self, pin: str) -> EvolutionReceipt:
         feed = self.feed
         binding = self.binding()
@@ -158,28 +183,9 @@ class EvolutionJournal:
         if not self._enabled():
             return minimal
         try:
-            head = feed._store.head_sequence(feed.scope)
-            event, state = feed._load_source(grant.accepted_event, head=head)
+            event, state = self._accepted(grant)
             frozen = state.package.frozen_inputs
-            if (
-                state.phase != TaskPhase.ACCEPTED
-                or not state.review_ref
-                or frozen is None
-                or _event_digest(event) != grant.accepted_sha256
-                or (frozen.feature, frozen.task_id, state.generation)
-                != (grant.feature, grant.task, grant.local_attempt)
-            ):
-                raise ValueError("The independent local work proof differs.")
-            feed._confirm_source_history(event, state)
-            require_package_run(feed._store, state.package)
-            planned = feed._store.get_event(feed.scope, state.package.run_id)
-            if (
-                planned is None
-                or json.loads(planned.payload_json)["lifecycle_binding"]["upstream_commit"]
-                != NATIVE
-            ):
-                raise ValueError("The reviewed work did not use the pinned AI-DLC lifecycle.")
-            validate_selection(grant)
+            assert frozen is not None
             receipt, other, completion = self._source(grant, pin)
             origin = project_receipt(grant, receipt, other, completion)
             result = EvolutionReceipt(

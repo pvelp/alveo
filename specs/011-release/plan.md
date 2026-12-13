@@ -60,5 +60,65 @@ evidence owners. Record proof and status in the canonical tasks and release reco
 | 8 · Project answers and audience-safe derived artifacts | [008](../008-knowledge/spec.md), FR-008-001–005 | T003 |
 | 9 · Live Codex, Claude and OpenBot plus protocol contracts | [006](../006-runtimes/spec.md), FR-006-001–009; [007](../007-sidecar/spec.md), FR-007-001–009 | T004 |
 | 10 · Security and recovery controls under negative tests | [002](../002-security/spec.md), FR-002-001–011; [005](../005-orchestration/spec.md), FR-005-008–011 | T001, T004 |
-| 11 · Installation, artifacts, licenses, docs and release review | [011](spec.md), FR-011-001, FR-011-005–007 | T001, T005–T007 |
+| 11 · Installation, artifacts, licenses, docs and release review | [011](spec.md), FR-011-001, FR-011-005–007, FR-011-010 | T001, T005–T007, T010 |
 | 12 · AI-DLC composition and Evolution | [003](../003-canon/spec.md), FR-003-017; [005](../005-orchestration/spec.md), FR-005-014–015; [009](../009-learning/spec.md), FR-009-006–007 | T008 |
+
+## CR v2.1 regression sequence
+
+1. Before changing behavior, identify the checkout, dirty feature inputs, installed toolchain and last tested revision. Run the existing CLI, bootstrap, registry, context, migration and handoff suites. Record any pre-existing failure alongside its command and environment.
+2. Use synthetic temporary directories for two workspaces with colliding IDs, one Vault with Unicode and spaces, a dirty external Git checkout, two linked repositories and a business project with none. Retain the original command and v1 manifest forms. Compare hashes of user-owned files, links, Git index and dirty content across discovery, preview, attach, retry and rollback. Verify rollback preserves intervening user edits and reports a conflict. For a real migration require an owner-reviewed inventory, exclusions, plan, recoverable backup and restore proof.
+3. Assign one existing employee to two projects, address the employee directly and change one project's policy, source or spec during work. Test access before indexing and export, cache invalidation, required-context overflow, ambiguous roots, absent files, symlinks, untrusted instructions, secret-shaped fixture markers and conflict-safe result import. Check that the generated Dashboard and cross-role product claims cite the appropriate canonical and release records.
+4. Compare the six task presets against the same approved synthetic corpus and quality checks. Report median initial-context reduction against the agreed baseline, calls, repeated reads, duration and provider-reported usage when available. Preserve unknown measurements. Link the candidate's context manifest, knowledge source revisions and workflow budget receipt to each comparison.
+5. Verify the file handoff locally in both directions. Capture a separate owner-authorized live Work/Codex receipt using the supported client, approved folder or minimal export, returned artifacts and reviewed import. Record version, visibility, limitations and disposition for each mode. Run the full locked suite, schema and static checks, installed-wheel CLI examples and the target OS matrix on the integrated candidate. Publish capability claims only at the level supported by these receipts.
+
+## Candidate verification and record preparation
+
+Use a private owner-reviewed JSON plan pinned by an independently supplied SHA-256.
+Bind one registered checkout, revision, exact artifact inventory, check reports and
+per-requirement independent consistency decisions. Resolve the current accepted task and
+its bounded generation from the coordinator journal. Preserve the existing repair path
+and report unresolved checks without dispatch. Verify every check's report and referenced
+output bytes locally. Only an explicitly optional omission may carry an owner signature.
+Use the registry extra for Ed25519 verification. Preserve the original outcome.
+
+Expose the check through the existing owner audit CLI. Assemble the versioned record only
+after comparing current inputs and decisions again. Bind any separate owner publication
+intent to that record and an exact destination. This command performs no external action.
+[Local verification decision](../../docs/project/adr.md#adr-019--offline-release-review)
+
+## Packaging and guide verification
+
+For T005 and T006, build once per test session from frozen sources. Exercise
+the installed wheel, generated OpenAPI and documented CLI examples in isolated
+stores. Check the signed or independently pinned inventory before trusting a
+received candidate. Keep build and test environments separate from signers
+and provider accounts. Require explicit WSL2 and image reports from protected
+disposable hosts. [Installation and scan evidence](evidence/installed-distributions.md).
+
+## Integrated journeys for T002, T003, T004, T008 and T009
+
+Use a fixed mapping of release scenarios to the actual integration, contract,
+security and acceptance suites. Run these suites against one candidate. Record
+collected, passed, failed and unavailable checks per file. Reject empty, partial
+or drifted runs. Pin the reviewed product, verification code, schemas, locks
+and canonical feature specifications and plans before and after the run. Keep
+the candidate digest separate from a Git commit and from the distribution
+inventory in the owner-reviewed release plan.
+
+Keep independent live checks opt-in. Accept only current evidence bound to
+the selected candidate, pinned profile, campaign and approved scope. Separate
+the operator's observations from independent verification. Require distinct
+pinned keys and byte-checked outputs. An absent credential, isolation proof,
+manual client or deployment remains a visible gap. Never use a local test
+server or a provider fixture as an authenticated vendor observation. Record
+local deterministic results independently of release eligibility.
+
+## Independent release qualification
+
+Apply ADR-027 to the existing release assembler. Select core, core-codex or
+full before assembling evidence. Exercise the same offline local journeys
+for both Core profiles, report exclusions and verify additional signed
+observations only for profiles claiming live capabilities. Pin installation
+results for the same wheel and sdist and enforce the profile's platform and
+security checks. Test downgrade, replay and omission through the CLI. Keep
+the full default pipeline and test the base package independently in CI.

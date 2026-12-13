@@ -228,6 +228,14 @@ Reload current source rights after evaluating a release and before its journal c
 Owner-provisioned authority documents are digest-checked observations. Journal CAS serializes
 promotion transitions, and arbitrary edits to the authority documents are outside that CAS.
 
+For local reuse, keep the source journal authoritative. Bind a destination selection to
+one reviewed version, source release and target registration with separate signatures
+from the source human approver and the destination owner. The signing window limits
+initial adoption. Revalidate on each lookup under ordered project locks. A missing
+source, changed authority, withdrawn release or revoked dependency prevents lookup.
+Only the inert procedure crosses into project context. This reversible choice trades
+disconnected use for withdrawal checks without replicating private evidence.
+
 [Source comparison and alternatives](aidlc-upstream.md) ·
 [Canonical-provider spec](../../specs/003-canon/spec.md) ·
 [Lifecycle spec](../../specs/005-orchestration/spec.md) ·
@@ -354,3 +362,399 @@ When two native manifests are present, stop for resolution of canonical ownershi
 run journals, signed grants, approvals and credential references require separate reconciliation
 or rebinding. The existing finance ledger is readable in the same checkout. Its unchanged CSV
 row format accepts the old header on import.
+
+## ADR-014 | Primary CLI workflow and setup defaults
+
+**Status** Accepted as a reversible CLI design decision on 2026-12-12.
+
+Keep setup, status, project context and run planning discoverable in the first command
+group. Group existing specialist commands by purpose and show work-package tooling
+separately in run help. Preserve command paths and structured output for existing callers.
+
+After the user selects the project kind, identifier and specification provider, the setup
+wizard can fill its unanswered options from the existing defaults. Store the resulting
+answers as one normal checkpoint. Compile and review the plan through the shared bootstrap
+path. Back, skip, resume and explicit settings remain available.
+
+Offer the packaged software team from the same wizard. When chosen before the provider,
+use the single detected owner or no provider for a project without specification artifacts.
+Hold at provider selection if discovery is incomplete or ambiguous. The setup preview
+binds the team and role content, exposes declared Skill references and uses the existing
+registration approval. Activation and runtime grants remain separate.
+Keep runtime automation and per-attempt ceilings behind the optional advanced setup
+questions. Record them in the ordinary runtime and budget settings so wizard, manifest
+and resumed setup use the same compiler. A runtime preference grants no permissions.
+When a ceiling is set, require a known upper bound for that metric at package admission.
+Omitting the optional settings retains the existing setup path.
+
+[Platform plan](../../specs/001-platform/plan.md)
+
+## ADR-015 | Local request run intake
+
+**Status** Accepted as an additive local CLI decision on 2026-12-12.
+
+Use the existing run CLI and journal for a registered project whose specification
+provider is `none`. A local Markdown or text file supplies the request. Bind the path
+and exact bytes to the project registration, checkout, selected route and private
+journal. Approval records an inert snapshot. A subsequent edit makes the recorded
+input stale. The request body stays in the source file.
+
+The CLI can read, check and cancel these receipts within the same registration.
+Use the project lock when approving or cancelling a local request run. Sidecar
+operations retain the Spec Kit contract. Scheduler admission and checkpoint recovery
+continue to require their qualified inputs.
+
+**Optional employee selection under ADR-017.** For a local request, include the
+employee revision, pinned role and Skills, runtime, assignment slot and digest of the
+entire reviewed Workspace binding in the existing plan. Require the exact registered
+repository in that project. Keep the local Workspace store path out of the receipt.
+This intentionally invalidates the plan on any binding change. During enqueue take
+the project lock first and try a shared Workspace lock without waiting. Retry after a
+concurrent update. Unassigned requests retain their existing representation.
+[Workflow plan](../../specs/005-orchestration/plan.md)
+
+## ADR-016 | Registry locks in local request plans
+
+**Status** Accepted as an additive local CLI decision on 2026-12-12.
+
+Use the active registry generation for the registration and private directory already
+selected by a local request run. Expose available Skill and Power identities and digests
+from the verified package closure. Bind that snapshot to the reviewed plan. A project
+without an active generation retains its existing plan format. A later registry commit
+requires fresh review of the affected request.
+
+Serialize the registry journal commit with request enqueue under the project lock. Keep
+version selection under the existing registry approval. The run carries references
+for context selection. Runtime activation continues to require its own grants and checks.
+[Registry plan](../../specs/004-registry/plan.md)
+
+## ADR-017 | Workspace identity and source ownership
+
+**Status** Approved by the owner on 2026-12-12. Read-only inspection of explicitly
+supplied roots follows ADR-009.
+
+Existing registrations identify a project instance and authorize use of a selected local store.
+A Vault can serve several projects, and two Workspaces can legitimately reuse a project or
+employee ID. Treating a common directory, store path or Vault note as a grant could join them.
+
+**Decision.** Bind a stable Workspace ID to a private local root map and policy revision.
+Preserve existing project registrations as a single-project operating mode. Add explicit links
+to existing project instances, employee definitions and knowledge sources, validated in that
+Workspace. Resolve organization policy through an approved trusted binding. Content discovered
+in notes is ordinary input. Derive search indexes and Dashboard pages from those sources. Reuse
+the approved registry for portable professional profiles and keep grants and project information
+on the assignment. A reviewed source map can retain business documents in Git or a Vault.
+The approved specification provider continues to own engineering artifacts.
+
+**Alternative.** A separate private store and registration for each Workspace needs fewer schema
+changes but duplicates project attachment and requires enforcing isolation at every store entry
+point. Making Vault YAML the mandatory source of role, policy and project identity would require
+rewriting existing registrations and migrating user files. That option has the largest adoption
+and rollback cost.
+
+**Compatibility and migration.** Prototype the additive mapping on synthetic projects first.
+Existing imports and single-project commands must still work. Test ID collisions, reattachment
+and access revocation before exposing cross-root access. The owner chooses Workspace authority,
+profile ownership and canonical business sources before applying any migration. An external
+Work destination and its permitted data classes require a separate explicit decision.
+
+**Initial implementation.** Keep the portable declaration separate from the machine's
+private root map. Bind approval to the store, directory identities, any existing ALVEO
+repository registration and the previous map. Recheck under the owner-store writer lock
+before publishing. The short form chooses the workspace ID for its single project and
+`local-v1` for its policy revision label. The manifest form can declare several projects,
+logical source IDs and a different policy revision. Enforcement of an employee's access
+remains with the scoped assignment and authority checks.
+[Implementation evidence](../../specs/001-platform/evidence/workspace-binding.md)
+
+For business documents the approved map keys an artifact kind by workspace and project.
+Each entry names a member root and a portable relative Markdown path. An owner lookup
+checks the reviewed root and file metadata at the time of the request. The binding
+digest covers the declared locator. Document revisions and employee read grants belong
+to the consuming knowledge and policy layers. Existing Workspace declarations can omit
+the optional source map, organization and departments and retain their binding bytes.
+
+**Setup and discovery.** Under the approved identity boundary, use explicit
+`setup --workspace` selection for a new single-project binding or a portable
+manifest. A new starter takes the exact packaged roles and versions and stores
+the selected runtime per assignment. Infer the project ID only from a single
+registration in the same root observation as the preview. Require an explicit
+manifest to group several registrations. Preserve existing project setup and
+avoid a second registry of Workspace identities by enumerating the selected
+private store on demand. Directory status is a point-in-time owner observation.
+[Owner guide](../cli-guide.md#bind-a-workspace)
+
+## ADR-018 | Private owner task snapshots
+
+**Status** Accepted as an additive local CLI decision on 2026-12-12 under ADR-015 and ADR-017.
+
+An owner can review an assigned request as one generated Markdown file in the existing
+private journal directory. Use a digest of the bytes, a 24-hour validity window from
+preview and a separate explicit confirmation. Keep prose out of journal events. Record
+authorization before publishing, and retirement before cleanup, so retries can reconcile
+the exact same file and cannot reactivate a retired approval. Recreate current inputs on
+every check. An expired file remains on disk until the owner removes it. Cleanup is
+limited to the authorized bytes. The local snapshot carries no runtime or sharing grant.
+External audiences remain subject to separate policy and approval.
+[Runtime plan](../../specs/006-runtimes/plan.md#t012-owner-local-preparation)
+
+## ADR-019 | Offline release review
+
+**Status** Accepted on 2026-12-12 for the read-only local verifier under ADR-002 and ADR-010.
+
+Use the existing project drift journal as the source of independent review. An operator
+supplies the digest of the complete reviewed release plan through a trusted channel
+outside candidate files. That plan pins the scope, gate classifications, report hashes,
+artifact inventory and owner verification key. Never execute commands in reports.
+Use separate domain-bound Ed25519 messages for optional waivers and recording an
+owner's intent for a specific external destination. Neither message can authorize
+a worker or establish actual publication. Treat output as private preparation evidence.
+[Release plan](../../specs/011-release/plan.md#candidate-verification-and-record-preparation)
+
+## ADR-020 | Scoped local assignments and recovery checks
+
+**Status** Accepted on 2026-12-12 as reversible local implementation choices under
+ADR-008, ADR-010 and ADR-017.
+
+Keep the canonical task and feature identifiers in the existing package. For an
+explicit phase or full feature, bind all open members in order and the exact
+backlog digest to the enqueued run. Use the existing scheduler transaction for
+file, task, feature and declared resource conflicts. Copy only selected text
+preimages into fresh private Git repositories and return staged changes for
+independent integration. Keep the original checkout untouched. Require separate
+runtime isolation and authorization.
+
+Use local scoped assignments while provider execution is unverified. Report
+project gaps against canonical links and existing independent comparison
+receipts. Keep Superpowers practices as pinned, license-preserving inputs to
+the same plan and policy checks. A capability preview grants no access.
+
+Retain the original journal as checkpoint owner. Require qualified receiver
+observations to resolve uncertain claims and a fresh policy check for recovery.
+A restored packet cannot become an authority source. Existing editor-owned
+files require an owner handoff where conditional replacement is unavailable.
+[Scope](../../specs/003-canon/plan.md#scoped-implementation-handoff) ·
+[Registry](../../specs/004-registry/plan.md) ·
+[Orchestration](../../specs/005-orchestration/plan.md)
+
+## ADR-021 | Scheduler observations and local integration evidence
+
+**Status** Accepted on 2026-12-12 for local orchestration under ADR-010, ADR-017 and ADR-020.
+
+Use the current scheduler journal to refresh team recommendations. Let the
+owner bind workflow steps to package IDs. The refresh checkpoint suppresses
+unchanged advice and grants no permissions. Keep the existing observation-only
+command for projects without a scheduler. At assignment, independently check
+each exact grant and slot against the current scheduler head. Keep a retired
+worker's checkpoint reference with its package and hold its resources until
+cleanup is confirmed.
+
+Use the existing verification receipt and project lock for local integration.
+Reconstruct selected files from checked preimages and staged changes. The
+trusted verifier supplies its own deterministic contract, security and
+end-to-end checks. A task cannot provide code for those checks. Retain the
+check revision and per-repository outcomes in the receipt. Keep authenticated
+provider use and remote operations outside this decision.
+
+Publish scoped lifecycle observations through the existing journal. A team
+review request and a release verification receipt are explicit local actions.
+Replaying them cannot change an owner decision or publish a release.
+[Orchestration plan](../../specs/005-orchestration/plan.md#local-scheduling-and-integrated-review)
+
+## ADR-022 | Local context previews, handoff and review
+
+**Status** Accepted on 2026-12-12 as reversible delivery choices under ADR-010,
+ADR-012 and ADR-017. This adds no live adapter, external destination or role.
+
+Keep the resolver local. Revalidate scoped sources and policy on every lookup,
+cache only derived terms and passage positions in the process, and require
+trusted continuity for a delta. The owner CLI binds review to the assignment
+and source inventory. Separate heuristic counts from supplied observations.
+The agreed comparison uses every authorized full document once within the same
+budget. [Paired measurement](../../specs/008-knowledge/evidence/dashboard-usage.md#t010)
+
+For vaults publish immutable, content-addressed Markdown generations in the
+selected root after preview. A refresh checks the prior generation if supplied.
+This leaves earlier versions on disk and protects concurrent editor changes.
+With no public evidence grant the shared pages show unknown values.
+[Vault guide](../cli-guide.md#publish-a-workspace-dashboard)
+
+Keep file exchange separate from the owner's private brief. Pin a recipient,
+authorized content and distinct worker and reviewer keys in the private run
+journal. Verify signed, linked return states against current artifacts and
+assignment. The journal stores receipts. The canonical owner retains sole
+control over changes to source tasks. No transport is invoked.
+[File contract](../../specs/006-runtimes/evidence/file-exchange.md)
+
+Use the existing project journal and plan enqueue operation for deferred
+review across authenticated local transports. Bind an independent operator's
+decision to its exact request, expiry and grants. A linked response can resume
+only a current approved plan. MCP stdio defaults to inspection and requires
+an owner pin for a specific decision. Removing a grant invalidates replay.
+[Local protocols](../sidecar.md)
+
+## ADR-023 | Local adoption, workflow ownership and observation
+
+**Status** Accepted on 2026-12-12 for reversible local implementation under
+ADR-004, ADR-007, ADR-008, ADR-010, ADR-012 and ADR-017.
+
+Use separate, preinstalled uv tool directories with owner-only retirement
+slots for reversible replacement. Leave the default shared uv installation
+under uv management. For Workspace adoption, attach an existing Markdown
+locator in place. Bind the preview to the private store, source bytes,
+inventory and backup. Revalidate before changes and preserve ambiguous
+ownership and links for operator review. No personal files are migrated by
+discovery. [Operations guide](../cli-guide.md#inspect-and-adopt-an-existing-note)
+
+Check control receipts separately from vendor profile qualification. A scoped
+policy decision binds one object and recipient. Recheck grants on reads and
+redirects and at disclosure. An owner-bound local credential handle is single
+use. No network request or worker execution follows from a positive policy
+check. Keep external destinations and additional permissions subject to owner
+approval.
+
+Give one coordinator ownership of direct progress or a compatible native
+workflow checkpoint for a run. Reconcile ambiguous execution before retry.
+Restrict optional hook dispatch to a reviewed local reference export. Preserve
+custom stages, gates and unsupported statuses at the handoff. The authenticated
+[terminal](../sidecar.md#use-the-keyboard-console) reads the same scoped
+journal and calls the existing decision service. It has no independent status.
+
+For local Evolution, consume a single approved terminal Operation shard with
+a bounded wait. Reuse the private capture rules and accepted scheduler proof.
+Store a receipt only for the authorized outcome. Release and task state
+remain independent. [Observation guide](../cli-guide.md#observe-operation-completion)
+
+## ADR-024 | Scoped delivery, employee activation and worker dispatch
+
+**Status** Accepted on 2026-12-12 for reversible implementation within ADR-004,
+ADR-017 and ADR-023. Existing owner approval and qualification gates remain in force.
+
+Use generated schemas and examples for offline manifest inspection. A portable
+employee revision can extend a packaged role. Resolve effective instructions and
+competence in the current Workspace before use. Keep the project assignment,
+review identity and live permissions separate. Installing a Power conveys no
+execution rights. Recheck the assignment and required grants when using content.
+
+Route one delivery through the current workflow owner. Represent tracker mirrors
+as conditional edits to scoped aggregate labels. Keep the source field authoritative.
+A missing receiver precondition blocks writes. Reconcile uncertain outcomes before
+retry. Limit the first provider transfer to an existing Spec Kit project and a
+reviewed native mapping over the same files. Back up the private registration,
+switch it under lock and verify the resulting ownership and hashes.
+
+For managed worker dispatch, bind a single command and input to a leased work
+package and an approved effect. Require independent runtime measurements and
+enforcement receipts. Keep policy, native account setup and executable control
+outside the adapter. Deliver progress incrementally. Publish a proposal for review
+only after schema validation and a successful observed exit. Cancellation and
+uncertain external effects still use the existing journal and recovery rules.
+
+The optional local inference broker uses one dedicated loopback listener and
+read-only disclosure of pinned inputs. A trusted host must independently verify
+the listener, measured capabilities, isolation and authorization. No default
+listener, API credential, external transport or production entitlement is enabled.
+[Worker and local model contracts](../runtime-adapters.md#coordinator-integration)
+
+## ADR-025 | Conditional publication and qualification evidence
+
+**Status** Accepted on 2026-12-12 for reversible implementation under ADR-004,
+ADR-007, ADR-019 and ADR-024. No publication or new worker privileges are implied.
+
+For an explicitly selected owner-controlled bare Git original, publish one
+reviewed checkbox update on the existing branch with an exact parent and
+verified objects. Bind the approval to the existing branch, checkout, task
+handoff and accepted proof. Use the Git ref lock and a durable claim. Retain
+owner handoff for ordinary editor-managed files and unsupported repositories.
+There is no second editable backlog. [Conditional publication](../../specs/003-canon/evidence/task-handoff-inspection.md#conditional-branch-publication)
+
+Use the pinned native AI-DLC CLI for local validation. Verify identity, source
+bytes and structured verdict independently of process exit. Keep native
+checkpoint ownership exclusive. A successful Sensor cannot release a gate.
+Join a private Evolution receipt to the exact accepted package, workflow
+route and current Spec Kit references before counting it as evidence.
+
+Select existing permanent OpenBot registrations through the supported UI.
+Read back identity, endpoint and grants before serving mapped observations.
+Keep internal workers and human decisions in ALVEO. The loopback Compose
+example exercises the sidecar separately from licensed deployment evidence.
+[Operator instructions](../openbot-integration.md)
+
+Bind the acceptance collection to the working candidate, including dirty
+files and canonical task definitions. Keep independent operator observations
+separate from the local suite. A reviewed campaign binds two distinct
+verification keys and a unique nonce to the candidate and scope. Credentials
+and raw transcripts stay on the operator's worker. A successful smoke test
+does not by itself enable the corresponding profile or permit publication.
+[Acceptance checks](../releases/qualification.md)
+
+## ADR-026 | Separate the Sidecar runtime from build tools
+
+**Status** Accepted on 2026-12-13 as a reversible packaging choice under
+ADR-011. The CLI installation and worker permissions stay unchanged.
+
+Keep the digest-pinned uv image in the offline build stage. Copy the
+managed Python runtime and installed application into the digest-pinned
+non-root [Distroless CC image](https://github.com/GoogleContainerTools/distroless).
+The base-only variant lacked the required GCC runtime library in the ARM64
+trial. Remove the installed pip package from the disposable staging copy.
+Keep package metadata and verify imports, the CLI and SQLite under UID 65532.
+The upstream [build project license](https://github.com/GoogleContainerTools/distroless/blob/main/LICENSE)
+is Apache-2.0. Preserve separate component notices and review distribution
+obligations for the Debian libraries and interpreter before release.
+
+This reduces installed dependencies while retaining the existing scan
+policy. The [image check](../../specs/011-release/evidence/installed-distributions.md#runtime-image)
+continues to block on outstanding findings.
+
+## ADR-027 | Independently qualified Core releases
+
+Accepted by the owner on 2026-12-13. Windows and live Claude qualification
+are unavailable. A base CLI installation can be reviewed and released
+independently of optional workers and services.
+
+Use the same package and source tree. Scope the release record and evidence
+to a named profile chosen before verification. Core covers the base CLI on
+macOS ARM64 and Linux ARM64 and x86_64. Core with Codex adds the four Codex
+observations. Full retains all existing obligations including WSL2, Claude,
+OpenBot and Sidecar. These boundaries concern qualification only. Preserve
+runtime restrictions and every open integration task.
+
+Keep the existing owner-pinned inventory, consistency reviews, verification
+and separate publication decision. Include the profile and source candidate
+in the inventory digest. Unscoped records remain readable and convey no
+profile. A narrower record cannot satisfy a broader request. No migration of
+stored projects or expansion of authority is required.
+
+## ADR-028 | Operator delivery to Codex and OpenBot Desktop
+
+Accepted on 2026-12-13 for the owner's requested integrations under
+ADR-005 and ADR-024. Keep the two OpenBot products separate. Use the
+installed Nightly Labs Local scripts interface through a constrained loopback
+client and reuse the pinned Codex CLI and ALVEO proposal decoder. Do not
+distribute either client or grant their agents workspace access.
+
+Support one explicitly approved operator transfer of an issued portable
+exchange to a designated external client. Revalidate the assignment, audience,
+content and policy at delivery. Require a separate delivery grant, a fresh
+preview and a durable claim before disclosing the task. Limit output to
+untrusted review material. No automatic retry on uncertainty, task acceptance,
+project write, account change or implicit provider call. The operator owns
+the isolated recipient and its external privileges. This transport does not
+qualify a managed worker or inherit its grants. Preserve the existing broker,
+lease and independent verification requirements for managed execution.
+
+## ADR-029 — Scoped code proposals and independent client review
+
+Extend ADR-028 for the requested code, tests and review flow. Use an opt-in
+portable exchange policy listing editable files, read-only context and new
+files. The assigned client proposes Python file contents and requests the
+fixed unittest profile. The operator separately approves the exact proposal
+for offline testing, then a different client for advisory review of that
+same proposal and result. Use the existing pinned local Python image,
+without pulling it, exposing the host or trusting agent-selected commands.
+Keep receipts in the exchange journal and proposals, patches and findings
+in private content-addressed storage. Each stage has its own policy grant,
+preview, claim and evidence. Keep human acceptance and application outside
+these grants. No new access is implied by installing a client or by a legacy
+policy. The operator verifies account separation and Desktop permissions.

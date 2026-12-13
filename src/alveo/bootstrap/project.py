@@ -10,10 +10,11 @@ import os
 import stat
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
+from alveo.bootstrap.apply import AdoptionLock, adoption_report
 from alveo.bootstrap.discovery import DiscoveryReport, Evidence, discover_project
 from alveo.config import BootstrapManifest
 from alveo.config.loader import _json_mapping, _reject_json_constant
@@ -59,13 +60,20 @@ class BootstrapPlan:
     provider_evidence: tuple[Evidence, ...]
     provider_selection: str
     provider_details: bytes
-    proposed_artifacts: tuple[str, ...]
+    adoption: bytes
     lifecycle: str
     content: bytes
     needs_create: bool
     managed_version: _FileVersion | None
     restore_source: RestoreSource | None = None
     legacy_source: LegacyRegistration | None = None
+    team_preview: bytes | None = None
+
+    @property
+    def proposed_artifacts(self) -> tuple[str, ...]:
+        """Retain the ordered artifact kinds exposed by the original setup plan."""
+        proposals = json.loads(self.adoption)["review_proposals"]
+        return tuple(dict.fromkeys(item["kind"] for item in proposals))
 
     def to_dict(self) -> dict[str, object]:
         result: dict[str, object] = {
@@ -77,10 +85,7 @@ class BootstrapPlan:
                 "selection": self.provider_selection,
                 "provider_evidence": [item.to_dict() for item in self.provider_evidence],
                 "provider_details": json.loads(self.provider_details),
-                "review_proposals": [
-                    {"kind": kind, "status": "requires-owner-review"}
-                    for kind in self.proposed_artifacts
-                ],
+                **json.loads(self.adoption),
             },
             "lifecycle": self.lifecycle,
             "changes": [
@@ -98,6 +103,8 @@ class BootstrapPlan:
                 "path": f"{_LEGACY_DIRECTORY}/{_PROJECT}",
                 "sha256": self.legacy_source.sha256,
             }
+        if self.team_preview is not None:
+            result["team_preview"] = json.loads(self.team_preview)
         digest_input = _json_bytes(
             {
                 "root_identity": self.root_identity,
@@ -246,24 +253,6 @@ def _provider_details(root: Path, provider: str, evidence: tuple[Evidence, ...])
     return _json_bytes({"version": None, "execution": "unverified", "metadata": reason})
 
 
-def _review_proposals(
-    provider: str, evidence: tuple[Evidence, ...], complete: bool
-) -> tuple[str, ...]:
-    if provider == "none":
-        return ()
-    if not complete:
-        return ("provider-inventory",)
-    paths = {PurePosixPath(item.path) for item in evidence}
-    proposals = []
-    if provider == "spec-kit" and PurePosixPath(".specify/memory/constitution.md") not in paths:
-        proposals.append("constitution")
-    if provider == "spec-kit" and not any(path.name == "spec.md" for path in paths):
-        proposals.append("specification")
-    if provider != "spec-kit" and not evidence:
-        proposals.append("provider-configuration")
-    return tuple(proposals)
-
-
 def _resolve_root(root: Path) -> Path:
     root = root.absolute()
     if root.is_symlink():
@@ -287,13 +276,15 @@ def _read_registration(
 def registration_status(root: Path) -> dict[str, object]:
     root = _resolve_root(root)
     with _project_root(root) as root_fd:
-        current, version = _read_registration(root_fd)
-    report: dict[str, object] = {"root": str(root), "status": "unregistered"}
+        return {"root": str(root), **_registration_status_at(root_fd)}
+
+
+def _registration_status_at(root_fd: int) -> dict[str, object]:
+    current, version = _read_registration(root_fd)
     if current is None:
-        return report
+        return {"status": "unregistered"}
     manifest, provider, provider_at_adoption = _decode_registration(current)
     return {
-        **report,
         "status": "registered",
         "project_id": manifest.project.id,
         "project_kind": manifest.project.kind,
@@ -343,6 +334,10 @@ def _decode_registration(
         manifest.specification.check_canonical_owner(provider)
         if data["lifecycle"] != manifest.workflow.default:
             raise ValueError
+        if "adoption_lock" in data:
+            lock = AdoptionLock.model_validate(data["adoption_lock"])
+            if lock.manifest_sha256 != hashlib.sha256(_json_bytes(data["manifest"])).hexdigest():
+                raise ValueError
         provider_at_adoption = data.get("provider_at_adoption")
         if provider_at_adoption is not None and not isinstance(provider_at_adoption, dict):
             raise ValueError
@@ -357,6 +352,7 @@ def _registration_content(
     provider_at_adoption: dict[str, object] | None,
     *,
     owner: str = _OWNER,
+    lock: AdoptionLock | None = None,
 ) -> bytes:
     data: dict[str, object] = {
         "schema_version": 1,
@@ -365,12 +361,20 @@ def _registration_content(
         "provider": provider,
         "lifecycle": manifest.workflow.default,
     }
+    if lock is not None:
+        data["adoption_lock"] = lock.model_dump(exclude_none=True)
     if provider_at_adoption is not None:
         data["provider_at_adoption"] = provider_at_adoption
     return _json_bytes(data)
 
 
+def _stored_lock(validated: bytes) -> AdoptionLock | None:
+    raw = json.loads(validated).get("adoption_lock")
+    return AdoptionLock.model_validate(raw) if raw is not None else None
+
+
 def compile_plan(manifest: BootstrapManifest, root: Path) -> BootstrapPlan:
+    from alveo.bootstrap.team import preview_packaged_team
     from alveo.providers.specs._inspection import local_path
 
     for path in (manifest.specification.canonical_links or {}).values():
@@ -422,7 +426,27 @@ def compile_plan(manifest: BootstrapManifest, root: Path) -> BootstrapPlan:
     details = _provider_details(root, provider, evidence)
     if current is None and evidence:
         provider_at_adoption = json.loads(details)
-    data = _registration_content(manifest, provider, provider_at_adoption)
+    team = preview_packaged_team(manifest)
+    with _project_root(root) as root_fd:
+        if _identity(root_fd) != identity:
+            raise BootstrapError("Project root changed during preview.")
+        adoption = adoption_report(root_fd, discovery, provider, evidence)
+    lock: AdoptionLock | None
+    if current is None:
+        lock = AdoptionLock.model_validate(
+            {
+                "manifest_sha256": hashlib.sha256(
+                    _json_bytes(manifest.model_dump(mode="json", exclude_none=True))
+                ).hexdigest(),
+                "canonical_sha256": adoption["canonical_sha256"],
+                "packaged_team_sha256": hashlib.sha256(_json_bytes(team)).hexdigest()
+                if team
+                else None,
+            }
+        )
+    else:
+        lock = _stored_lock(current)
+    data = _registration_content(manifest, provider, provider_at_adoption, lock=lock)
     if len(data) > _MAX_MANAGED_SIZE:
         raise BootstrapError("Managed registration exceeds the size limit.")
     if current is not None and current != data:
@@ -436,15 +460,16 @@ def compile_plan(manifest: BootstrapManifest, root: Path) -> BootstrapPlan:
         provider_evidence=evidence,
         provider_selection=selection,
         provider_details=details,
-        proposed_artifacts=_review_proposals(provider, evidence, complete),
+        adoption=_json_bytes(adoption),
         lifecycle=manifest.workflow.default,
         content=data,
         needs_create=current is None,
         managed_version=managed_version,
+        team_preview=_json_bytes(team) if team is not None else None,
     )
 
 
-def _publish_registration(managed_fd: int, content: bytes) -> bool:
+def _publish_registration(managed_fd: int, content: bytes, *, name: str = _PROJECT) -> bool:
     pending = f".project-{uuid4().hex}.tmp"
     fd = os.open(
         pending,
@@ -458,12 +483,13 @@ def _publish_registration(managed_fd: int, content: bytes) -> bool:
             stream.flush()
             os.fsync(stream.fileno())
         try:
-            rename_no_replace(managed_fd, pending, managed_fd, _PROJECT)
+            rename_no_replace(managed_fd, pending, managed_fd, name)
         except FileExistsError as exc:
-            if _read_managed_file(managed_fd)[0] == content:
+            if _read_managed_file(managed_fd, name, private=name != _PROJECT)[0] == content:
+                os.fsync(managed_fd)
                 return False
             raise BootstrapError(
-                "Conflict at .alveo/project.json. The file was preserved."
+                f"Conflict at {_DIRECTORY}/{name}. The file was preserved."
             ) from exc
     finally:
         with suppress(FileNotFoundError):
@@ -496,9 +522,17 @@ def apply_plan(plan: BootstrapPlan, approved_digest: str) -> bool:
             discovery.root_providers != plan.observed_providers
             or discovery.provider_inventory_complete != plan.provider_inventory_complete
             or evidence != plan.provider_evidence
+            or _json_bytes(adoption_report(root_fd, discovery, plan.provider, evidence))
+            != plan.adoption
             or _provider_details(plan.root, plan.provider, evidence) != plan.provider_details
         ):
             raise BootstrapError("Specification provider discovery changed after preview.")
+        if plan.team_preview is not None:
+            from alveo.bootstrap.team import preview_packaged_team
+
+            manifest, _, _ = _decode_registration(plan.content)
+            if _json_bytes(preview_packaged_team(manifest)) != plan.team_preview:
+                raise BootstrapError("The packaged team changed after preview.")
         managed_fd = _open_managed(root_fd)
         if managed_fd is None and plan.needs_create:
             if plan.managed_version is not None:

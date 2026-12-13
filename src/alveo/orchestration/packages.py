@@ -12,10 +12,15 @@ from typing import TYPE_CHECKING, Annotated, Literal, Self
 from pydantic import BeforeValidator, Field, StringConstraints, ValidationError, model_validator
 
 from alveo.bootstrap.discovery import _directory
+from alveo.bootstrap.project import registered_manifest
 from alveo.config.models import ConfigModel, _check_version
-from alveo.orchestration.budget import DispatchBounds
+from alveo.context.registry import bind_registry
+from alveo.orchestration.budget import BudgetLedger, BudgetLimits, DispatchBounds
 from alveo.orchestration.routing import RiskLevel
+from alveo.orchestration.scoped_sdd import select
+from alveo.orchestration.workspace_scope import RepositoryPin, WorkspaceSpec, observe
 from alveo.providers.specs._inspection import LocalInspection, local_path
+from alveo.registry.lifecycle import RegistryRunBinding
 from alveo.storage import LocalEventStore, StorageError
 
 if TYPE_CHECKING:
@@ -34,10 +39,13 @@ class PackageError(ValueError):
 class PackageRequest(ConfigModel):
     """Explicit local sources and resource bounds selected for a canonical task."""
 
+    workspace: WorkspaceSpec | None = Field(default=None, exclude_if=lambda v: v is None)
     policy_lock: _Path
     skill_lock: _Path
     contracts: Annotated[tuple[_Path, ...], Field(max_length=32)] = ()
     criteria: Annotated[tuple[_Path, ...], Field(min_length=1, max_length=16)]
+    obligations: tuple[_Path, ...] = Field(default=(), max_length=32, exclude_if=lambda v: not v)
+    unresolved: tuple[_Path, ...] = Field(default=(), max_length=32, exclude_if=lambda v: not v)
     resources: Annotated[tuple[_Name, ...], Field(max_length=64)]
     dependency_ids: Annotated[tuple[_Name, ...], Field(max_length=64)] = ()
     budget_units: Annotated[int, Field(gt=0)]
@@ -46,7 +54,14 @@ class PackageRequest(ConfigModel):
 
     @model_validator(mode="after")
     def check_paths(self) -> Self:
-        paths = (self.policy_lock, self.skill_lock, *self.contracts, *self.criteria)
+        paths = (
+            self.policy_lock,
+            self.skill_lock,
+            *self.contracts,
+            *self.criteria,
+            *self.obligations,
+            *self.unresolved,
+        )
         if len(set(paths)) != len(paths):
             raise ValueError("Work package input paths must be distinct.")
         for path in paths:
@@ -76,7 +91,10 @@ class FrozenPackageInputs(ConfigModel):
     lifecycle_sha256: _Digest
     journal_id: _Digest
     request: PackageRequest
+    grouped_tasks_sha256: _Digest | None = Field(default=None, exclude_if=lambda v: v is None)
+    repositories: tuple[RepositoryPin, ...] = Field(default=(), exclude_if=lambda v: not v)
     refs: tuple[InputRef, ...]
+    registry: RegistryRunBinding | None = Field(default=None, exclude_if=lambda v: v is None)
 
     @property
     def digest(self) -> str:
@@ -104,13 +122,22 @@ def _digest(data: object) -> str:
 
 
 def freeze_inputs(run: RunPlan, request: PackageRequest) -> FrozenPackageInputs:
+    manifest, _, digest = registered_manifest(run.project.root)
+    if digest != run.project.registration_digest:
+        raise PackageError("Project registration changed during package preparation.")
     request = PackageRequest.model_validate_json(request.model_dump_json())
+    if manifest.dispatch_budget is not None:
+        limits = BudgetLimits.model_validate(manifest.dispatch_budget.model_dump())
+        attempt = BudgetLedger(limits=limits)
+        attempt.check_bounds(request.dispatch_bounds, attempt.accounting())
     feature = run.feature_binding
     sources = (
         ("policy", request.policy_lock),
         ("skills", request.skill_lock),
         *(("contract", path) for path in sorted(request.contracts)),
         *(("criteria", path) for path in sorted(request.criteria)),
+        *(("obligation", path) for path in sorted(request.obligations)),
+        *(("unresolved", path) for path in sorted(request.unresolved)),
     )
     refs = [
         InputRef(role=ref.kind, path=ref.path, sha256=ref.sha256)
@@ -130,7 +157,27 @@ def freeze_inputs(run: RunPlan, request: PackageRequest) -> FrozenPackageInputs:
             if content is None:
                 raise PackageError(f"The required {role} input is missing: {name}.")
             refs.append(InputRef(role=role, path=name, sha256=hashlib.sha256(content).hexdigest()))
+    repositories: tuple[RepositoryPin, ...] = ()
+    grouped = None
+    if request.workspace:
+        assignment = request.workspace.implementation
+        if assignment is not None:
+            view = select(feature.cwd, run.feature, run.task_id, assignment)
+            if view.tasks_sha256 != next(
+                ref.sha256 for ref in run.artifacts if ref.kind == "tasks"
+            ):
+                raise PackageError("The task selection changed during review.")
+            if assignment.mode != "task":
+                grouped = view.tasks_sha256
+        repositories, _ = observe(
+            feature.cwd,
+            request.workspace,
+            run.journal[0],
+            (run.feature, *(ref.path for ref in refs)),
+        )
     return FrozenPackageInputs(
+        grouped_tasks_sha256=grouped,
+        repositories=repositories,
         root=str(feature.cwd),
         feature=run.feature,
         task_id=run.task_id,
@@ -148,6 +195,7 @@ def freeze_inputs(run: RunPlan, request: PackageRequest) -> FrozenPackageInputs:
         journal_id=_digest([str(run.journal[0]), *run.journal[1]]),
         request=request,
         refs=tuple(refs),
+        registry=bind_registry(feature.cwd, run.project.registration_instance, run.journal),
     )
 
 
@@ -179,6 +227,9 @@ def check_work_package(package: WorkPackage, directory: Path) -> PackageFreshnes
         label
         for label, recorded, live in (
             ("task", before.task_sha256, after.task_sha256),
+            ("repositories", before.repositories, after.repositories),
+            ("scope", before.grouped_tasks_sha256, after.grouped_tasks_sha256),
+            ("registry", before.registry, after.registry),
             (
                 "registration",
                 (before.registration_sha256, before.registration_instance),
@@ -222,3 +273,32 @@ def require_admissible_package(
     if observed.status != "current":
         detail = observed.reason or ", ".join(observed.changed)
         raise PackageError(f"Work package inputs are {observed.status}: {detail}")
+
+
+def workspace_conflict(left: FrozenPackageInputs | None, right: FrozenPackageInputs | None) -> bool:
+    """Compare the reviewed claims inside a single scheduler snapshot."""
+    from alveo.orchestration.workspace_scope import _inside, _key
+
+    if left is None or right is None:
+        other_package = left or right
+        return other_package is not None and other_package.request.workspace is not None
+    a, b = left.request.workspace, right.request.workspace
+    if a is None and b is None:
+        return False
+    if _key(left.feature) == _key(right.feature):
+        x = a.implementation if a else None
+        y = b.implementation if b else None
+        if (x and x.mode == "feature") or (y and y.mode == "feature"):
+            return True
+        if set(x.tasks if x else (left.task_id,)).intersection(y.tasks if y else (right.task_id,)):
+            return True
+    first = a.files() if a else {}
+    second = b.files() if b else {}
+    for inputs, files in ((left, first), (right, second)):
+        for ref in inputs.refs:
+            files.setdefault(_key(ref.path), False)
+    return any(
+        (write or other_write) and (_inside(path, other) or _inside(other, path))
+        for path, write in first.items()
+        for other, other_write in second.items()
+    )

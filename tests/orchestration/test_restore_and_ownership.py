@@ -2,6 +2,7 @@ import hashlib
 import json
 import sqlite3
 from contextlib import closing
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 
@@ -13,8 +14,26 @@ from alveo.bootstrap.ownership import apply_detach, compile_detach
 from alveo.bootstrap.project import apply_plan, compile_plan
 from alveo.cli import app
 from alveo.config import BootstrapManifest
+from alveo.orchestration import recovery
+from alveo.orchestration.budget import DispatchBounds
+from alveo.orchestration.effects import (
+    DispatchBinding,
+    EffectJournal,
+    ReceiverEvidence,
+    ReceiverOutcome,
+)
 from alveo.orchestration.recovery import RecoveryError, backup_run, restore_run
 from alveo.orchestration.runs import _digest, cancel_run, enqueue_run, plan_work_package
+from alveo.orchestration.scheduler import CleanupEvidence
+from alveo.security.approvals import ApprovalLedger, EffectAuthority, EffectIntent
+from alveo.security.policy import (
+    Action,
+    Disposition,
+    PolicyContext,
+    PolicyRule,
+    PolicyScope,
+    Resource,
+)
 from alveo.storage import (
     EventInput,
     LocalEventStore,
@@ -255,3 +274,311 @@ def test_backup_interruption_preserves_competing_source_and_leaves_no_packet(
         backup_run(root, directory, package.run_id, output / "interrupted")
     assert competed[0].read_bytes() == b"existing owner data"
     assert not list(output.iterdir())
+
+
+def _restore_ready(tmp_path: Path, *, steps: int = 1):
+    root = tmp_path / "project"
+    directory = _checkout(root)
+    request = _request("accounts").model_copy(
+        update={"dispatch_bounds": DispatchBounds(steps=steps)}
+    )
+    package = plan_work_package(root, FEATURE, "T001", directory, request)
+    enqueue_run(root, FEATURE, "T001", directory, package.run_id)
+    scheduler, _, _, _, _ = _scheduler(directory, package.scope)
+    scheduler.plan(package, now=NOW)
+    scheduler.admit(
+        package.package_id,
+        reviewed_digest=package.digest,
+        live_admission_digest=package.admission_digest,
+        now=NOW,
+    )
+    return _restore_checkpoint(root, directory, tmp_path, package)
+
+
+def _restore_checkpoint(root, directory, output, package):
+    backup, restored = output / "backup", output / "restored"
+    manifest = backup_run(root, directory, package.run_id, backup)
+    restore_run(root, backup, restored, reviewed_digest=manifest.digest)
+    scheduler, coordinator, worker, _, _ = _scheduler(directory, package.scope)
+    resource = Resource(
+        tenant_id=package.scope.tenant_id,
+        project_id=package.scope.project_id,
+        object_id=package.package_id,
+        version=manifest.digest,
+        audience="internal",
+    )
+    action = Action(capability="recovery", operation="resume")
+    rules = (PolicyRule("resume", PolicyScope(coordinator, resource, action), Disposition.ALLOW),)
+    policy = PolicyContext(
+        revision="current",
+        platform=rules,
+        user_org=rules,
+        project=rules,
+        role=rules,
+        skills_powers=rules,
+        task=rules,
+    )
+    return dict(
+        root=root,
+        restored=restored,
+        scheduler=scheduler,
+        worker=worker,
+        package_id=package.package_id,
+        reviewed_digest=manifest.digest,
+        policy=policy,
+        expected_head=manifest.checkpoint.head_sequence,
+        now=NOW,
+        deadline=NOW + timedelta(seconds=10),
+    )
+
+
+def test_restart_reattaches_only_to_authoritative_journal_and_fences_second_owner(tmp_path: Path):
+    args = _restore_ready(tmp_path)
+    scheduler = args["scheduler"]
+    lease = recovery.resume_run(**args)
+    assert lease.generation == 1
+    assert scheduler.inspect(lease.package_id).phase == "leased"
+    with pytest.raises(ValueError):
+        recovery.resume_run(**args)
+    assert scheduler._store.head_sequence(lease.scope) == args["expected_head"] + 1
+    assert scheduler._store.read_events(lease.scope)[-1].causation_id == args["reviewed_digest"]
+    with pytest.raises(StorageError):
+        LocalEventStore(args["restored"], create=False)
+    state = scheduler.record_start(
+        lease,
+        authenticated=args["worker"],
+        now=NOW,
+        live_admission_digest=scheduler.inspect(lease.package_id).package.admission_digest,
+    )
+    assert state.phase == "running"
+    assert scheduler.budget_accounting().active_reservations == 1
+
+
+@pytest.mark.parametrize(
+    "block",
+    ("grant", "worker", "policy", "journal", "packet", "head", "cancel", "budget", "history"),
+)
+def test_resume_denials_preserve_ready_task(tmp_path: Path, block: str):
+    args = _restore_ready(tmp_path, steps=5 if block == "budget" else 1)
+    scheduler = args["scheduler"]
+    store = scheduler._store
+    package = scheduler.inspect(args["package_id"]).package
+    if block == "grant":
+        args["policy"] = replace(args["policy"], user_org=())
+    elif block == "worker":
+        args["worker"] = scheduler._coordinator
+    elif block == "policy":
+        (args["root"] / "controls/policy.json").write_text("changed")
+    elif block == "journal":
+        (tmp_path / "other").mkdir(mode=0o700)
+        args["scheduler"] = _scheduler(tmp_path / "other", package.scope)[0]
+    elif block == "packet":
+        (args["restored"] / "snapshot.sqlite3").write_bytes(b"corrupt")
+    elif block == "head":
+        args["expected_head"] += 1
+    elif block == "cancel":
+        cancel_run(args["root"], store.location[0], package.run_id)
+        args["expected_head"] += 1
+    elif block == "history":
+        with closing(sqlite3.connect(store._database)) as connection, connection:
+            connection.execute("UPDATE execution_event SET actor_id='other' WHERE sequence=1")
+    head = store.head_sequence(package.scope)
+    with pytest.raises(ValueError):
+        recovery.resume_run(**args)
+    assert store.head_sequence(package.scope) == head
+    assert scheduler.inspect(package.package_id).phase == "ready"
+
+
+def test_recovery_rechecks_head_after_concurrent_write(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    args = _restore_ready(tmp_path)
+    scheduler = args["scheduler"]
+    store = scheduler._store
+    append = store.append
+
+    def race(scope, event, **options):
+        monkeypatch.setattr(store, "append", append)
+        append(
+            scope,
+            EventInput(
+                event_id="concurrent",
+                actor_id="owner",
+                kind="owner.changed",
+                correlation_id="changes",
+                payload={},
+            ),
+        )
+        return append(scope, event, **options)
+
+    monkeypatch.setattr(store, "append", race)
+    with pytest.raises(RecoveryError, match="head"):
+        recovery.resume_run(**args)
+    assert scheduler.inspect(args["package_id"]).phase == "ready"
+
+
+def _pending_reservation(tmp_path: Path):
+    root, directory, output, first = running(tmp_path)
+    second = plan_work_package(root, FEATURE, "T002", directory, _request("settings"))
+    enqueue_run(root, FEATURE, "T002", directory, second.run_id)
+    scheduler, coordinator, worker, _, roster = _scheduler(directory, first.scope)
+    scheduler.plan(second, now=NOW)
+    scheduler.admit(
+        second.package_id,
+        reviewed_digest=second.digest,
+        live_admission_digest=second.admission_digest,
+        now=NOW,
+    )
+    args = _restore_checkpoint(root, directory, output, second)
+    token = scheduler.inspect(first.package_id).lease
+    binding = DispatchBinding(lease=token, admission_digest=first.admission_digest)
+    resource = Resource(
+        tenant_id=first.scope.tenant_id,
+        project_id=first.scope.project_id,
+        object_id="accounts",
+        version="v1",
+        audience="internal",
+    )
+    action = Action(capability="contracts", operation="update")
+    intent = EffectIntent(
+        scope=PolicyScope(worker, resource, action),
+        effect_key="test-update",
+        target_account="workspace",
+        payload_digest="d" * 64,
+        preview_digest="e" * 64,
+        context_revision=binding.context_revision,
+        policy_revision="fixture",
+    )
+    approver = replace(worker, actor_id="approver")
+    rules = (
+        PolicyRule("effect", intent.scope, Disposition.NEEDS_APPROVAL, required_gates=()),
+        PolicyRule(
+            "issue",
+            PolicyScope(approver, resource, Action(capability="approval", operation="issue")),
+            Disposition.ALLOW,
+        ),
+        PolicyRule(
+            "revoke",
+            PolicyScope(approver, resource, Action(capability="approval", operation="revoke")),
+            Disposition.ALLOW,
+        ),
+        PolicyRule(
+            "observe",
+            PolicyScope(coordinator, resource, Action(capability="effect", operation="reconcile")),
+            Disposition.ALLOW,
+        ),
+    )
+    authority = EffectAuthority(
+        roster=roster,
+        resource=resource,
+        action=action,
+        policy=PolicyContext(
+            revision="fixture",
+            platform=rules,
+            user_org=rules,
+            project=rules,
+            role=rules,
+            skills_powers=rules,
+            task=rules,
+        ),
+        target_account="workspace",
+        context_revision=binding.context_revision,
+    )
+    store = scheduler._store
+    grant = ApprovalLedger(store).issue(
+        intent,
+        presented=intent,
+        issuer=approver,
+        authority=authority,
+        issued_at=NOW,
+        expires_at=NOW + timedelta(seconds=10),
+        nonce="a" * 32,
+    )
+    journal = EffectJournal(store)
+    journal.stage(intent, binding, worker, grant, authority=authority, now=NOW)
+    return args, first, second, scheduler, token, binding, journal, intent, grant, authority
+
+
+@pytest.mark.parametrize("stale_revocation", [False, True])
+def test_prepared_grant_cannot_survive_restore_as_new_authority(
+    tmp_path: Path, stale_revocation: bool
+):
+    args, first, second, scheduler, token, _, journal, intent, grant, authority = (
+        _pending_reservation(tmp_path)
+    )
+    store = scheduler._store
+    scheduler.request_cancel(first.package_id, now=NOW)
+    scheduler.confirm_cleanup(
+        token,
+        evidence=CleanupEvidence(termination_ref="stopped", reconciliation_ref="no-claim"),
+        now=NOW,
+    )
+    args["expected_head"] = store.head_sequence(first.scope)
+    with pytest.raises(RecoveryError, match="reconciliation"):
+        recovery.resume_run(**args)
+    revoked = ApprovalLedger(store).revoke(grant, issuer=grant.issuer, authority=authority, now=NOW)
+    args["expected_head"] = store.head_sequence(first.scope)
+    if stale_revocation:
+        payload = json.loads(revoked.payload_json)
+        payload["revoked_at"] = (NOW - timedelta(seconds=1)).isoformat()
+        with closing(sqlite3.connect(store._database)) as connection, connection:
+            connection.execute(
+                "UPDATE execution_event SET payload_json=? WHERE event_id=?",
+                (json.dumps(payload), revoked.event_id),
+            )
+        with pytest.raises(RecoveryError, match="revocation"):
+            recovery.resume_run(**args)
+        assert scheduler.inspect(second.package_id).phase == "ready"
+        return
+    assert recovery.resume_run(**args).package_id == second.package_id
+    assert journal.inspect(intent).claim is None
+
+
+def test_older_backup_reconciles_live_claim_receipt_and_residual_worker(tmp_path: Path):
+    args, first, second, scheduler, token, binding, journal, intent, grant, authority = (
+        _pending_reservation(tmp_path)
+    )
+    store, coordinator, worker = scheduler._store, scheduler._coordinator, args["worker"]
+    claim = journal.claim(intent, binding, worker, grant, authority=authority, now=NOW)
+    journal.mark_unknown(intent, claim.claim_id, worker, evidence_ref="interrupted", now=NOW)
+    args["expected_head"] = store.head_sequence(first.scope)
+    with pytest.raises(RecoveryError, match="reconciliation"):
+        recovery.resume_run(**args)
+    receipt = ReceiverEvidence(
+        claim_id=claim.claim_id,
+        effect_key=intent.effect_key,
+        target_account=intent.target_account,
+        payload_digest=intent.payload_digest,
+        outcome=ReceiverOutcome.APPLIED,
+        evidence_ref="receipt",
+        evidence_digest="f" * 64,
+        observed_version="v2",
+    )
+    observed_at = NOW + timedelta(seconds=1)
+    journal.record_observation(intent, receipt, coordinator, authority=authority, now=observed_at)
+    args["expected_head"] = store.head_sequence(first.scope)
+    with pytest.raises(RecoveryError, match="clock"):
+        recovery.resume_run(**args, lookup_receiver=lambda *_: receipt)
+    args["now"] = observed_at
+    with pytest.raises(ValueError, match="reserved|lease"):
+        recovery.resume_run(**args, lookup_receiver=lambda *_: receipt)
+    scheduler.submit_result(
+        token, authenticated=worker, result_digest="b" * 64, evidence_ref="work", now=observed_at
+    )
+    scheduler.confirm_cleanup(
+        token,
+        evidence=CleanupEvidence(termination_ref="stopped", reconciliation_ref="receipt"),
+        now=observed_at,
+    )
+    args["expected_head"] = store.head_sequence(first.scope)
+    with pytest.raises(RecoveryError, match="receiver"):
+        recovery.resume_run(**args)
+    with pytest.raises(RecoveryError, match="receiver"):
+        recovery.resume_run(
+            **args, lookup_receiver=lambda *_: receipt.model_copy(update={"observed_version": "v3"})
+        )
+    receipts = {(intent, claim.claim_id): receipt}
+    resumed = recovery.resume_run(**args, lookup_receiver=lambda i, key: receipts.get((i, key)))
+    assert resumed.package_id == second.package_id
+    assert scheduler.budget_accounting().steps == 1
+    assert journal.inspect(intent).observation == receipt

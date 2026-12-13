@@ -2,28 +2,34 @@
 
 The public release's docs/configuration.md and examples/fintech define these files.
 The backend image and licensed Intelligence deployment require independent live verification.
-Operations return conditional file changes. They never install a package or inspect environment
+The owner may apply a reviewed addition to an offline snapshot. We never inspect environment
 values. Removing a declaration cannot retire an already provisioned bot in OpenBot's database.
 """
 
+import fcntl
 import hashlib
 import json
 import os
 import re
-from dataclasses import asdict, dataclass, field
+import secrets
+from contextlib import suppress
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path, PurePosixPath
+from urllib.parse import urlsplit
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from alveo.bootstrap.discovery import _directory
-from alveo.config.loader import _load_yaml
+from alveo.config.loader import decode_document
+from alveo.learning.sanitize import credential_shaped_text
 from alveo.registry._local import (
     RegistryError,
     open_registry_file,
     open_registry_root,
     read_bounded,
 )
+from alveo.storage._atomic import rename_no_replace
 
 RELEASE_COMMIT = "c1c2776f1f919b26354aa0c8d7794d012fb945b0"
 RELEASE_FILES = {
@@ -37,6 +43,7 @@ _ID = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 _FILE = re.compile(r"[a-zA-Z0-9_-]{1,100}\.ya?ml")
 _FILE_LIMIT = 256 * 1024
 _TOTAL_LIMIT = 2 * 1024 * 1024
+_ENV_DEFAULT = re.compile(r"\$\{[A-Z_][A-Z_0-9]*:-([^{}$\r\n]*)\}")
 
 
 class PackageError(ValueError):
@@ -101,6 +108,11 @@ class PackageInventory:
     agent_ids: tuple[str, ...]
     empty_endpoints: tuple[str, ...]
     conditional_endpoints: tuple[str, ...]
+    default_agent_ids: tuple[str, ...]
+    default_channel_agents: tuple[tuple[str, tuple[str, ...]], ...]
+    package_bytes: int
+    agent_entries: int
+    agents_identity: tuple[int, int] | None
 
 
 @dataclass(frozen=True)
@@ -165,20 +177,24 @@ def _exists(fd: int, name: str) -> bool:
         return False
 
 
-def _names(fd: int) -> list[str]:
+def _names(fd: int) -> tuple[list[str], int, tuple[int, int] | None]:
     names = list(_REQUIRED)
+    count = 0
+    identity = None
     if _exists(fd, "skills.yaml"):
         names.append("skills.yaml")
     if _exists(fd, "agents"):
         with _directory(fd, ("agents",)) as agents, os.scandir(agents) as entries:
-            for index, entry in enumerate(entries):
-                if index >= 128:
+            info = os.fstat(agents)
+            identity = (info.st_dev, info.st_ino)
+            for count, entry in enumerate(entries, 1):
+                if count > 128:
                     raise PackageError("Individual agent directory exceeds the inventory bound.")
                 if entry.name.lower().endswith((".yaml", ".yml")):
-                    if not _FILE.fullmatch(entry.name):
+                    if not _FILE.fullmatch(entry.name) or credential_shaped_text(entry.name):
                         raise PackageError("Unsupported individual agent filename.")
                     names.append(f"agents/{entry.name}")
-    return sorted(names)
+    return sorted(names), count, identity
 
 
 def _rows(data: dict[str, object], key: str) -> list[object]:
@@ -189,31 +205,63 @@ def _rows(data: dict[str, object], key: str) -> list[object]:
 
 
 def _unique(values: list[str]) -> set[str]:
-    if any(not _ID.fullmatch(value) for value in values) or len(set(values)) != len(values):
+    if any(not _ID.fullmatch(v) or credential_shaped_text(v) for v in values) or len(
+        set(values)
+    ) != len(values):
         raise PackageError("Duplicate or unsupported static identifier in the selected package.")
     return set(values)
+
+
+def _default(value: str) -> str:
+    """Project the no-environment case without reading or expanding host variables."""
+    if "${" in _ENV_DEFAULT.sub("", value):
+        raise PackageError("Package references require a supported explicit environment fallback.")
+    return _ENV_DEFAULT.sub(r"\1", value)
+
+
+def _check_references(value: object) -> None:
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if "${" in key:
+                raise PackageError("Variable package keys are unsupported.")
+            _check_references(child)
+    elif isinstance(value, list):
+        for child in value:
+            _check_references(child)
+    elif isinstance(value, str):
+        _default(value)
 
 
 def _inventory(fd: int, tenant: str) -> PackageInventory:
     documents: dict[str, dict[str, object]] = {}
     hashes = []
     count = 0
-    for name in _names(fd):
+    names, entries, agents_identity = _names(fd)
+    for name in names:
         raw = _open_bytes(fd, name)
         count += len(raw)
         if count > _TOTAL_LIMIT:
             raise PackageError("Tenant package exceeds the inventory bound.")
         hashes.append((name, _hash(raw)))
-        record = _load_yaml(raw.decode("utf-8-sig"))
+        record = decode_document(raw, as_json=False)
         if not isinstance(record, dict):
             raise PackageError("Expected a mapping in the selected tenant package.")
+        _check_references(record)
         documents[name] = record
     brand = documents["brand.yaml"]
-    if _Brand.model_validate(brand.get("tenant")).id != tenant or not _ID.fullmatch(tenant):
+    if (
+        _Brand.model_validate(brand.get("tenant")).id != tenant
+        or not _ID.fullmatch(tenant)
+        or credential_shaped_text(tenant)
+    ):
         raise PackageError("The selected tenant identity does not match.")
     if "skin" in brand:
         raise PackageError("External tenant theme assets are outside this static profile.")
     model = _Model.model_validate(documents["model.yaml"].get("model"))
+    if not _default(model.credential_secret_ref).strip() or credential_shaped_text(
+        model.credential_secret_ref
+    ):
+        raise PackageError("Expected a model credential reference.")
     if model.provider not in {"openai", "anthropic"}:
         raise PackageError("Unsupported static model provider.")
     for source in _rows(documents["knowledge.yaml"], "sources"):
@@ -224,6 +272,8 @@ def _inventory(fd: int, tenant: str) -> PackageInventory:
         for row in _rows(documents.get("skills.yaml", {"skills": []}), "skills")
     ]
     skill_ids = _unique([s.slug for s in skills])
+    if any(not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,38}[a-z0-9]", slug) for slug in skill_ids):
+        raise PackageError("Invalid OpenBot Skill slug.")
     rows = list(_rows(documents["agents.yaml"], "agents"))
     for name, document in documents.items():
         if name.startswith("agents/"):
@@ -232,6 +282,7 @@ def _inventory(fd: int, tenant: str) -> PackageInventory:
     ids = _unique([agent.id for agent in agents])
     empty: list[str] = []
     conditional: list[str] = []
+    active = ids.copy()
     for agent in agents:
         if not _unique(agent.skills) <= skill_ids:
             raise PackageError("Agent references a missing package Skill.")
@@ -247,6 +298,20 @@ def _inventory(fd: int, tenant: str) -> PackageInventory:
                 empty.append(agent.id)
             elif "${" in agent.endpoint or "${" in agent.type:
                 conditional.append(agent.id)
+            endpoint = _default(agent.endpoint)
+            if not endpoint:
+                active.remove(agent.id)
+            else:
+                url = urlsplit(endpoint)
+                if (
+                    url.scheme not in {"http", "https"}
+                    or not url.hostname
+                    or url.username is not None
+                    or url.port == 0
+                    or any(c.isspace() for c in endpoint)
+                    or credential_shaped_text(endpoint)
+                ):
+                    raise PackageError("Unsupported remote endpoint in local package.")
         else:
             raise PackageError("Unsupported agent type.")
     channels = [
@@ -265,6 +330,13 @@ def _inventory(fd: int, tenant: str) -> PackageInventory:
         tuple(sorted(ids)),
         tuple(sorted(empty)),
         tuple(sorted(conditional)),
+        tuple(sorted(active)),
+        tuple(
+            sorted((c.id, tuple(a for a in c.permitted_agents if a in active)) for c in channels)
+        ),
+        count,
+        entries,
+        agents_identity,
     )
 
 
@@ -281,7 +353,9 @@ def export_package(release: Path, root: Path, tenant: str) -> PackageInventory:
 
 
 def _addition(role: str, skills: tuple[str, ...]) -> FileChange:
-    if not re.fullmatch(r"[a-z][a-z0-9-]{0,38}[a-z0-9]|[a-z]", role):
+    if not re.fullmatch(r"[a-z][a-z0-9-]{0,38}[a-z0-9]|[a-z]", role) or credential_shaped_text(
+        role
+    ):
         raise PackageError("Select a supported static role identifier.")
     identifier = f"alveo-{role}"
     instruction = (
@@ -314,10 +388,17 @@ def preview_agent(
 ) -> AgentPreview:
     """Select package Skills within connector grants supplied by the trusted coordinator."""
     inventory = export_package(release, root, tenant)
+    return _preview(inventory, role, skills, granted_tools)
+
+
+def _preview(
+    inventory: PackageInventory, role: str, skills: tuple[str, ...], granted_tools: tuple[str, ...]
+) -> AgentPreview:
     selected = tuple(sorted(_unique(list(skills))))
     available = dict(inventory.skill_tool_hashes)
     if len(granted_tools) > 256 or any(
         not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,62}/[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}", tool)
+        or credential_shaped_text(tool)
         for tool in granted_tools
     ):
         raise PackageError("Unsupported connector grant identifier.")
@@ -332,6 +413,11 @@ def preview_agent(
         ):
             raise PackageError("A requested Skill lacks a verified connector grant.")
     addition = _addition(role, selected)
+    if (
+        inventory.agent_entries >= 128
+        or inventory.package_bytes + len(addition.contents or b"") > _TOTAL_LIMIT
+    ):
+        raise PackageError("The added declaration would exceed the tenant inventory limit.")
     if f"alveo-{role}" in inventory.agent_ids or addition.path.casefold() in {
         name.casefold() for name, _ in inventory.files
     }:
@@ -377,6 +463,10 @@ def inverse_artifact(
     if (
         reviewed_digest != preview.digest
         or observed.root_identity != preview.preimage.root_identity
+        or (
+            preview.preimage.agents_identity is not None
+            and observed.agents_identity != preview.preimage.agents_identity
+        )
         or dict(observed.files) != expected
         or observed.release_commit != preview.preimage.release_commit
     ):
@@ -398,3 +488,156 @@ def inverse_artifact(
     except RegistryError:
         raise PackageError("Cannot verify the published declaration.") from None
     return FileChange(addition.path, digest, None, identity)
+
+
+def _owner_dir(fd: int) -> os.stat_result:
+    info = os.fstat(fd)
+    if info.st_uid != os.geteuid() or info.st_mode & 0o022:
+        raise PackageError("Use an owner-controlled offline package directory.")
+    return info
+
+
+def _check_destination(
+    fd: int, agents: int, inventory: PackageInventory, name: str = "agents"
+) -> None:
+    root = _owner_dir(fd)
+    directory = _owner_dir(agents)
+    if (
+        (root.st_dev, root.st_ino) != inventory.root_identity
+        or (
+            inventory.agents_identity is not None
+            and (directory.st_dev, directory.st_ino) != inventory.agents_identity
+        )
+        or not os.path.samestat(directory, os.stat(name, dir_fd=fd, follow_symlinks=False))
+    ):
+        raise PackageError("The package directory changed. Inspect the snapshot again.")
+
+
+def _publish(
+    fd: int,
+    agents: int,
+    release: Path,
+    root: Path,
+    plan: AgentPreview,
+    addition: FileChange,
+    directory: str,
+) -> CreatedDeclaration:
+    """Atomically publish either a complete file or the missing directory containing it."""
+    new_directory = directory != "agents"
+    parent = agents if new_directory else fd
+    name = PurePosixPath(addition.path).name
+    stage = name if new_directory else f".alveo-{secrets.token_hex(16)}.tmp"
+    writer = os.open(
+        stage, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600, dir_fd=parent
+    )
+    published = False
+    with os.fdopen(writer, "wb") as stream:
+        info = os.fstat(writer)
+        try:
+            stream.write(addition.contents or b"")
+            stream.flush()
+            info = os.fstat(writer)
+            os.fsync(writer)
+            if new_directory:
+                os.fsync(agents)
+            if export_package(release, root, plan.preimage.tenant) != plan.preimage:
+                raise PackageError("The package changed during staging. Preview it again.")
+            _check_destination(fd, agents, plan.preimage, directory)
+            if not _unchanged_stage(parent, stage, info, addition.contents):
+                raise PackageError("The staged declaration changed.")
+            if new_directory:
+                if os.listdir(agents) != [name]:
+                    raise PackageError("The staged directory changed.")
+                rename_no_replace(fd, directory, fd, "agents")
+            else:
+                rename_no_replace(fd, stage, agents, name)
+            published = True
+        finally:
+            if not published:
+                with suppress(OSError, PackageError, RegistryError):
+                    _check_destination(fd, agents, plan.preimage, directory)
+                    if _unchanged_stage(parent, stage, info, addition.contents):
+                        os.unlink(stage, dir_fd=parent)
+    os.fsync(agents)
+    os.fsync(fd)
+    receipt = CreatedDeclaration(plan.digest, addition.path, info.st_dev, info.st_ino)
+    # Verify both the complete postimage and the identity of our newly published inode.
+    inverse_artifact(release, root, plan, plan.digest, receipt)
+    _check_destination(fd, agents, plan.preimage)
+    return receipt
+
+
+def _unchanged_stage(
+    parent: int, name: str, expected: os.stat_result, contents: bytes | None
+) -> bool:
+    if _open_bytes(parent, name) != contents:
+        return False
+    observed = os.stat(name, dir_fd=parent, follow_symlinks=False)
+    return os.path.samestat(expected, observed) and expected.st_ctime_ns == observed.st_ctime_ns
+
+
+def apply_agent(
+    release: Path,
+    root: Path,
+    tenant: str,
+    role: str,
+    reviewed_digest: str,
+    *,
+    skills: tuple[str, ...] = (),
+    granted_tools: tuple[str, ...] = (),
+) -> CreatedDeclaration | None:
+    """Apply to an offline owner snapshot. An exact replay never grants ownership."""
+    addition = _addition(role, tuple(sorted(skills)))
+    try:
+        with open_registry_root(root) as fd:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            info = _owner_dir(fd)
+            observed = current = export_package(release, root, tenant)
+            if current.root_identity != (info.st_dev, info.st_ino):
+                raise PackageError("The reviewed package directory changed.")
+            replay = addition.path in dict(current.files)
+            if replay:
+                # The command may have stopped after rename. Only the exact postimage
+                # matches the old digest, and matching bytes alone prove no provenance.
+                if _open_bytes(fd, addition.path) != addition.contents:
+                    raise PackageError("The declaration is owned or edited. Reconcile locally.")
+                identifier = f"alveo-{role}"
+                current = replace(
+                    current,
+                    files=tuple(pair for pair in current.files if pair[0] != addition.path),
+                    agent_ids=tuple(i for i in current.agent_ids if i != identifier),
+                    default_agent_ids=tuple(
+                        i for i in current.default_agent_ids if i != identifier
+                    ),
+                    package_bytes=current.package_bytes - len(addition.contents or b""),
+                    agent_entries=current.agent_entries - 1,
+                )
+            plan = _preview(current, role, skills, granted_tools)
+            if replay and not current.agent_entries and plan.digest != reviewed_digest:
+                # The original snapshot may have lacked the optional directory.
+                plan = replace(plan, preimage=replace(current, agents_identity=None))
+            if plan.digest != reviewed_digest:
+                raise PackageError("The reviewed package preimage or operation changed.")
+            directory = "agents"
+            if current.agents_identity is None:
+                directory = f".alveo-{secrets.token_hex(16)}.tmp"
+                os.mkdir(directory, mode=0o700, dir_fd=fd)
+            with _directory(fd, (directory,)) as agents:
+                _check_destination(fd, agents, current, directory)
+                try:
+                    if replay:
+                        os.fsync(agents)
+                        os.fsync(fd)
+                        if export_package(release, root, tenant) != observed:
+                            raise PackageError("The package changed during reconciliation.")
+                        return None
+                    return _publish(fd, agents, release, root, plan, addition, directory)
+                finally:
+                    if directory != "agents":
+                        with suppress(OSError, PackageError):
+                            _check_destination(fd, agents, current, directory)
+                            os.rmdir(directory, dir_fd=fd)
+    except (OSError, RegistryError):
+        raise PackageError(
+            "Cannot verify local publication. Inspect the snapshot and retry the same digest."
+        ) from None

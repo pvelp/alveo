@@ -291,6 +291,18 @@ def validate_selection(grant: CaptureGrant) -> None:
         raise EvolutionImportError("An explicit mapped Operation checkpoint is required.")
 
 
+# Optional WORKFLOW_COMPLETED metadata from the pinned state and usage emitters.
+# It remains in the source shard; only its exact digest enters private provenance.
+_USAGE_TOTALS = {"Tokens In", "Tokens Out", "Cache Read", "Cache Write"}
+_USAGE_FIELDS = _USAGE_TOTALS | {
+    "Cost USD",
+    "By Model",
+    "By Agent",
+    "Tokens By Model",
+    "Tokens By Agent",
+}
+
+
 def _terminal(raw: bytes) -> list[str]:
     blocks = raw.decode().strip().split("\n---\n")
     if len(blocks) < 2:
@@ -299,7 +311,12 @@ def _terminal(raw: bytes) -> list[str]:
     workflow = _fields(blocks[-1], "Workflow Completion", "WORKFLOW_COMPLETED")
     if (
         phase != {"Phase boundary": "operation → end"}
-        or set(workflow) != {"Scope", "Details"}
+        or not {"Scope", "Details"} <= workflow.keys()
+        or workflow.keys() - ({"Scope", "Details", "Reason"} | _USAGE_FIELDS)
+        or (
+            workflow.keys() & _USAGE_FIELDS
+            and not all(re.fullmatch(r"[0-9]+", workflow.get(key, "")) for key in _USAGE_TOTALS)
+        )
         or not re.fullmatch(
             r"Scope: " + re.escape(workflow["Scope"]) + r", [1-9][0-9]{0,4} stages completed",
             workflow["Details"],

@@ -110,3 +110,94 @@ def test_restricted_route_is_a_real_nonexecuting_offline_inventory(tmp_path):
     report = CliRunner().invoke(app, args)
     assert report.exit_code == 0, report.output
     assert all(not row["execution_available"] for row in json.loads(report.output)["profiles"])
+
+
+def test_control_proof_is_independent_of_runtime_qualification(tmp_path):
+    from datetime import UTC, datetime, timedelta
+
+    profile, binding, _ = local_profile(tmp_path)
+    workload = isolation.Workload.PLUGIN
+    denied = isolation.admit(profile, workload, current=binding)
+    controls = frozenset(denied.unverified_controls)
+    now = datetime.now(UTC)
+    probe = isolation.Probe(
+        profile.report.profile_id, profile.host, profile.boundary, workload, binding
+    )
+    proof = isolation.ControlReceipt(probe, controls, "c" * 64, now, now + timedelta(hours=1))
+
+    def checked(receipt):
+        return isolation.admit(
+            profile,
+            workload,
+            current=binding,
+            verify=lambda requested: receipt,
+        )
+
+    result = checked(proof)
+    assert not result.admitted
+    assert "execution-unqualified" in result.reasons
+    assert not result.unverified_controls
+    assert result.receipt_sha256 == "c" * 64
+    partial = checked(replace(proof, passed=controls - {"filesystem-roots"}))
+    assert partial.unverified_controls == ("filesystem-roots",)
+    assert not partial.admitted
+    for stale in (
+        replace(probe, host=replace(probe.host, architecture="other")),
+        replace(probe, profile_id="claude-code-headless"),
+        replace(probe, workload=isolation.Workload.HOOK),
+        replace(probe, boundary=isolation.Boundary.DISPOSABLE_VM),
+        replace(probe, binding=replace(binding, version="0.0.0")),
+        replace(probe, binding=replace(binding, boundary_digest="f" * 64)),
+        replace(probe, binding=replace(binding, configuration_digest="e" * 64)),
+    ):
+        result = checked(replace(proof, probe=stale))
+        assert not result.admitted and result.unverified_controls == denied.unverified_controls
+    for invalid in (
+        None,
+        replace(proof, evidence_sha256=""),
+        replace(proof, expires_at=now),
+        replace(proof, observed_at=now + timedelta(minutes=5)),
+        replace(proof, passed=set(controls)),
+        replace(proof, passed=controls | {"unrequested-control"}),
+    ):
+        result = checked(invalid)
+        assert not result.admitted and result.receipt_sha256 is None
+        assert result.unverified_controls == denied.unverified_controls
+
+
+def test_replacement_during_verification_invalidates_even_fresh_control_receipt(tmp_path):
+    from datetime import UTC, datetime, timedelta
+
+    profile, binding, binary = local_profile(tmp_path)
+
+    def verify(probe):
+        binary.unlink()
+        binary.symlink_to(tmp_path / "other")
+        now = datetime.now(UTC)
+        return isolation.ControlReceipt(
+            probe, frozenset({"network-egress"}), "c" * 64, now, now + timedelta(hours=1)
+        )
+
+    result = isolation.admit(profile, isolation.Workload.HOOK, current=binding, verify=verify)
+    assert not result.admitted
+    assert not result.executable_identity_matches and result.receipt_sha256 is None
+    assert "network-egress" in result.unverified_controls
+
+
+def test_verifier_outage_or_untrusted_profile_keeps_offline_route(tmp_path):
+    profile, binding, _ = local_profile(tmp_path)
+
+    def unavailable(probe):
+        raise OSError("private verifier details")
+
+    result = isolation.admit(profile, isolation.Workload.HOOK, current=binding, verify=unavailable)
+    assert not result.admitted and result.restricted_route == "metadata-only"
+    assert "private verifier details" not in repr(result)
+    untrusted = replace(profile, report=replace(profile.report, provider="untrusted"))
+    denied = isolation.admit(
+        untrusted,
+        isolation.Workload.HOOK,
+        current=binding,
+        verify=lambda probe: pytest.fail("untrusted probe"),
+    )
+    assert not denied.admitted and "unknown-profile" in denied.reasons

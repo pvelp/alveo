@@ -210,3 +210,112 @@ def test_restore_rechecks_in_place_archive_edit_after_compilation(tmp_path: Path
         apply_plan(plan, str(plan.to_dict()["digest"]))
     assert archive.read_bytes() == b"now owned by the user\n"
     assert not (tmp_path / ".alveo/project.json").exists()
+
+
+def test_export_rejects_host_paths_from_edited_registration(tmp_path: Path) -> None:
+    registered_fixture(tmp_path)
+    registration = tmp_path / ".alveo/project.json"
+    data = json.loads(registration.read_bytes())
+    data["manifest"]["project"]["roots"] = ["/private/host-specific-root"]
+    encoded = json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+    registration.write_text(encoded)
+    result = CliRunner().invoke(app, ["export", "--root", str(tmp_path)])
+    assert result.exit_code == 2, result.output
+    assert "host-specific-root" not in result.output
+    assert registration.read_text() == encoded
+
+
+def test_bundle_reader_rejects_host_roots_even_with_matching_hash(tmp_path: Path) -> None:
+    from alveo.bootstrap.lifecycle import export_bundle, load_bundle
+    from alveo.bootstrap.project import BootstrapError
+
+    registered_fixture(tmp_path)
+    data = export_bundle(tmp_path).model_dump(mode="json", exclude_none=True)
+    data["manifest"]["project"]["roots"] = ["/another/host"]
+    encoded = json.dumps(data["manifest"], ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+    data["manifest_sha256"] = hashlib.sha256(encoded.encode()).hexdigest()
+    bundle = tmp_path / "bundle.json"
+    bundle.write_text(json.dumps(data))
+    with pytest.raises(BootstrapError, match="project root"):
+        load_bundle(bundle)
+
+
+def test_backup_keeps_project_active_and_restores_exact_private_registration(
+    tmp_path: Path,
+) -> None:
+    runner = CliRunner()
+    registered_fixture(tmp_path)
+    active = tmp_path / ".alveo/project.json"
+    original = active.read_bytes()
+    user_file = tmp_path / "work.txt"
+    user_file.write_text("owner edits")
+    cli = ["bootstrap", "backup", "--root", str(tmp_path)]
+    preview = runner.invoke(app, [*cli, "--dry-run"])
+    assert preview.exit_code == 0, preview.output
+    report = json.loads(preview.stdout)
+    assert "private-key-id" not in preview.output
+    archive = tmp_path / report["archive"]
+    assert not archive.exists()
+    assert runner.invoke(app, [*cli, "--approve-plan", "wrong"]).exit_code == 2
+    assert runner.invoke(app, cli).exit_code == 2
+    approved = [*cli, "--approve-plan", report["digest"]]
+    result = runner.invoke(app, approved)
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout)["changed"]
+    assert active.read_bytes() == archive.read_bytes() == original
+    assert archive.stat().st_mode & 0o777 == 0o600
+    assert not json.loads(runner.invoke(app, approved).stdout)["changed"]
+    active.unlink()
+    restore = [
+        "project",
+        "restore",
+        archive.name,
+        "--root",
+        str(tmp_path),
+        "--sha256",
+        report["archive_sha256"],
+    ]
+    preview = runner.invoke(app, [*restore, "--dry-run"])
+    assert preview.exit_code == 0, preview.output
+    digest = json.loads(preview.stdout)["digest"]
+    assert runner.invoke(app, [*restore, "--approve-plan", digest]).exit_code == 0
+    assert active.read_bytes() == archive.read_bytes() == original
+    assert user_file.read_text() == "owner edits"
+
+
+def test_backup_preserves_conflicting_destination_and_changed_source(tmp_path: Path) -> None:
+    runner = CliRunner()
+    registered_fixture(tmp_path)
+    cli = ["bootstrap", "backup", "--root", str(tmp_path)]
+    preview = runner.invoke(app, [*cli, "--dry-run"])
+    assert preview.exit_code == 0, preview.output
+    report = json.loads(preview.stdout)
+    archive = tmp_path / report["archive"]
+    archive.write_bytes(b"untouched")
+    archive.chmod(0o600)
+    approved = [*cli, "--approve-plan", report["digest"]]
+    assert runner.invoke(app, approved).exit_code == 2
+    assert archive.read_bytes() == b"untouched"
+    archive.unlink()
+    active = tmp_path / ".alveo/project.json"
+    active.write_bytes(active.read_bytes() + b"\n")
+    assert runner.invoke(app, approved).exit_code == 2
+    assert not archive.exists()
+
+
+def test_restore_refuses_edited_archive_with_a_new_matching_checksum(tmp_path: Path) -> None:
+    from alveo.bootstrap.lifecycle import compile_restore
+    from alveo.bootstrap.ownership import apply_detach, compile_detach
+    from alveo.bootstrap.project import BootstrapError
+
+    registered_fixture(tmp_path)
+    detach = compile_detach(tmp_path)
+    assert apply_detach(detach, str(detach.to_dict()["digest"]))
+    archive = tmp_path / ".alveo" / detach.archive
+    edited = json.loads(archive.read_bytes())
+    edited["user_note"] = "unowned content"
+    archive.write_text(json.dumps(edited))
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    with pytest.raises(BootstrapError, match="modified"):
+        compile_restore(tmp_path, archive.name, digest)
+    assert not (tmp_path / ".alveo/project.json").exists()

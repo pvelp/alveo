@@ -1,0 +1,385 @@
+{
+  "date_local": "2026-12-13",
+  "timezone": "Europe/Moscow",
+  "base_commit": null,
+  "base_commit_redacted": true,
+  "source_archive_sha256": "01bbcc61a668de9013bd5e00eef7fd6df1e94ef1cdbeac267595004cf7dbeb0d",
+  "selected_source_files": 287,
+  "selected_content_sha256": "d25ad2fb98b95b8da920e6921313c4e041d1f023585840c3d8a14dd4d9d64ebc",
+  "dockerfile_sha256": "468980339cd80a5e6bfb4b709106d01b68c8a5f84c1220ff7e2b243b48388700",
+  "images": [
+    "ghcr.io/astral-sh/uv:0.13.14-python3.13-trixie-slim@sha256:46bc0916a30aded96609f43290be9dd00e74ebc6e9a6cb70adc021205b17641a",
+    "gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd"
+  ],
+  "tools": {
+    "git": "2.47.3",
+    "trivy": "0.75.0",
+    "trivy_database_utc": "2026-12-12T13:08:19Z",
+    "gitleaks": "8.30.0"
+  },
+  "platforms": [
+    {
+      "kernel": "Linux 6.10.14-linuxkit aarch64",
+      "emulation": false,
+      "tests": "27 passed in 16.27s",
+      "artifacts_sha256": {
+        "alveo_cli-0.1.0.dev0-py3-none-any.whl": "96aedd68f68a4a1ee2067464933cf50b5d07afb33b0688ecdc5f8a2fd221499b",
+        "alveo_cli-0.1.0.dev0.tar.gz": "ee81e7b8931a9e8c3fc3c79a828b324b21ee870f577b959bbbe5be82501c48a8",
+        "constraints.txt": "ab1faa10410401bd2ee374e6423896197d858486672890e117e0e29a3808a53a",
+        "sbom.cdx.json": "2dc6d1e9e0467f71215faf072554eddf80186e07edce41e85fd73545e6012fd4",
+        "sidecar-requirements.txt": "cdb91828415257fdf29fa8dea86981819a71a962376c2e09668e07b4cdd8fd4c",
+        "sidecar.oci.tar": "ce2bfcb091be931cdd981fbcb14865e6c698066e1ae1252ea5e11d859c4cb5ab"
+      },
+      "installed_distributions": [
+        {
+          "artifact": "alveo_cli-0.1.0.dev0-py3-none-any.whl",
+          "artifact_sha256": "96aedd68f68a4a1ee2067464933cf50b5d07afb33b0688ecdc5f8a2fd221499b",
+          "definition_authoring": "pass",
+          "platform": {
+            "machine": "aarch64",
+            "system": "Linux"
+          },
+          "project_references": "pass",
+          "python": {
+            "version": "3.13.18"
+          },
+          "scoped_commands": "pass",
+          "sqlite": {
+            "concurrent_wal_version_check": "pass",
+            "version": "3.54.1"
+          },
+          "standalone_ledger": "pass",
+          "uv": "uv 0.13.14 (aarch64-unknown-linux-musl)",
+          "version": "alveo 0.1.0.dev0",
+          "workspace_portability": "pass"
+        },
+        {
+          "artifact": "alveo_cli-0.1.0.dev0.tar.gz",
+          "artifact_sha256": "ee81e7b8931a9e8c3fc3c79a828b324b21ee870f577b959bbbe5be82501c48a8",
+          "definition_authoring": "pass",
+          "platform": {
+            "machine": "aarch64",
+            "system": "Linux"
+          },
+          "project_references": "pass",
+          "python": {
+            "version": "3.13.18"
+          },
+          "scoped_commands": "pass",
+          "sqlite": {
+            "concurrent_wal_version_check": "pass",
+            "version": "3.54.1"
+          },
+          "standalone_ledger": "pass",
+          "uv": "uv 0.13.14 (aarch64-unknown-linux-musl)",
+          "version": "alveo 0.1.0.dev0",
+          "workspace_portability": "pass"
+        }
+      ],
+      "pipx": {
+        "version": "1.8.0",
+        "doctor": {
+          "platform": {
+            "machine": "aarch64",
+            "system": "Linux"
+          },
+          "python": {
+            "version": "3.13.18"
+          },
+          "sqlite": {
+            "concurrent_wal_version_check": "pass",
+            "version": "3.54.1"
+          },
+          "alveo": "0.1.0.dev0"
+        },
+        "install": "pass",
+        "dependency_check": "pass",
+        "uninstall": "pass"
+      },
+      "oci": {
+        "manifest": "sha256:e1e51720a9be98848bab2ce71ebd72cdfb2f91ff4d5eb40a5eac9e59c9b5b1f0",
+        "config": "sha256:ecc045463b154961f2f5196281c1f426a86ab0dc6e5ef3e13341800bb62c5cef",
+        "bytes": 51110912,
+        "user": "65532:65532",
+        "sidecar_import": "pass",
+        "sqlite_wal": "pass",
+        "doctor": "pass",
+        "sidecar_help": "pass"
+      },
+      "checks": {
+        "gitleaks_matches": 0,
+        "trivy_sbom_matches": 0,
+        "trivy_image_by_severity": {
+          "MEDIUM": 26,
+          "LOW": 12,
+          "UNKNOWN": 3
+        },
+        "image_matches_with_fix_listed": 0,
+        "scan_exit": 1
+      }
+    },
+    {
+      "kernel": "Linux 6.10.14-linuxkit x86_64",
+      "emulation": true,
+      "tests": "27 passed in 44.70s",
+      "artifacts_sha256": {
+        "alveo_cli-0.1.0.dev0-py3-none-any.whl": "96aedd68f68a4a1ee2067464933cf50b5d07afb33b0688ecdc5f8a2fd221499b",
+        "alveo_cli-0.1.0.dev0.tar.gz": "ee81e7b8931a9e8c3fc3c79a828b324b21ee870f577b959bbbe5be82501c48a8",
+        "constraints.txt": "ab1faa10410401bd2ee374e6423896197d858486672890e117e0e29a3808a53a",
+        "sbom.cdx.json": "f2749c0e1790c086cd6e6d442845d4a65df44659e461ecdf444fcbf191bdd6ef",
+        "sidecar-requirements.txt": "cdb91828415257fdf29fa8dea86981819a71a962376c2e09668e07b4cdd8fd4c",
+        "sidecar.oci.tar": "2d23636be8fff4b3636996c36025fcbbba3acdd203d6e23c5ad5ebbc269eb112"
+      },
+      "installed_distributions": [
+        {
+          "artifact": "alveo_cli-0.1.0.dev0-py3-none-any.whl",
+          "artifact_sha256": "96aedd68f68a4a1ee2067464933cf50b5d07afb33b0688ecdc5f8a2fd221499b",
+          "definition_authoring": "pass",
+          "platform": {
+            "machine": "x86_64",
+            "system": "Linux"
+          },
+          "project_references": "pass",
+          "python": {
+            "version": "3.13.18"
+          },
+          "scoped_commands": "pass",
+          "sqlite": {
+            "concurrent_wal_version_check": "pass",
+            "version": "3.54.1"
+          },
+          "standalone_ledger": "pass",
+          "uv": "uv 0.13.14 (x86_64-unknown-linux-musl)",
+          "version": "alveo 0.1.0.dev0",
+          "workspace_portability": "pass"
+        },
+        {
+          "artifact": "alveo_cli-0.1.0.dev0.tar.gz",
+          "artifact_sha256": "ee81e7b8931a9e8c3fc3c79a828b324b21ee870f577b959bbbe5be82501c48a8",
+          "definition_authoring": "pass",
+          "platform": {
+            "machine": "x86_64",
+            "system": "Linux"
+          },
+          "project_references": "pass",
+          "python": {
+            "version": "3.13.18"
+          },
+          "scoped_commands": "pass",
+          "sqlite": {
+            "concurrent_wal_version_check": "pass",
+            "version": "3.54.1"
+          },
+          "standalone_ledger": "pass",
+          "uv": "uv 0.13.14 (x86_64-unknown-linux-musl)",
+          "version": "alveo 0.1.0.dev0",
+          "workspace_portability": "pass"
+        }
+      ],
+      "pipx": {
+        "version": "1.8.0",
+        "doctor": {
+          "platform": {
+            "machine": "x86_64",
+            "system": "Linux"
+          },
+          "python": {
+            "version": "3.13.18"
+          },
+          "sqlite": {
+            "concurrent_wal_version_check": "pass",
+            "version": "3.54.1"
+          },
+          "alveo": "0.1.0.dev0"
+        },
+        "install": "pass",
+        "dependency_check": "pass",
+        "uninstall": "pass"
+      },
+      "oci": {
+        "manifest": "sha256:733478ed17a9eda02814a88079773e89c2b41e6fc4bb157d0a674e217bc72d7f",
+        "config": "sha256:33a7f235e4c391a9761d1d80322427c1b2829f2c8317fdba3e590f34f0a09617",
+        "bytes": 56809984,
+        "user": "65532:65532",
+        "sidecar_import": "pass",
+        "sqlite_wal": "pass",
+        "doctor": "pass",
+        "sidecar_help": "pass"
+      },
+      "checks": {
+        "gitleaks_matches": 0,
+        "trivy_sbom_matches": 0,
+        "trivy_image_by_severity": {
+          "MEDIUM": 26,
+          "LOW": 12,
+          "UNKNOWN": 3
+        },
+        "image_matches_with_fix_listed": 0,
+        "scan_exit": 1
+      }
+    }
+  ],
+  "shared_debian_findings": {
+    "CVE-2010-4756": {
+      "severity": "LOW",
+      "status": "affected",
+      "packages": [
+        "libc6@2.41-12+deb13u6"
+      ]
+    },
+    "CVE-2018-20796": {
+      "severity": "LOW",
+      "status": "affected",
+      "packages": [
+        "libc6@2.41-12+deb13u6"
+      ]
+    },
+    "CVE-2019-1010022": {
+      "severity": "LOW",
+      "status": "affected",
+      "packages": [
+        "libc6@2.41-12+deb13u6"
+      ]
+    },
+    "CVE-2019-1010023": {
+      "severity": "LOW",
+      "status": "affected",
+      "packages": [
+        "libc6@2.41-12+deb13u6"
+      ]
+    },
+    "CVE-2019-1010024": {
+      "severity": "LOW",
+      "status": "affected",
+      "packages": [
+        "libc6@2.41-12+deb13u6"
+      ]
+    },
+    "CVE-2019-1010025": {
+      "severity": "LOW",
+      "status": "affected",
+      "packages": [
+        "libc6@2.41-12+deb13u6"
+      ]
+    },
+    "CVE-2019-9192": {
+      "severity": "LOW",
+      "status": "affected",
+      "packages": [
+        "libc6@2.41-12+deb13u6"
+      ]
+    },
+    "CVE-2026-102010": {
+      "severity": "MEDIUM",
+      "status": "affected",
+      "packages": [
+        "gcc-14-base@14.2.0-19",
+        "libgcc-s1@14.2.0-19",
+        "libgomp1@14.2.0-19",
+        "libstdc++6@14.2.0-19"
+      ]
+    },
+    "CVE-2026-114690": {
+      "severity": "MEDIUM",
+      "status": "affected",
+      "packages": [
+        "gcc-14-base@14.2.0-19",
+        "libgcc-s1@14.2.0-19",
+        "libgomp1@14.2.0-19",
+        "libstdc++6@14.2.0-19"
+      ]
+    },
+    "CVE-2026-114691": {
+      "severity": "MEDIUM",
+      "status": "affected",
+      "packages": [
+        "gcc-14-base@14.2.0-19",
+        "libgcc-s1@14.2.0-19",
+        "libgomp1@14.2.0-19",
+        "libstdc++6@14.2.0-19"
+      ]
+    },
+    "CVE-2026-115455": {
+      "severity": "MEDIUM",
+      "status": "affected",
+      "packages": [
+        "gcc-14-base@14.2.0-19",
+        "libgcc-s1@14.2.0-19",
+        "libgomp1@14.2.0-19",
+        "libstdc++6@14.2.0-19"
+      ]
+    },
+    "CVE-2026-115456": {
+      "severity": "LOW",
+      "status": "affected",
+      "packages": [
+        "gcc-14-base@14.2.0-19",
+        "libgcc-s1@14.2.0-19",
+        "libgomp1@14.2.0-19",
+        "libstdc++6@14.2.0-19"
+      ]
+    },
+    "CVE-2026-121481": {
+      "severity": "LOW",
+      "status": "fix_deferred",
+      "packages": [
+        "libssl3t64@3.5.10-1~deb13u1"
+      ]
+    },
+    "CVE-2026-125709": {
+      "severity": "MEDIUM",
+      "status": "affected",
+      "packages": [
+        "gcc-14-base@14.2.0-19",
+        "libgcc-s1@14.2.0-19",
+        "libgomp1@14.2.0-19",
+        "libstdc++6@14.2.0-19"
+      ]
+    },
+    "CVE-2026-145112": {
+      "severity": "MEDIUM",
+      "status": "affected",
+      "packages": [
+        "libc6@2.41-12+deb13u6"
+      ]
+    },
+    "CVE-2026-146837": {
+      "severity": "UNKNOWN",
+      "status": "affected",
+      "packages": [
+        "libc6@2.41-12+deb13u6"
+      ]
+    },
+    "CVE-2026-146838": {
+      "severity": "UNKNOWN",
+      "status": "affected",
+      "packages": [
+        "libc6@2.41-12+deb13u6"
+      ]
+    },
+    "CVE-2026-148716": {
+      "severity": "UNKNOWN",
+      "status": "affected",
+      "packages": [
+        "libc6@2.41-12+deb13u6"
+      ]
+    },
+    "CVE-2026-95619": {
+      "severity": "MEDIUM",
+      "status": "affected",
+      "packages": [
+        "gcc-14-base@14.2.0-19",
+        "libgcc-s1@14.2.0-19",
+        "libgomp1@14.2.0-19",
+        "libstdc++6@14.2.0-19"
+      ]
+    },
+    "CVE-2026-95690": {
+      "severity": "MEDIUM",
+      "status": "fix_deferred",
+      "packages": [
+        "libssl3t64@3.5.10-1~deb13u1"
+      ]
+    }
+  }
+}

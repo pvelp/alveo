@@ -11,9 +11,11 @@ from typing import Annotated, Literal
 
 from pydantic import BeforeValidator, StringConstraints
 
+from alveo.bootstrap.ownership import DetachPlan, _read_record
 from alveo.bootstrap.project import (
     _DIRECTORY,
     _LEGACY_OWNER,
+    _PROJECT,
     BootstrapError,
     BootstrapPlan,
     LegacyRegistration,
@@ -21,13 +23,16 @@ from alveo.bootstrap.project import (
     _decode_registration,
     _identity,
     _json_bytes,
+    _lock_project,
     _open_managed,
     _project_root,
+    _publish_registration,
     _read_managed_file,
     _read_registration,
     _registration_content,
     _require_managed_owner,
     _resolve_root,
+    _stored_lock,
     compile_plan,
     registered_manifest,
 )
@@ -40,7 +45,7 @@ from alveo.config.loader import (
 )
 from alveo.config.models import ConfigModel, _check_version
 
-_ARCHIVE_NAME = re.compile(r"project\.detached-[0-9a-f]{64}\.json")
+_ARCHIVE_NAME = re.compile(r"project\.(?:detached|backup)-[0-9a-f]{64}\.json")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
@@ -53,6 +58,12 @@ class PortableBundle(ConfigModel):
 
 
 def _portable_configuration(manifest: BootstrapManifest, selected: str) -> BootstrapManifest:
+    from alveo.providers.specs._inspection import local_path
+
+    if len(manifest.project.roots) != 1 or Path(manifest.project.roots[0]) != Path("."):
+        raise BootstrapError("A portable bundle requires a single relative project root.")
+    for path in (manifest.specification.canonical_links or {}).values():
+        local_path(path, "project link")
     portable = manifest.model_dump(
         mode="json",
         exclude_none=True,
@@ -131,15 +142,17 @@ def compile_legacy_migration(root: Path) -> BootstrapPlan:
 def compile_restore(
     root: Path, archive: str, expected_digest: str
 ) -> tuple[BootstrapPlan, dict[str, object]]:
-    """Verify a detached registration and preview preserving its exact bytes."""
+    """Verify a registration archive and preview restoring its exact bytes."""
     if not _ARCHIVE_NAME.fullmatch(archive) or not _SHA256.fullmatch(expected_digest):
-        raise BootstrapError("Supply the archive filename and SHA-256 from the detach report.")
+        raise BootstrapError(
+            "Supply the archive filename and SHA-256 from the backup or detach report."
+        )
     root = _resolve_root(root)
     with _project_root(root) as root_fd:
         root_identity = _identity(root_fd)
         directory = _open_managed(root_fd)
         if directory is None:
-            raise BootstrapError("The detached registration archive is unavailable.")
+            raise BootstrapError("The registration archive is unavailable.")
         try:
             _require_managed_owner(directory)
             content, version = _read_managed_file(directory, archive, private=True)
@@ -150,8 +163,15 @@ def compile_restore(
         or version is None
         or not hmac.compare_digest(hashlib.sha256(content).hexdigest(), expected_digest)
     ):
-        raise BootstrapError("The detached registration failed its integrity check.")
-    manifest, provider, _ = _decode_registration(content)
+        raise BootstrapError("The registration archive failed its integrity check.")
+    manifest, provider, observed = _decode_registration(content)
+    if content != _registration_content(manifest, provider, observed, lock=_stored_lock(content)):
+        raise BootstrapError("The registration archive was modified and was preserved.")
+    if (
+        archive.startswith("project.backup-")
+        and archive != f"project.backup-{expected_digest}.json"
+    ):
+        raise BootstrapError("The backup filename conflicts with its content digest.")
     plan = compile_plan(manifest, root)
     if (
         plan.root_identity != root_identity
@@ -167,3 +187,61 @@ def compile_restore(
         "setup": restored.to_dict(),
     }
     return restored, {**body, "digest": hashlib.sha256(_json_bytes(body)).hexdigest()}
+
+
+def backup_report(plan: DetachPlan) -> dict[str, object]:
+    """Bind the copy operation to the exact registration generation and private destination."""
+    if plan.record is None:
+        raise BootstrapError("A local backup requires an active registration.")
+    body = {
+        "operation": "backup",
+        "archive": f"{_DIRECTORY}/project.backup-{plan.record.sha256}.json",
+        "archive_sha256": plan.record.sha256,
+        "source_digest": plan.to_dict()["digest"],
+    }
+    return {**body, "digest": hashlib.sha256(_json_bytes(body)).hexdigest()}
+
+
+def apply_backup(plan: DetachPlan, reviewed_digest: str) -> bool:
+    """Copy the private registration without replacing project data or an existing archive."""
+    report = backup_report(plan)
+    if not reviewed_digest.isascii() or not hmac.compare_digest(
+        str(report["digest"]), reviewed_digest
+    ):
+        raise BootstrapError("Approval does not match the current backup plan.")
+    with _lock_project(plan.root) as root_fd:
+        if _identity(root_fd) != plan.root_identity:
+            raise BootstrapError("Project root changed after backup preview.")
+        directory = _open_managed(root_fd)
+        if directory is None:
+            raise BootstrapError("Managed directory changed after backup preview.")
+        try:
+            _require_managed_owner(directory)
+            if _identity(directory) != plan.managed_identity:
+                raise BootstrapError("Managed directory changed after backup preview.")
+            current, content = _read_record(directory, _PROJECT)
+            if current is None or current != plan.record:
+                raise BootstrapError("Registration changed after backup preview.")
+            return _publish_registration(directory, content, name=Path(str(report["archive"])).name)
+        finally:
+            os.close(directory)
+
+
+def manage_package(
+    action: Literal["upgrade", "uninstall"],
+    installation: Path,
+    replacement: Path | None,
+    rollback: str | None,
+    approval: str | None,
+) -> dict[str, object]:
+    from alveo.storage.backup import package_change
+
+    if (action == "upgrade") != (replacement is not None):
+        raise BootstrapError("Supply a separate replacement installation for upgrade only.")
+    try:
+        return package_change(installation, replacement, rollback, approval)
+    except (OSError, KeyError, TypeError, IndexError, ValueError):
+        raise BootstrapError(
+            "Package ownership, contents or approval changed. Preserve both installations "
+            "and retry with the reviewed plan."
+        ) from None

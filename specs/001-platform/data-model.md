@@ -24,7 +24,9 @@ sequence controls ordered event replay.
 
 | Record | Required data and invariants | Owner |
 |---|---|---|
-| Project | Identity, kind, authorized roots, configured team, provider, policy refs and environment profile | Project manifest |
+| WorkspaceManifest | v1 logical workspace ID, policy revision identifier, root IDs/kinds, project IDs/kinds and their source and repository references, optional organization and declared department IDs, optional business artifact locators bound to each project’s member roots, versioned employees and project-specific assignments | Portable owner declaration |
+| Workspace binding | Manifest, private store and source directory identities, any existing repository registration ID/instance/digest and provider, preceding binding digest and private employee revision digests | Owner-reviewed private store on the selected host |
+| Project | Identity, kind, authorized roots, configured team, provider, policy refs, optional per-attempt dispatch ceilings and environment profile | Project manifest |
 | ProjectManifest | Typed references for constitution, specifications, plans, organizational ownership, backlog, evidence and release records | Approved project configuration |
 | Component | Stable scoped ID, repo and relative root, discovery provenance, confidence, assigned area and reviewed interfaces | Project component catalog |
 | Contract | Owning component, affected providers, version, canonical reference, supported versions and verification refs | Selected provider plan/contracts |

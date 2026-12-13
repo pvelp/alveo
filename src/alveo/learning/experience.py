@@ -12,6 +12,7 @@ from pydantic import BeforeValidator, Field, StringConstraints, ValidationError,
 
 from alveo.bootstrap.project import _lock_project, registered_manifest, registration_status
 from alveo.config.models import ConfigModel, _check_version
+from alveo.orchestration.events import HookJournal
 from alveo.orchestration.schedule_journal import (
     ScheduleConflict,
     ScheduleJournal,
@@ -247,8 +248,8 @@ class ExperienceJournal:
             self._require_consent()
             payload: dict[str, JsonValue] = record.model_dump(mode="json")
             try:
-                self._store.append(
-                    self.scope,
+                HookJournal(self._store, registration_instance=self._instance).append_memory(
+                    source,
                     EventInput(
                         event_id=key,
                         actor_id=_ACTOR,
@@ -257,7 +258,7 @@ class ExperienceJournal:
                         causation_id=event_id,
                         payload=payload,
                     ),
-                    expected_sequence=head,
+                    head,
                 )
             except (ConcurrentWrite, IdempotencyConflict):
                 continue
@@ -355,8 +356,8 @@ class ExperienceJournal:
                 registration_instance=self._instance,
             )
             try:
-                self._store.append(
-                    self.scope,
+                HookJournal(self._store, registration_instance=self._instance).append_memory(
+                    source,
                     EventInput(
                         event_id=event_key,
                         actor_id=_ACTOR,
@@ -365,7 +366,7 @@ class ExperienceJournal:
                         causation_id=source.event_id,
                         payload=record.model_dump(mode="json"),
                     ),
-                    expected_sequence=head,
+                    head,
                 )
             except (ConcurrentWrite, IdempotencyConflict):
                 continue

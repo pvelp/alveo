@@ -274,7 +274,31 @@ def test_collaborative_summary_cannot_disagree_with_authorized_source_and_wrong_
     assert "private note" not in journal.preview(provision(journal, grant)).model_dump_json()
 
 
-def test_terminal_selection_with_no_learning_records_a_scoped_skip(tmp_path):
+@pytest.mark.parametrize(
+    ("completion_fields", "expected"),
+    [
+        ("", "no-eligible-experience"),
+        ("**Reason**: Private synthetic reason\n", "no-eligible-experience"),
+        (
+            "**Tokens In**: 30\n**Tokens Out**: 16\n**Cache Read**: 8\n**Cache Write**: 4\n"
+            "**Cost USD**: null\n**By Model**: synthetic-model=null\n"
+            "**Tokens By Model**: synthetic-model=30/16/8/4\n"
+            "**By Agent**: synthetic-agent=0.00\n"
+            "**Tokens By Agent**: synthetic-agent=30/16/8/4\n",
+            "no-eligible-experience",
+        ),
+        ("**Tokens Out**: 16\n", "invalid-import"),
+        (
+            "**Tokens In**: many\n**Tokens Out**: 16\n**Cache Read**: 0\n**Cache Write**: 4\n",
+            "invalid-import",
+        ),
+        ("**Unrecognized field**: private synthetic input\n", "invalid-import"),
+        ("**Details**: Scope: standard, 3 stages completed\n", "invalid-import"),
+    ],
+)
+def test_terminal_selection_with_no_learning_records_a_scoped_skip(
+    tmp_path, completion_fields, expected
+):
     journal, grant = prepare(tmp_path, "native")
     grant.update(selection="no-learning", trigger="operation-completed")
     grant["origin"]["stage"] = "feedback-optimization"
@@ -285,7 +309,9 @@ def test_terminal_selection_with_no_learning_records_a_scoped_skip(tmp_path):
     workflow = (
         b"\n## Workflow Completion\n**Timestamp**: 2026-12-11T12:30:01.000Z\n"
         b"**Event**: WORKFLOW_COMPLETED\n**Scope**: standard\n"
-        b"**Details**: Scope: standard, 3 stages completed\n\n---\n"
+        b"**Details**: Scope: standard, 3 stages completed\n"
+        + completion_fields.encode()
+        + b"\n---\n"
     )
     receipt = "evolution-imports/final-phase.md"
     shard = "aidlc/spaces/private-space/intents/private-intent/audit/clone.md"
@@ -293,8 +319,13 @@ def test_terminal_selection_with_no_learning_records_a_scoped_skip(tmp_path):
     grant["corroboration"] = {"path": shard, "sha256": write(tmp_path / shard, phase + workflow)}
     pin = provision(journal, grant)
     preview = journal.preview(pin)
-    assert preview.outcome == "no-eligible-experience"
-    assert journal.capture(pin, approve=preview.digest) == preview
+    assert preview.outcome == expected
+    for _ in range(2):
+        assert journal.capture(pin, approve=preview.digest) == preview
+    rows = journal.feed._store.read_events(journal.feed.scope, kinds=("evolution.capture",))
+    assert len(rows) == 1
+    assert "synthetic" not in rows[0].payload_json and "Tokens" not in rows[0].payload_json
+    assert (tmp_path / shard).read_bytes() == phase + workflow
     assert not journal.feed._store.read_events(
         journal.feed.scope, kinds=("learning.candidate-procedure",)
     )
@@ -357,3 +388,130 @@ def test_mounted_operator_receipt_preview_record_and_replay(tmp_path):
     replay = runner.invoke(app, [*args, "--approve", data["digest"]])
     assert final.exit_code == replay.exit_code == 0 and final.stdout == replay.stdout
     assert "private-space" not in final.stdout and "customer details" not in final.stdout
+
+
+def terminal_grant(root):
+    journal, grant = prepare(root, "native")
+    grant.update(trigger="operation-completed", selection="no-learning")
+    grant["origin"]["stage"] = "feedback-optimization"
+    phase = (
+        b"## Phase Verification\n**Timestamp**: 2026-12-11T12:30:00.000Z\n"
+        b"**Event**: PHASE_VERIFIED\n**Phase boundary**: operation \xe2\x86\x92 end\n\n---\n"
+    )
+    terminal = phase + (
+        b"\n## Workflow Completion\n**Timestamp**: 2026-12-11T12:30:01.000Z\n"
+        b"**Event**: WORKFLOW_COMPLETED\n**Scope**: standard\n"
+        b"**Details**: Scope: standard, 3 stages completed\n\n---\n"
+    )
+    receipt = "evolution-imports/operation-phase.md"
+    path = "aidlc/spaces/private-space/intents/private-intent/audit/clone.md"
+    grant["receipt"] = {"path": receipt, "sha256": write(root / receipt, phase)}
+    grant["corroboration"] = {"path": path, "sha256": sha(terminal)}
+    return journal, grant, terminal
+
+
+def test_completion_listener_waits_for_exact_shard_then_captures_once(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    from alveo.orchestration.operation import OperationListener
+
+    journal, grant, terminal = terminal_grant(tmp_path)
+    pin = provision(journal, grant)
+    listener = OperationListener(tmp_path, journal.feed._store.location[0])
+    approval = listener.preview(pin)
+    assert "private-space" not in str(approval)
+    path = tmp_path / grant["corroboration"]["path"]
+    release = tmp_path / "release-record.json"
+    release.write_bytes(b'{"verdict":"pending"}')
+    assert listener.consume(pin, approval["digest"])["status"] == "waiting"
+    assert not journal.feed._store.read_events(journal.feed.scope, kinds=("evolution.capture",))
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(listener.consume, pin, approval["digest"], wait_seconds=3)
+        Event().wait(0.10)
+        write(path, terminal)
+        result = future.result(timeout=5)
+    assert result["outcome"] == "no-eligible-experience"
+    assert listener.consume(pin, approval["digest"]) == result
+    assert (
+        len(journal.feed._store.read_events(journal.feed.scope, kinds=("evolution.capture",))) == 1
+    )
+    assert path.read_bytes() == terminal and release.read_bytes() == b'{"verdict":"pending"}'
+    assert "private-space" not in str(result)
+    provision(journal, {**grant, "retain_private_receipt": False})
+    with pytest.raises(ValueError):
+        listener.consume(pin, approval["digest"])
+
+
+def test_wrong_trigger_and_tampered_terminal_cannot_advance(tmp_path):
+    from alveo.orchestration.operation import OperationListener
+
+    journal, grant, terminal = terminal_grant(tmp_path)
+    listener = OperationListener(tmp_path, journal.feed._store.location[0])
+    with pytest.raises(ValueError):
+        listener.preview(provision(journal, {**grant, "trigger": "operation"}))
+    pin = provision(journal, grant)
+    approval = listener.preview(pin)
+    path = tmp_path / grant["corroboration"]["path"]
+    write(path, terminal + b"foreign")
+    assert listener.consume(pin, approval["digest"])["status"] == "waiting"
+    write(path, terminal)
+    with pytest.raises(ValueError):
+        listener.consume(pin, "0" * 64)
+    assert not journal.feed._store.read_events(journal.feed.scope, kinds=("evolution.capture",))
+
+
+def test_workflow_completion_cli_resolves_real_authority(tmp_path):
+    from typer.testing import CliRunner
+
+    from alveo.cli import app
+
+    journal, grant, terminal = terminal_grant(tmp_path)
+    pin = provision(journal, grant)
+    args = [
+        "workflow",
+        "observe-operation",
+        "--root",
+        str(tmp_path),
+        "--authority-sha256",
+        pin,
+        "--store",
+        str(journal.feed._store.location[0]),
+    ]
+    runner = CliRunner()
+    preview = runner.invoke(app, args)
+    assert preview.exit_code == 0, preview.output
+    write(tmp_path / grant["corroboration"]["path"], terminal)
+    output = runner.invoke(app, [*args, "--approve", json.loads(preview.stdout)["digest"]])
+    assert output.exit_code == 0 and json.loads(output.stdout)["status"] == "recorded"
+
+
+def test_listener_records_malformed_pinned_shard_without_promotion(tmp_path):
+    from alveo.orchestration.operation import OperationListener
+
+    journal, grant, terminal = terminal_grant(tmp_path)
+    bad = terminal.replace(b"WORKFLOW_COMPLETED", b"WORKFLOW_STARTED")
+    grant["corroboration"]["sha256"] = write(tmp_path / grant["corroboration"]["path"], bad)
+    pin = provision(journal, grant)
+    listener = OperationListener(tmp_path, journal.feed._store.location[0])
+    result = listener.consume(pin, listener.preview(pin)["digest"])
+    assert result["outcome"] == "invalid-import"
+    assert not journal.feed._store.read_events(
+        journal.feed.scope, kinds=("learning.candidate-procedure",)
+    )
+
+
+def test_disabled_completion_listener_does_not_read_sources(tmp_path, monkeypatch):
+    from alveo.orchestration.operation import OperationListener
+    from alveo.storage import LocalEventStore
+
+    _, grant, _ = terminal_grant(tmp_path / "enabled")
+    root = tmp_path / "disabled"
+    directory, _ = _project(root, enabled=False)
+    LocalEventStore(directory)
+    listener = OperationListener(root, directory)
+    journal = listener.journal
+    pin = provision(journal, grant | {"binding": journal.binding()})
+    monkeypatch.setattr(journal, "_source", lambda *_: pytest.fail("Disabled source read"))
+    result = listener.consume(pin, listener.preview(pin)["digest"])
+    assert result["outcome"] == "disabled"

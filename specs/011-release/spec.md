@@ -38,6 +38,8 @@ Wrong revision or wheel, unresolved ADR, skipped live check, outdated documentat
 - **FR-011-006** — Provide install, uninstall, upgrade, restore and rollback guides, troubleshooting, architecture, API and schema reference, threat model, security disclosure, integration tutorials, hook/plugin and skill authoring, licensed catalog and examples. README MUST show actual wizard and AI prompt usage, current capability matrix and actual product visuals.
 - **FR-011-007** — Create a versioned release record with accepted requirement references, evidence, changes, known limits, artifact digests, third-party notices and distribution instructions. Separate ready-for-publication from actual publication and capture owner authority for external actions.
 - **FR-011-008** — Verify software delivery against the pinned AI-DLC lifecycle and Evolution in a Spec Kit project, including upstream asset integrity, phase-to-artifact mapping, sole ownership, checked native Sensor evidence and transfer of an independently evaluated Skill or Power. Test a blocked migration with an omitted gate and separate native live capability receipts from source audit results.
+- **FR-011-009** — Verify the workspace changes from CR v2.1 against the pre-change product journeys on the same candidate. Cover an existing and a new project, a shared employee in two assignments, isolated workspaces, optional Obsidian, external Git repositories, file-based Work/Codex handoff, current specification and release references, conflict-safe migration and rollback. Use synthetic data in automation. Record client-dependent checks separately, including the actual operating mode and unavailable capabilities.
+- **FR-011-010** — Allow independent qualification of the base CLI on macOS ARM64 and Linux ARM64 and x86_64. Bind each named scope to the candidate, distribution, platform results and mandatory checks. Preserve full qualification and require additional signed evidence for managed Codex.
 
 ### Key Entities
 
@@ -55,6 +57,8 @@ Evidence, CheckResult, ReleaseRecord, Waiver, PlatformReceipt, SBOM, ArtifactAtt
 - **SC-011-006** — The linked test suite proves that doc examples invoke real installed command paths and generated schema/API references match the integrated release.
 - **SC-011-007** — The linked test suite proves that acceptance scenario 11 proves completeness and a prepared record cannot claim publication or untested capabilities.
 - **SC-011-008** — A current Spec Kit delivery fixture reaches Evolution with a scoped receipt, leaves only one canonical spec/plan/backlog, and records the actual upstream component versions and qualification gaps.
+- **SC-011-009** — A reviewer can reproduce the baseline compatibility, isolation and handoff journeys in the release plan on the same revision, inspect exact-byte preservation and see a measured six-preset context comparison. An unavailable client, missing mandatory constraint, stale result or unverified restore prevents acceptance of the affected journey.
+- **SC-011-010** — Build and install the base wheel and source distribution, run local journeys without vendor credentials and prove that missing gates, skipped checks, changed candidates and profile substitutions cannot prepare a scoped record. Preserve unscoped review and separate publication approval.
 
 ## Assumptions
 

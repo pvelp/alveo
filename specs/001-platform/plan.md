@@ -76,11 +76,39 @@ See the [data model](data-model.md) for cross-subsystem ownership, scope and rec
 - Package resources include bundled catalog, schemas and AI bootstrap guidance, addressed via Python
   package resources. Clean wheel smoke tests verify their presence.
 
+Use the bootstrap schema and validator by default. An explicit Workspace selection
+generates a schema and typed example from the portable declaration and reuses the
+binding loader for offline checks. Local source identity and registry pin checks occur
+during binding.
+
+For T003, exercise the current and earliest supported v1 inputs for each manifest
+family through the shared safe decoder and typed validation. Generate examples
+and field references from the schema models. Preserve prior digests by omitting
+absent additions. Limit extensions to namespaced source records with an explicit
+revision, content digest and UTC timestamp. Check secret-bearing values and
+unrecognized versions before emitting diagnostics or portable output. Keep
+registration migration on the existing reviewed import path.
+
 ## Review focus
 
 Migration replay and retrieval of older state, touched worktree files, case-insensitive path
 collisions, interrupted detach, filename normalization, and predictable noninteractive error
 codes. Dedicated tasks cover contract checks and the managed lifecycle.
+
+Expose the everyday setup, project and run commands first in help. Offer the existing
+defaults as a single resumable setup answer after provider selection. Offer the packaged
+software team in the same setup flow with exact role references, review policy and limits.
+Resolve an unambiguous existing provider or continue without one in a project with no
+provider artifacts. Retain the same owner approval and deny-by-default runtime policy.
+
+Add automation preferences and per-attempt dispatch ceilings to the project wizard
+through an optional advanced form. Persist the form in the same private checkpoint
+and use the same validated manifest for agent drafts and CI. During package planning
+and revalidation, verify the registered manifest digest, then compare the attempt's
+declared bounds with the owner's ceilings using the scheduler's budget checks.
+The scheduler still reserves cumulative capacity independently. Execution requires
+a qualified runtime and separate grants.
+[CLI design decision](../../docs/project/adr.md#adr-014--primary-cli-workflow-and-setup-defaults)
 
 ## Pre-publication identity migration
 
@@ -106,3 +134,93 @@ design and eventual runtime proof independently.
 ## Verification evidence
 
 [Local uv installation and bootstrap checks](evidence/local-bootstrap.md) record the initial verified environment and package scope.
+
+For T007, [scoped adoption and managed instruction checks](evidence/adoption.md)
+cover the shared plan, registration and owner handoff. Bind the report to the selected
+root and recheck it under the project lock. Preserve the initial manifest, canonical
+and packaged team digests through detach and restore. Keep existing v1 registrations
+readable without adding fields on reapply. Use the conflict-preserving handoff above
+for user-owned instruction files. Stage only an independently approved block edit
+with the exact byte offset and input and output digests.
+
+For T008, reuse the private registration reader, existing generation pin, no-replace
+publication and restore compiler for a backup that keeps the project active.
+Distinguish a local backup containing registration bytes from a portable configuration
+export. Keep package replacement and project registration recovery independently
+verifiable. [Registration backup and uv evidence](evidence/registration-backup.md).
+
+## Workspace adoption
+
+Start with an opt-in marker-only mode of the existing `inspect` command. Use the existing
+explicit-root validation, descriptor-relative traversal and discovery limits. Stop at a Vault
+boundary, keep candidate paths relative to their selected root and require the operator to choose
+the next scope. An observed marker grants no authority to open notes or enable plugins.
+
+Under approved ADR-017, extend project registration with private machine bindings
+and portable logical IDs. Validate the workspace, source owner, assignment and audience before
+any read, index, export or mutation. Keep the existing provider authoritative for engineering
+work and the agreed business source authoritative for business work. Migration attaches existing
+paths first. Document a change in place only after a verified local restore and operator review.
+[Decision and alternatives](../../docs/project/adr.md#adr-017--workspace-identity-and-source-ownership)
+
+For T011, the portable input declares logical roots, project membership, project kinds
+and a policy revision identifier. An explicit local binding maps every declared root to
+a directory. The preview pins the selected store, root identities, manifest and prior
+binding. Applying the reviewed digest publishes the record in owner-private storage.
+A fresh CLI process can inspect it, and portable export returns only the logical manifest.
+Treat declared membership as metadata at this layer. Assignment and policy enforcement
+are prerequisites for any future content access. Existing project registrations retain
+their own workflow and approval scope.
+
+For the business source catalog, keep one explicit Markdown locator per artifact kind
+within each project's declared roots. Optional organization and department IDs describe
+membership. Preserve the serialized v1 binding when these fields are absent. An owner
+can inspect a selected project's locator through the existing Workspace CLI, checking
+the reviewed root and document metadata without reading document text. Engineering
+requirements, plans and tasks continue through the registered specification provider.
+
+### Workspace setup and cold discovery
+
+Use the existing setup command with an explicit Workspace ID. Collect source and
+repository paths interactively or map a portable declaration to machine-local
+roots with CLI or environment input. Compile the same preview for the same
+declaration and paths. Use the registered project ID in the wizard and starter.
+Preserve the Workspace ID default in the original plain short form.
+
+Keep project registration separate from this private store write. Never infer a
+Workspace from the current directory or override a reviewed binding through a
+starter shortcut. An optional packaged software team can populate a new
+single-project declaration using the same reviewed role pins. Rebuild the owner
+list from private bindings on every invocation and verify each against current
+directories. A missing root requires review, without authorizing discovery elsewhere.
+
+### Local recovery and inventory checks
+
+For T008, support two explicitly selected, isolated uv tool installations. Keep
+the previous installation restorable on the same filesystem. Review a digest
+of the owner-controlled launcher, installation and optional replacement.
+Retire using no-replace renames and recheck each durable step on replay.
+Do not invoke package code or download dependencies. Keep a separate CLI
+available for recovery after uninstall.
+
+For T012, bind the owner inspection to one logical root, project, policy and
+verified private store. Separate metadata inspection from explicit file reads.
+Bound the scan and link checks, report omissions, protect credentials and keep
+duplicate findings advisory. Compare against a prior scoped report locally.
+
+For T013, begin with a reversible adoption that preserves original documents
+in place. Use an owner-private, verified backup and a specific reviewed
+operation with a separate rollback approval. Reject ambiguous ownership,
+insufficient space, uncertain Git state and changes to either side. Use
+synthetic roots only for implementation verification.
+
+See [local recovery checks](evidence/local-recovery.md) for the approved
+operation boundaries, test environment, uncommitted source hashes and
+interruption cases.
+
+## Installed command checks
+
+For T001, exercise the checkout, a temporary local Git origin whose tip has
+changed, a wheel and an sdist in separate uv stores. Run the installed command
+outside the project with a clean environment and remove each launcher afterward.
+Retain WSL2 as a separate platform gate. [Installation evidence](evidence/clean-install.md).

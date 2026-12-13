@@ -83,10 +83,14 @@ def _project(root: Path, *, enabled: bool = True) -> tuple[Path, ProjectScope]:
     return store, project_experience_scope(root)
 
 
-def _outcomes(root: Path, *, registered: bool = False) -> tuple[Path, str, str]:
+def _outcomes(
+    root: Path, *, registered: bool = False, journal: Path | None = None
+) -> tuple[Path, str, str]:
     directory, scope = (
         (root / "state", project_experience_scope(root)) if registered else _project(root)
     )
+    if journal is not None:
+        directory = journal
     store = LocalEventStore(directory)
     coordinator = Principal(
         actor_id="owner", tenant_id=scope.tenant_id, project_id=scope.project_id
@@ -475,6 +479,7 @@ def test_schedule_and_observation_writes_hold_the_bootstrap_consent_lock(
     assert observed == {
         "schedule.registered",
         "schedule.ticked",
+        "memory.before_write",
         "experience.recorded",
         "experience.observation-recorded",
         "experience.scan-completed",
@@ -513,3 +518,90 @@ def test_capture_reads_reject_records_that_disagree_with_durable_source(
     feed.capture(accepted)
     with pytest.raises(ExperienceError, match="durable task outcome"):
         ExperienceJournal(tmp_path, directory).records()
+
+
+@pytest.mark.parametrize("observe", [False, True])
+def test_memory_before_write_guard_blocks_capture_and_observations(tmp_path, observe):
+    from alveo.cli.hooks import _local_roles
+    from alveo.orchestration.events import HookError, HookJournal, HookPolicy
+
+    directory, _, accepted = _outcomes(tmp_path)
+    feed = ExperienceJournal(tmp_path, directory)
+    journal = HookJournal(feed._store, registration_instance=feed._instance)
+    owner, coordinator, roster = _local_roles(feed.scope)
+    policy = HookPolicy.model_validate(
+        {
+            "schema_version": 1,
+            "pre": [{"id": "freeze", "capability": "memory", "operation": "write"}],
+            "post": [{"id": "audit", "kind": "memory.before_write"}],
+        }
+    )
+    journal.configure(
+        feed.scope, policy, owner, roster, journal.preview(feed.scope, policy)["digest"]
+    )
+
+    def attempt():
+        if observe:
+            return feed.observe(accepted, kind="retrospective", label="worked")
+        return feed.capture(accepted)
+
+    for _ in range(2):
+        with pytest.raises(HookError, match="freeze"):
+            attempt()
+    assert not feed.records()
+    assert not feed.read_observations()[0]
+    receipts = feed._store.read_events(feed.scope, kinds=("memory.before_write",))
+    assert len(receipts) == 1 and receipts[0].causation_id == accepted
+    assert "worked" not in receipts[0].payload_json and PRIVATE not in receipts[0].payload_json
+    assert journal.replay(feed.scope, coordinator, roster).observed == 1
+    assert journal.replay(feed.scope, coordinator, roster).observed == 0
+    replacement = HookPolicy(schema_version=1)
+    journal.configure(
+        feed.scope, replacement, owner, roster, journal.preview(feed.scope, replacement)["digest"]
+    )
+    assert attempt() == attempt()
+
+
+def test_new_memory_veto_before_commit_forces_revalidation(tmp_path, monkeypatch):
+    from alveo.cli.hooks import _local_roles
+    from alveo.orchestration.events import HookError, HookJournal, HookPolicy
+
+    directory, _, accepted = _outcomes(tmp_path)
+    feed = ExperienceJournal(tmp_path, directory)
+    journal = HookJournal(feed._store, registration_instance=feed._instance)
+    owner, _, roster = _local_roles(feed.scope)
+    policy = HookPolicy.model_validate(
+        {
+            "schema_version": 1,
+            "pre": [{"id": "freeze", "capability": "memory", "operation": "write"}],
+        }
+    )
+    append = feed._store.append
+    installed = False
+
+    def change_policy(scope, event, **options):
+        nonlocal installed
+        if not installed and event.kind == "experience.recorded":
+            installed = True
+            journal.configure(
+                scope, policy, owner, roster, journal.preview(scope, policy)["digest"]
+            )
+        return append(scope, event, **options)
+
+    monkeypatch.setattr(feed._store, "append", change_policy)
+    with pytest.raises(HookError, match="freeze"):
+        feed.capture(accepted)
+    assert installed and not feed.records()
+    assert len(feed._store.read_events(feed.scope, kinds=("memory.before_write",))) == 1
+
+
+def test_memory_hook_rejects_relabelled_parent_registration(tmp_path):
+    from alveo.orchestration.hook_lifecycle import current_receipt, receipt
+
+    directory, _, accepted = _outcomes(tmp_path)
+    feed = ExperienceJournal(tmp_path, directory)
+    other = "b" * 64
+    row = feed._store.append(
+        feed.scope, receipt(feed.scope, other, "memory.before_write", "c" * 64, accepted)
+    )
+    assert not current_receipt(feed._store, other, row)

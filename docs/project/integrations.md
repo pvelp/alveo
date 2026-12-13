@@ -81,10 +81,10 @@ integration surfaces described here. Keep this file as planning evidence rather 
 
 | Upstream | Candidate pin and licensing | Local proof |
 |---|---|---|
-| Codex | CLI 0.175.0, `e238de1bcd1053af0d24da373a37391f5dd4df63`, Apache-2.0 | CLI 0.46.0 on PATH. Local version and advertised switches observed. Live run and sandbox proof pending. |
+| Codex | CLI 0.175.0, `e238de1bcd1053af0d24da373a37391f5dd4df63`, Apache-2.0 | CLI 0.46.0 on PATH. A [temporary 0.175.0 worker](../../specs/006-runtimes/evidence/native-codex.md) passed a scoped native test. Managed execution remains unqualified. |
 | Claude Code | 2.1.345, `5efafcb7de1a3075ecef3e21e3097e7e9831417a`, proprietary. Python Agent SDK 0.2.192, `a9cb12499e45131a14c4dadc9d574d05f3fb3eb3`, MIT SDK source with separate bundled CLI terms | CLI 2.1.296 on PATH. Local help only. Authentication, tool boundaries and sessions unverified. |
 | CopilotKit/OpenBot | 1.2.16, `c1c2776f1f919b26354aa0c8d7794d012fb945b0`, MIT app with separately licensed CopilotKit Intelligence | Required target by brief. No verified live instance. |
-| Nightly Labs OpenBot | 0.87.0, `9282027f8f843577d21db687d53a312b65c6be91`, PolyForm Noncommercial 1.0.0 | Installed desktop app ID and team signature match this upstream. Backend version and compatibility with the scoped CopilotKit integration are unverified. |
+| Nightly Labs OpenBot | Desktop 0.88.0, PolyForm Noncommercial 1.0.0 | [Local scripts protocol and installed client evidence](../../specs/006-runtimes/evidence/operator-delivery.md). Live recipient unverified. Separate from CopilotKit. |
 | AG-UI | 1.0 protocol, release/2026-12-08, `887c180fc9ef1711f2e48d0268b85a21c72023ea`, MIT. Python package `ag-ui-protocol==1.0.0` | Scoped run observations passed with the official Python event schema over real loopback HTTP. Interrupts and OpenBot client E2E remain open. |
 | MCP | 2026-07-28 current revision. Python SDK 2.3.0, `2118f14f8a19bc158d8a1cf90af58d85d187f849`, MIT | Discovery, scoped context and preview passed with the official subprocess client. The local profile rejects other revisions. Remote OAuth and approved effect decisions remain open. |
 | Local HTTP stack | FastAPI 0.167.0, MIT, Starlette 1.10.0 and Uvicorn 0.56.0, BSD-3-Clause | Optional dependency set verified with the console entry point, loopback listener and generated OpenAPI. Bind and auth behavior are local service tests. |
@@ -116,8 +116,13 @@ integration surfaces described here. Keep this file as planning evidence rather 
   [Release](https://github.com/CopilotKit/OpenBot/releases/tag/v1.2.16)
   [Tenant configuration](https://github.com/CopilotKit/OpenBot/blob/v1.2.16/docs/configuration.md)
   [Runtime licensing](https://github.com/CopilotKit/OpenBot/blob/v1.2.16/README.md#open-source-local-operation-and-licensing)
-  [Nightly Labs desktop identity](https://github.com/nightly-labs/openbot/blob/v0.87.0/electron-builder.yml)
-  [Nightly Labs license](https://github.com/nightly-labs/openbot/blob/v0.87.0/LICENSE)
+  [Nightly Labs desktop identity](https://github.com/nightly-labs/openbot/blob/v0.88.0/electron-builder.yml)
+  [Nightly Labs license](https://github.com/nightly-labs/openbot/blob/v0.88.0/LICENSE)
+- **Nightly Labs Desktop**. Use the installed client's Local scripts protocol
+  independently of the CopilotKit package format. Do not bundle the desktop client,
+  its CLI or upstream code. Review commercial permissions independently.
+  [Upstream client](https://github.com/nightly-labs/openbot/tree/v0.88.0) ·
+  [License](https://github.com/nightly-labs/openbot/blob/v0.88.0/LICENSE)
 - **AG-UI and MCP**. Check request/response and event schemas on real HTTP/SSE round trips.
   AG-UI 1.0 interrupts use a finished event with interrupt outcome and a new resume request
   for the same thread. OpenBot UI support needs its own live receipt. A resume response

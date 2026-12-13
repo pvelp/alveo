@@ -211,6 +211,81 @@ def test_real_sqlite_lock_cannot_commit_after_the_hook_deadline(tmp_path: Path):
     assert journal.configure(SCOPE, policy, OWNER, ROSTER, str(preview["digest"]))
 
 
+def test_request_project_hooks_observe_plan_and_cancel_through_restart(tmp_path: Path):
+    store = store_at(tmp_path)
+    project = tmp_path / "product"
+    project.mkdir()
+    manifest = BootstrapManifest.model_validate(
+        {
+            "schema_version": 1,
+            "project": {"id": "delivery", "kind": "software", "roots": ["."]},
+            "specification": {"provider": "none", "required": False},
+        }
+    )
+    setup = compile_plan(manifest, project)
+    assert apply_plan(setup, str(setup.to_dict()["digest"]))
+    source = "requirements.md"
+    (project / source).write_text("Private text about keyboard navigation.")
+    policy = tmp_path / "hooks.json"
+    policy.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "post": [
+                    {"id": "planned", "kind": "run.planned"},
+                    {"id": "cancelled", "kind": "run.cancelled"},
+                ],
+            }
+        )
+    )
+    directory = store.location[0]
+    scoped = ["--root", str(project), "--store", str(directory)]
+
+    def invoke(group, *args):
+        response = CliRunner().invoke(app, [group, *args, *scoped])
+        assert response.exit_code == 0, response.output
+        return json.loads(response.stdout)
+
+    reviewed = invoke("hooks", "configure", str(policy))
+    invoke("hooks", "configure", str(policy), "--approve-plan", reviewed["digest"])
+    planned = invoke("run", "plan", "--request", source, "--json")
+    invoke("run", "enqueue", "--request", source, "--approve-plan", planned["digest"], "--json")
+    invoke("run", "cancel", planned["digest"], "--json")
+    for _ in range(2):
+        replay = invoke("hooks", "replay", "--limit", "1")
+        assert replay["observed"] == 1
+        assert invoke("hooks", "status")["cursor"] == replay["cursor"]
+    assert invoke("hooks", "replay")["observed"] == 0
+    observations = [
+        event
+        for event in store.read_events(
+            ProjectScope(tenant_id="local", project_id=planned["project_scope"])
+        )
+        if event.kind == "hooks.observed"
+    ]
+    assert {json.loads(row.payload_json)["hook"] for row in observations} == {
+        "planned",
+        "cancelled",
+    }
+    assert all(
+        source not in row.payload_json and "keyboard" not in row.payload_json
+        for row in observations
+    )
+    detach = compile_detach(project)
+    assert apply_detach(detach, str(detach.to_dict()["digest"]))
+    setup = compile_plan(manifest, project)
+    assert apply_plan(setup, str(setup.to_dict()["digest"]))
+    assert invoke("hooks", "status")["policy_revision"] is None
+    fresh = invoke("hooks", "configure", str(policy))
+    assert fresh["digest"] != reviewed["digest"]
+    invoke("hooks", "configure", str(policy), "--approve-plan", fresh["digest"])
+    assert invoke("hooks", "replay")["observed"] == 0
+    new_plan = invoke("run", "plan", "--request", source, "--json")
+    assert new_plan["digest"] != planned["digest"]
+    invoke("run", "enqueue", "--request", source, "--approve-plan", new_plan["digest"], "--json")
+    assert invoke("hooks", "replay")["observed"] == 1
+
+
 def test_public_cli_reviews_replays_and_reports_a_real_run_checkpoint(tmp_path: Path):
     store = store_at(tmp_path)
     project = tmp_path / "project"
@@ -470,3 +545,149 @@ def test_unbound_legacy_policy_requires_fresh_review_for_registered_dispatch(tmp
     new = configure(registered)
     assert registered.guard_effect(source, action).policy_revision == new
     assert registered.status(SCOPE).policy_revision == new != old
+
+
+def test_registered_project_attachment_is_private_once_per_registration(tmp_path):
+    from alveo.orchestration.runs import _project
+
+    store = store_at(tmp_path)
+    root = tmp_path / "source"
+    root.mkdir()
+    manifest = BootstrapManifest.model_validate(
+        {
+            "schema_version": 1,
+            "project": {"id": "delivery", "kind": "software", "roots": ["."]},
+            "specification": {"provider": "none", "required": False},
+        }
+    )
+    settings = tmp_path / "hooks.json"
+    settings.write_text(
+        json.dumps(
+            {"schema_version": 1, "post": [{"id": "registered", "kind": "project.attached"}]}
+        )
+    )
+
+    def invoke(*args):
+        response = CliRunner().invoke(
+            app, ["hooks", *args, "--root", str(root), "--store", str(store.location[0])]
+        )
+        assert response.exit_code == 0, (response.output, response.exception)
+        return json.loads(response.stdout)
+
+    for _ in range(2):
+        setup = compile_plan(manifest, root)
+        assert apply_plan(setup, str(setup.to_dict()["digest"]))
+        project = _project(root, provider=None)
+        head = store.head_sequence(project.scope)
+        plan = invoke("configure", str(settings))
+        assert store.head_sequence(project.scope) == head
+        invoke("configure", str(settings), "--approve-plan", plan["digest"])
+        assert invoke("replay")["observed"] == 1
+        fresh = invoke("configure", str(settings))
+        invoke("configure", str(settings), "--approve-plan", fresh["digest"])
+        assert invoke("replay")["observed"] == 0
+        detach = compile_detach(root)
+        assert apply_detach(detach, str(detach.to_dict()["digest"]))
+    rows = store.read_events(project.scope, kinds=("project.attached",))
+    assert len(rows) == 2 and rows[0].event_id != rows[1].event_id
+    assert all(str(root) not in row.payload_json for row in rows)
+
+
+def test_tool_hooks_use_committed_dispatch_and_receiver_boundaries(tmp_path):
+    import test_effect_crash_windows as effects
+
+    store, binding, intent, grant, authority = effects._session(tmp_path)
+    hooks = HookJournal(store)
+    policy = HookPolicy.model_validate(
+        {
+            "schema_version": 1,
+            "post": [
+                {"id": "before", "kind": "tool.before_call"},
+                {"id": "after", "kind": "tool.after_call"},
+            ],
+        }
+    )
+    hooks.configure(
+        effects.SCOPE,
+        policy,
+        effects.OWNER,
+        effects.ROSTER,
+        hooks.preview(effects.SCOPE, policy)["digest"],
+    )
+    journal = effects.EffectJournal(store)
+    journal.stage(intent, binding, effects.WORKER, grant, authority=authority, now=effects.NOW)
+
+    def replay():
+        return hooks.replay(effects.SCOPE, effects.COORDINATOR, effects.ROSTER).observed
+
+    assert replay() == 0
+    claim = journal.claim(
+        intent, binding, effects.WORKER, grant, authority=authority, now=effects.NOW
+    )
+    assert replay() == 1
+    journal.record_observation(
+        intent,
+        effects._evidence(intent, claim.claim_id),
+        effects.COORDINATOR,
+        authority=authority,
+        now=effects.NOW,
+    )
+    assert replay() == 1
+    assert replay() == 0
+
+
+def test_requested_team_review_records_proposal_without_decision_or_dispatch(tmp_path):
+    from test_advisor_inputs import _registered_project, graph, inputs
+
+    from alveo.cli.hooks import _local_roles
+    from alveo.orchestration.runs import _project
+
+    root = tmp_path / "source"
+    _registered_project(root)
+    project = _project(root, provider=None)
+    store = store_at(tmp_path)
+    hooks = HookJournal(store, registration_instance=project.registration_instance)
+    owner, coordinator, roster = _local_roles(project.scope)
+    policy = HookPolicy.model_validate(
+        {
+            "schema_version": 1,
+            "post": [
+                {"id": "proposed", "kind": "team.proposal"},
+                {"id": "approval", "kind": "approval.requested"},
+            ],
+        }
+    )
+    hooks.configure(
+        project.scope, policy, owner, roster, hooks.preview(project.scope, policy)["digest"]
+    )
+    path = graph(tmp_path / "workflow.json")
+    observations = tmp_path / "inputs.json"
+    values = inputs() | {"project": {"root": str(root)}}
+    values["policy"]["component_owners"] = {"api": "delivery", "ui": "delivery"}
+    observations.write_text(json.dumps(values))
+    args = [
+        "workflow",
+        "decision",
+        str(path),
+        "--inputs",
+        str(observations),
+        "--store",
+        str(store.location[0]),
+        "--json",
+    ]
+    runner = CliRunner()
+    assert runner.invoke(app, args).exit_code == 0
+    assert not store.read_events(project.scope, kinds=("team.proposal",))
+    for extra in (["--step", "api"], ["--approve", "fake"], ["--action", "reject"]):
+        assert runner.invoke(app, args + ["--request-review", *extra]).exit_code == 2
+    for _ in range(2):
+        result = runner.invoke(app, args + ["--request-review"])
+        assert result.exit_code == 0, (result.output, result.exception)
+        assert json.loads(result.stdout)["status"] == "pending"
+    assert hooks.replay(project.scope, coordinator, roster).observed == 2
+    assert hooks.replay(project.scope, coordinator, roster).observed == 0
+    events = store.read_events(
+        project.scope, kinds=("team.proposal", "team.decision", "scheduler.task-state")
+    )
+    assert len(events) == 1 and events[0].kind == "team.proposal"
+    assert str(root) not in events[0].payload_json and "delivery" not in events[0].payload_json

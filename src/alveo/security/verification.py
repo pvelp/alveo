@@ -22,6 +22,12 @@ from alveo.bootstrap.project import _lock_project, registered_manifest, registra
 from alveo.config.models import ConfigModel, LocalRoot, StableId
 from alveo.domain.roles import SchemaV1
 from alveo.orchestration.budget import BudgetError
+from alveo.orchestration.integration import (
+    IntegrationChecks,
+    IntegrationReport,
+    WorkerResult,
+    assess_integration,
+)
 from alveo.orchestration.packages import PackageError, require_admissible_package
 from alveo.orchestration.scheduler import (
     DurableScheduler,
@@ -198,6 +204,7 @@ class VerificationReceipt(ConfigModel):
     state: Literal["eligible", "blocked"]
     repair: Literal["not-needed", "review-repair", "escalate"]
     repair_blocker: Reference | None
+    integration: IntegrationReport | None = Field(default=None, exclude_if=lambda v: v is None)
     publication_authorized: Literal[False] = False
 
 
@@ -422,13 +429,16 @@ def _repair(
     evidence: tuple[CheckEvidence, ...],
     result_blocker: str | None,
     now: datetime,
+    integration: IntegrationReport | None = None,
 ) -> tuple[Literal["not-needed", "review-repair", "escalate"], str | None]:
     unresolved = tuple(
         item for item in evidence if not item.qualified and item.waiver_event_id is None
     )
     if result_blocker:
         return "escalate", result_blocker
-    if not unresolved:
+    if integration is not None and integration.status == "blocked":
+        return "escalate", "integration-blocked"
+    if not unresolved and (integration is None or integration.status == "passed"):
         return "not-needed", None
     if any(item.origin != "local-deterministic" or item.outcome != "fail" for item in unresolved):
         return "escalate", "qualified-evidence-required"
@@ -461,6 +471,7 @@ def verify_acceptance(
     *,
     intent: EffectIntent,
     authority: EffectAuthority,
+    integrated: tuple[WorkerResult, IntegrationChecks] | None = None,
     claims: tuple[EvidenceClaim, ...] = (),
     review_outcome: Outcome = "not-run",
     expected_previous: str | None = None,
@@ -535,10 +546,34 @@ def verify_acceptance(
                     ):
                         row = row.model_copy(update={"waiver_event_id": gate.waiver.event.event_id})
                     evidence.append(row)
+            if (frozen.request.workspace is not None) != (integrated is not None):
+                raise VerificationError("Workspace results require exact integrated checks.")
+            report = None
+            if integrated is not None:
+                try:
+                    report = assess_integration(task, store.location[0], *integrated)
+                    require_admissible_package(store, task.package)
+                    with _directory(None, root.parts[1:]) as fd:
+                        latest_inputs = LocalInspection(fd)
+                        if _observe(latest_inputs, profile.target.result) != (
+                            result_observed,
+                            result_blocker,
+                        ):
+                            raise VerificationError("The reviewed integration result changed.")
+                        for item in evidence:
+                            check = next(c for c in profile.checks if c.id == item.check_id)
+                            if check.method != "review" and _evidence(
+                                latest_inputs, check, by_check.get(check.id), review_outcome
+                            ) != item.model_copy(update={"waiver_event_id": None}):
+                                raise VerificationError(
+                                    "The reviewed integration evidence changed."
+                                )
+                except (ValueError, OSError) as exc:
+                    raise VerificationError("Invalid or stale integration result.") from exc
             repair, repair_blocker = _repair(
-                scheduler, snapshot, task, tuple(evidence), result_blocker, now
+                scheduler, snapshot, task, tuple(evidence), result_blocker, now, report
             )
-            payload = {
+            payload: dict[str, object] = {
                 "schema_version": 1,
                 "scope": {"tenant_id": scope.tenant_id, "project_id": scope.project_id},
                 "reviewer": {
@@ -562,6 +597,7 @@ def verify_acceptance(
                 "state": "eligible" if repair == "not-needed" else "blocked",
                 "repair": repair,
                 "repair_blocker": repair_blocker,
+                **({"integration": report.model_dump(mode="json")} if report else {}),
                 "publication_authorized": False,
             }
             if latest is not None:
@@ -693,6 +729,10 @@ def require_current_acceptance(
     receipt, original = _read_receipt(scheduler, task, proof.event_id, profile, proof.authority)
     if receipt.policy_sha256 != _digest(asdict(proof.authority.policy)):
         raise VerificationError("The verification receipt needs a new review under current policy.")
+    if frozen.request.workspace is not None and (
+        receipt.integration is None or receipt.integration.status != "passed"
+    ):
+        raise VerificationError("An independent integrated workspace review is required.")
     if receipt.reviewer != reviewer or receipt.state != "eligible":
         raise VerificationError("Acceptance requires an eligible receipt from this reviewer.")
     latest = scheduler._store.latest_event(

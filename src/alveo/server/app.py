@@ -8,16 +8,17 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
 from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from alveo.config.loader import _json_mapping, _reject_json_constant
+from alveo.security.network import loopback_status
 from alveo.server.ag_ui import register_ag_ui
 from alveo.server.api import SidecarAPI
 from alveo.server.auth import ServiceError, SidecarConfig
 
-_HOST = re.compile(r"(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?", re.IGNORECASE | re.ASCII)
 _BODY_LIMIT = 64 * 1024
 
 
@@ -46,11 +47,10 @@ class LoopbackBoundary:
 
     async def _validate(self, scope: Scope, receive: Receive) -> Receive | None:
         headers = Headers(scope=scope)
-        hosts = headers.getlist("host")
-        if len(hosts) != 1 or _HOST.fullmatch(hosts[0]) is None:
+        status = loopback_status(headers.getlist("host"), headers.getlist("origin"))
+        if status == 400:
             raise ServiceError(400, "A loopback host is required.")
-        origins = headers.getlist("origin")
-        if origins and origins != [f"http://{hosts[0]}"]:
+        if status == 403:
             raise ServiceError(403, "The request origin is not allowed.")
         lengths = headers.getlist("content-length")
         if lengths:
@@ -111,6 +111,16 @@ def create_app(config: SidecarConfig, *, config_path: Path | None = None) -> Fas
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         response = await call_next(request)
+        if response.status_code < 400 and hasattr(request.state, "token"):
+            check = (
+                coordinator.recheck_response
+                if hasattr(request.state, "authorization")
+                else coordinator.recheck_identity
+            )
+            try:
+                await run_in_threadpool(check, request)
+            except ServiceError as exc:
+                return _error(exc.status, str(exc))
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response

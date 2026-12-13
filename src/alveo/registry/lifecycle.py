@@ -3,22 +3,30 @@
 import hashlib
 import json
 import os
+import re
+import struct
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from typing import Annotated, Literal
 
+from dulwich.errors import NotTreeError
+from dulwich.index import Stage, UnsupportedIndexFormat, commit_tree
+from dulwich.object_store import MemoryObjectStore
+from dulwich.objects import Blob, SubmoduleEncountered, Tree
 from pydantic import Field, StringConstraints, model_validator
 
-from alveo.bootstrap.discovery import _directory, _read
-from alveo.bootstrap.project import registration_status
+from alveo.bootstrap.discovery import _GIT_READ_LIMIT, _directory, _git_index, _read
+from alveo.bootstrap.project import _lock_project, registration_status
 from alveo.config.models import ConfigModel
-from alveo.domain.roles import DefinitionRef, Items, SchemaV1
+from alveo.domain.roles import DefinitionRef, Items, PermissionRequest, SchemaV1
 from alveo.security.intake import (
+    _MAX_ARCHIVE,
     BundleLock,
     PackageProvenance,
     _destination,
     _publish,
+    _read_file,
     _relative,
     _verified,
     _VerifiedBundle,
@@ -35,8 +43,15 @@ from alveo.storage import (
 )
 from alveo.storage._atomic import rename_no_replace
 
-from ._local import RegistryError, decode_definition
-from .resolution import CatalogSource, RegistryAudience, RevisionPin, resolve_local_registry
+from ._local import MANIFEST_LIMIT, RegistryError, decode_definition, resource_path
+from .powers import PowerResolution
+from .resolution import (
+    CatalogScope,
+    CatalogSource,
+    RegistryAudience,
+    RevisionPin,
+    resolve_local_registry,
+)
 
 type Digest = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
 type LockKind = Literal["skill", "power"]
@@ -63,6 +78,190 @@ class BundleInputs:
 
     def verify(self) -> _VerifiedBundle:
         return _verified(self.archive, self.lock, self.trust, self.signature)
+
+
+class CatalogPackage(ConfigModel):
+    kind: LockKind
+    identity: DefinitionRef
+    archive: str
+    archive_sha256: Digest
+    lock: str
+    signature: str
+
+    @model_validator(mode="after")
+    def check_paths(self) -> "CatalogPackage":
+        for path in (self.archive, self.lock, self.signature):
+            resource_path(path)
+        return self
+
+
+class PackageCatalog(CatalogScope):
+    schema_version: SchemaV1
+    packages: Annotated[tuple[CatalogPackage, ...], Field(max_length=1024, strict=False)]
+
+    @model_validator(mode="after")
+    def check_packages(self) -> "PackageCatalog":
+        keys = {(item.kind, item.identity) for item in self.packages}
+        if len(keys) != len(self.packages) or any(
+            item.identity.namespace != self.namespace for item in self.packages
+        ):
+            raise ValueError(
+                "Catalog packages require distinct revisions in their source namespace."
+            )
+        return self
+
+    def search(self, query: str = "") -> list[dict[str, object]]:
+        ordered = sorted(self.packages, key=lambda item: (item.kind, item.identity.key))
+        return [
+            {"kind": item.kind, "identity": item.identity.model_dump(mode="json")}
+            for item in ordered
+            if query.casefold() in "/".join((item.kind, *item.identity.key)).casefold()
+        ]
+
+    def select(self, kind: LockKind, identity: DefinitionRef) -> CatalogPackage:
+        for item in self.packages:
+            if (item.kind, item.identity) == (kind, identity):
+                return item
+        raise RegistryLifecycleError("The reviewed catalog has no matching exact package revision.")
+
+
+def read_package_catalog(path: Path, sha256: str, audience: RegistryAudience) -> PackageCatalog:
+    raw = _read_file(path, MANIFEST_LIMIT)
+    if hashlib.sha256(raw).hexdigest() != sha256:
+        raise RegistryLifecycleError("The catalog differs from its reviewed SHA-256.")
+    catalog = decode_definition(raw, PackageCatalog, label="package catalog", as_json=True)
+    if not catalog.visible(audience):
+        raise RegistryLifecycleError("This registry audience cannot access the selected catalog.")
+    return catalog
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CatalogBundleInputs(BundleInputs):
+    catalog_path: Path
+    catalog_sha256: str
+    kind: LockKind
+    identity: DefinitionRef
+    git_tree: str | None = None
+
+    @classmethod
+    def select(
+        cls,
+        catalog_path: Path,
+        catalog_sha256: str,
+        kind: LockKind,
+        identity: DefinitionRef,
+        trust: Path,
+        audience: RegistryAudience,
+        git_tree: str | None = None,
+    ) -> "CatalogBundleInputs":
+        catalog = read_package_catalog(catalog_path, catalog_sha256, audience)
+        package = catalog.select(kind, identity)
+        return cls(
+            catalog_path.parent / package.archive,
+            catalog_path.parent / package.lock,
+            trust,
+            catalog_path.parent / package.signature,
+            catalog_path=catalog_path,
+            catalog_sha256=catalog_sha256,
+            git_tree=git_tree,
+            kind=kind,
+            identity=identity,
+        )
+
+    def verify(self) -> _VerifiedBundle:
+        if self.git_tree is None:
+            return BundleInputs.verify(self)
+        if not re.fullmatch(r"[a-f0-9]{40}", self.git_tree) or self.signature is None:
+            raise RegistryLifecycleError(
+                "Select an exact SHA-1 Git tree and a signed catalog entry."
+            )
+        root = self.catalog_path.parent
+        try:
+            index = _git_index(_read_file(root / ".git/index", _GIT_READ_LIMIT))
+            if any(item.stage() is not Stage.NORMAL for item in index):
+                raise RegistryLifecycleError("The Git catalog checkout contains unmerged entries.")
+            trees = MemoryObjectStore()
+            observed = commit_tree(trees, ((item.name, item.sha, item.mode) for item in index))
+            if observed.decode("ascii") != self.git_tree:
+                raise RegistryLifecycleError(
+                    "The Git catalog index differs from its reviewed tree."
+                )
+            tree = trees[observed]
+            if not isinstance(tree, Tree):
+                raise RegistryLifecycleError("The reviewed Git tree is unavailable.")
+        except (
+            AssertionError,
+            EOFError,
+            KeyError,
+            TypeError,
+            struct.error,
+            UnsupportedIndexFormat,
+        ) as exc:
+            raise RegistryLifecycleError("Unsupported Git catalog index.") from exc
+        with TemporaryDirectory(prefix="alveo-git-catalog-") as directory:
+            staging = Path(directory).resolve()
+            inputs = BundleInputs(
+                staging / "archive.tar",
+                staging / ("lock" + self.lock.suffix),
+                self.trust,
+                staging / "signature",
+            )
+            for path, target, limit in (
+                (self.catalog_path, None, MANIFEST_LIMIT),
+                (self.archive, inputs.archive, _MAX_ARCHIVE),
+                (self.lock, inputs.lock, MANIFEST_LIMIT),
+                (self.signature, inputs.signature, 64),
+            ):
+                try:
+                    mode, blob = tree.lookup_path(
+                        trees.__getitem__, os.fsencode(path.relative_to(root).as_posix())
+                    )
+                except (KeyError, NotTreeError, SubmoduleEncountered):
+                    raise RegistryLifecycleError(
+                        "The package file is missing from the reviewed Git tree."
+                    ) from None
+                if mode not in (0o100644, 0o100755):
+                    raise RegistryLifecycleError(
+                        "The Git catalog requires tracked regular package files."
+                    )
+                raw = _read_file(path, limit)
+                if Blob.from_string(raw).id != blob:
+                    raise RegistryLifecycleError(
+                        "The Git catalog file differs from its reviewed tree."
+                    )
+                if target is not None:
+                    target.write_bytes(raw)
+                elif hashlib.sha256(raw).hexdigest() != self.catalog_sha256:
+                    raise RegistryLifecycleError(
+                        "The Git catalog differs from its reviewed SHA-256."
+                    )
+            return inputs.verify()
+
+    def check_entry(self, entry: "LockedEntry", audience: RegistryAudience) -> None:
+        catalog = read_package_catalog(self.catalog_path, self.catalog_sha256, audience)
+        package = catalog.select(self.kind, self.identity)
+        if (
+            entry.root.source,
+            entry.root.kind,
+            entry.root.identity,
+            entry.trust_mode,
+            entry.bundle.archive_sha256,
+            self.archive,
+            self.lock,
+            self.signature,
+        ) != (
+            catalog.id,
+            package.kind,
+            package.identity,
+            "ed25519",
+            package.archive_sha256,
+            self.catalog_path.parent / package.archive,
+            self.catalog_path.parent / package.lock,
+            self.catalog_path.parent / package.signature,
+        ):
+            raise RegistryLifecycleError(
+                "The signed bundle differs from its selected catalog entry."
+            )
 
 
 class _Index(ConfigModel):
@@ -128,20 +327,35 @@ class RegistryLocks(ConfigModel):
         return _digest(self.model_dump(mode="json"))
 
 
+class PermissionDelta(ConfigModel):
+    before: Annotated[tuple[PermissionRequest, ...], Field(max_length=1024, strict=False)]
+    after: Annotated[tuple[PermissionRequest, ...], Field(max_length=1024, strict=False)]
+
+
 class LockPlan(ConfigModel):
     schema_version: SchemaV1 = 1
     scope_id: Digest
     preimage: str | None
     operation: Operation
     selection: str
+    catalog_sha256: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
+    git_tree: Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{40}$")] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     locks: RegistryLocks
+    permission_delta: PermissionDelta | None = Field(default=None, exclude_if=lambda v: v is None)
 
     @property
     def digest(self) -> str:
         return _digest(self.model_dump(mode="json"))
 
     def to_dict(self) -> dict[str, object]:
-        return {**self.model_dump(mode="json"), "status": "preview", "digest": self.digest}
+        return {
+            **self.model_dump(mode="json"),
+            "status": "preview",
+            "digest": self.digest,
+            "granted_permissions": [],
+        }
 
 
 class RegistryGenerationRef(ConfigModel):
@@ -151,6 +365,19 @@ class RegistryGenerationRef(ConfigModel):
     state_sha256: Digest
     skills_sha256: Digest
     powers_sha256: Digest
+
+
+class RegistryDefinitionRef(ConfigModel):
+    identity: DefinitionRef
+    sha256: Digest
+
+
+class RegistryRunBinding(ConfigModel):
+    """Verified lock revision and the available definition references in its closure."""
+
+    generation: RegistryGenerationRef
+    skills: tuple[RegistryDefinitionRef, ...]
+    powers: tuple[RegistryDefinitionRef, ...]
 
 
 def _encoded(value: object) -> bytes:
@@ -168,6 +395,7 @@ def _from_event(event: StoredEvent) -> LockPlan:
     if (
         event.event_id != f"registry-{plan.digest}"
         or event.kind != _EVENT
+        or event.correlation_id != _STREAM
         or event.causation_id != plan.preimage
     ):
         raise RegistryLifecycleError("The committed registry revision has an invalid binding.")
@@ -205,7 +433,7 @@ def _resolve_entry(
     bundle: BundleLock,
     trust_sha256: str,
     trust_mode: Literal["ed25519", "owner-pinned-local"],
-) -> LockedEntry:
+) -> tuple[LockedEntry, PowerResolution | None]:
     index = _read_index(path, bundle)
     root = index.root
     provenance = bundle.provenance
@@ -247,7 +475,7 @@ def _resolve_entry(
         trust_mode=trust_mode,
         resolution_sha256=resolution.digest,
         closure=resolution.ordered,
-    )
+    ), resolution.power
 
 
 def _lock_bytes(locks: RegistryLocks, kind: LockKind) -> bytes:
@@ -308,14 +536,19 @@ class RegistryLifecycle:
             return ()
         history: list[tuple[str, RegistryLocks]] = []
         head = journal.head_sequence(self.scope)
-        cursor = 0
-        while cursor < head:
-            events = journal.read_events(self.scope, after_sequence=cursor, correlation_id=_STREAM)
+        if head > _MAX_HISTORY:
+            raise RegistryLifecycleError("Registry lock history exceeds its supported bound.")
+        while len(history) < head:
+            events = journal.read_events(
+                self.scope,
+                after_sequence=len(history),
+                limit=min(100, head - len(history)),
+            )
             if not events:
-                break
+                raise RegistryLifecycleError("The registry journal history is incomplete.")
             for event in events:
-                if event.sequence > head:
-                    return tuple(history)
+                if event.sequence != len(history) + 1:
+                    raise RegistryLifecycleError("The registry journal history is incomplete.")
                 plan = _from_event(event)
                 if plan.scope_id != self.scope_id or plan.preimage != (
                     history[-1][0] if history else None
@@ -324,31 +557,34 @@ class RegistryLifecycle:
                         "The registry journal failed its expected-revision chain."
                     )
                 history.append((event.event_id, plan.locks))
-                if len(history) > _MAX_HISTORY:
-                    raise RegistryLifecycleError(
-                        "Registry lock history exceeds its supported bound."
-                    )
-            cursor = events[-1].sequence
         return tuple(history)
 
-    def _candidate(self, inputs: BundleInputs) -> LockedEntry:
+    def _candidate(self, inputs: BundleInputs) -> tuple[LockedEntry, PowerResolution | None]:
         verified = inputs.verify()
         with TemporaryDirectory(prefix="alveo-registry-") as temp:
             target = Path(temp).resolve() / "package"
             with _destination(target) as (parent, name):
                 _publish(parent, name, verified)
-            return _resolve_entry(
+            entry, power = _resolve_entry(
                 self.audience, target, verified.lock, verified.trust_sha256, verified.trust_mode
             )
+            if isinstance(inputs, CatalogBundleInputs):
+                inputs.check_entry(entry, self.audience)
+            return entry, power
 
     def plan_install(self, inputs: BundleInputs) -> LockPlan:
         history = self._history(self._journal())
         revision, locks = history[-1] if history else (None, RegistryLocks())
-        entry = self._candidate(inputs)
+        entry, power = self._candidate(inputs)
         self._check_revocation((entry,), locks.revoked)
         self._check_revision_history(entry, history)
         entries = {item.slot: item for item in locks.entries}
         operation: Operation = "update" if entry.slot in entries else "install"
+        delta = None
+        if power is not None:
+            previous = entries.get(entry.slot)
+            before = self._retained_power(previous).requested_permissions if previous else ()
+            delta = PermissionDelta(before=before, after=power.requested_permissions)
         entries[entry.slot] = entry
         return self._plan(
             revision,
@@ -357,6 +593,11 @@ class RegistryLifecycle:
             RegistryLocks(
                 entries=tuple(entries[key] for key in sorted(entries)), revoked=locks.revoked
             ),
+            permission_delta=delta,
+            git_tree=inputs.git_tree if isinstance(inputs, CatalogBundleInputs) else None,
+            catalog_sha256=inputs.catalog_sha256
+            if isinstance(inputs, CatalogBundleInputs)
+            else None,
         )
 
     def plan_remove(self, kind: LockKind, identity: DefinitionRef) -> LockPlan:
@@ -412,15 +653,57 @@ class RegistryLifecycle:
             RegistryLocks(entries=entries, revoked=tuple(sorted(revoked))),
         )
 
+    def preview(self, plan: LockPlan) -> dict[str, object]:
+        """Compare a proposal to its exact committed preimage before displaying it."""
+        history = self._history(self._journal())
+        revision, previous = history[-1] if history else (None, RegistryLocks())
+        if plan.scope_id != self.scope_id or plan.preimage != revision:
+            raise RegistryLifecycleError("The lock plan is stale. Review the current generation.")
+        before = {entry.slot: entry for entry in previous.entries}
+        after = {entry.slot: entry for entry in plan.locks.entries}
+
+        def summary(entry: LockedEntry) -> dict[str, object]:
+            return {
+                "kind": entry.root.kind,
+                "identity": entry.root.identity.model_dump(mode="json"),
+                "source": entry.root.source,
+                "archive_sha256": entry.bundle.archive_sha256,
+                "resolution_sha256": entry.resolution_sha256,
+                "trust_sha256": entry.trust_sha256,
+            }
+
+        diff = {
+            "added": [summary(after[key]) for key in sorted(after.keys() - before.keys())],
+            "removed": [summary(before[key]) for key in sorted(before.keys() - after.keys())],
+            "updated": [
+                {"before": summary(before[key]), "after": summary(after[key])}
+                for key in sorted(before.keys() & after.keys())
+                if before[key] != after[key]
+            ],
+            "revoked": sorted(set(plan.locks.revoked) - set(previous.revoked)),
+        }
+        return {**plan.to_dict(), "diff": diff}
+
     def _plan(
-        self, preimage: str | None, operation: Operation, selection: str, locks: RegistryLocks
+        self,
+        preimage: str | None,
+        operation: Operation,
+        selection: str,
+        locks: RegistryLocks,
+        *,
+        catalog_sha256: str | None = None,
+        git_tree: str | None = None,
+        permission_delta: PermissionDelta | None = None,
     ) -> LockPlan:
         return LockPlan(
             scope_id=self.scope_id,
             preimage=preimage,
             operation=operation,
             selection=selection,
+            catalog_sha256=catalog_sha256,
+            git_tree=git_tree,
             locks=locks,
+            permission_delta=permission_delta,
         )
 
     @staticmethod
@@ -477,6 +760,10 @@ class RegistryLifecycle:
         if history and history[-1][1] == plan.locks:
             return self._view(*history[-1])
         self._publish_locks(plan.locks)
+        with _lock_project(self.root):
+            return self._commit(plan, identifier)
+
+    def _commit(self, plan: LockPlan, identifier: str) -> dict[str, object]:
         journal = self._journal(create=True)
         assert journal is not None
         for _ in range(4):
@@ -619,7 +906,72 @@ class RegistryLifecycle:
         return self._view(revision, locks)
 
     def generation_reference(self) -> RegistryGenerationRef | None:
-        """Return the active checked lock generation for a future contextual binding."""
+        """Return the active checked lock generation."""
+        observed = self._verified_generation()
+        return observed[0] if observed is not None else None
+
+    def run_binding(self) -> RegistryRunBinding | None:
+        """Project the exact available Skills and Powers from a single verified generation."""
+        observed = self._verified_generation()
+        if observed is None:
+            self._require_no_retained_registry()
+            return None
+        generation, locks = observed
+        return RegistryRunBinding(
+            generation=generation,
+            skills=self._definition_refs(locks, "skill"),
+            powers=self._definition_refs(locks, "power"),
+        )
+
+    def _skill_bytes(
+        self, generation: RegistryGenerationRef, identity: DefinitionRef, resource: str | None
+    ) -> bytes:
+        """Read an exact Skill or one declared resource from an already authorized generation."""
+        verified = self._verified_generation()
+        if verified is None or verified[0] != generation:
+            raise RegistryLifecycleError("The approved Skill generation is no longer current.")
+        for entry in verified[1].entries:
+            for pin in entry.closure:
+                if pin.kind != "skill" or pin.identity != identity:
+                    continue
+                path = resource_path(pin.path)
+                digest = pin.sha256
+                if resource is not None:
+                    member = next((item for item in pin.resources if item.path == resource), None)
+                    if member is None:
+                        raise RegistryLifecycleError("The selected Skill resource is unavailable.")
+                    path = path.parent / resource_path(member.path)
+                    digest = member.sha256
+                directory = _content_path(self.location[0], entry, self.scope_id)
+                with _directory(None, directory.parts[1:]) as fd:
+                    data = _read(
+                        fd, path, MANIFEST_LIMIT if resource is None else 2 * MANIFEST_LIMIT
+                    )
+                if hashlib.sha256(data).hexdigest() != digest:
+                    raise RegistryLifecycleError("The selected Skill content changed.")
+                return data
+        raise RegistryLifecycleError("This Skill revision is unavailable in the approved registry.")
+
+    def _require_no_retained_registry(self) -> None:
+        # A first install can leave staged files before its journal commit. Treat those
+        # the same as lost authority for planning while leaving install retry available.
+        prefixes = (f"registry-locks-{self.scope_id}-", f"registry-content-{self.scope_id}-")
+        with _directory(None, self.location[0].parts[1:]) as fd, os.scandir(fd) as entries:
+            info = os.fstat(fd)
+            if (info.st_dev, info.st_ino) != self.location[1]:
+                raise RegistryLifecycleError("The reviewed private registry directory changed.")
+            if any(entry.name.startswith(prefixes) for entry in entries):
+                raise RegistryLifecycleError("The registry history is missing for retained data.")
+
+    @staticmethod
+    def _definition_refs(locks: RegistryLocks, kind: LockKind) -> tuple[RegistryDefinitionRef, ...]:
+        pins = {pin for entry in locks.entries for pin in entry.closure if pin.kind == kind}
+        return tuple(
+            RegistryDefinitionRef(identity=pin.identity, sha256=pin.sha256)
+            for pin in sorted(pins, key=lambda member: member.identity.key)
+        )
+
+    def _verified_generation(self) -> tuple[RegistryGenerationRef, RegistryLocks] | None:
         for _ in range(4):
             history = self._history(self._journal())
             if not history:
@@ -631,31 +983,56 @@ class RegistryLifecycle:
             self._checked_locks(locks)
             current = self._history(self._journal())
             if current and current[-1][0] == revision:
-                return RegistryGenerationRef(
-                    scope_id=self.scope_id,
-                    revision=revision,
-                    state_sha256=locks.digest,
-                    skills_sha256=hashlib.sha256(_lock_bytes(locks, "skill")).hexdigest(),
-                    powers_sha256=hashlib.sha256(_lock_bytes(locks, "power")).hexdigest(),
+                return (
+                    RegistryGenerationRef(
+                        scope_id=self.scope_id,
+                        revision=revision,
+                        state_sha256=locks.digest,
+                        skills_sha256=hashlib.sha256(_lock_bytes(locks, "skill")).hexdigest(),
+                        powers_sha256=hashlib.sha256(_lock_bytes(locks, "power")).hexdigest(),
+                    ),
+                    locks,
                 )
         raise RegistryLifecycleError(
             "The active registry lock generation changed during inspection."
         )
 
+    def _resolve_retained(self, entry: LockedEntry) -> PowerResolution | None:
+        resolved, power = _resolve_entry(
+            self.audience,
+            _content_path(self.location[0], entry, self.scope_id),
+            entry.bundle,
+            entry.trust_sha256,
+            entry.trust_mode,
+        )
+        if resolved != entry:
+            raise RegistryLifecycleError("The retained package has a different exact resolution.")
+        return power
+
+    def _retained_power(self, entry: LockedEntry) -> PowerResolution:
+        power = self._resolve_retained(entry)
+        if power is None:
+            raise RegistryLifecycleError("Select an installed Power.")
+        return power
+
+    def installed_power(
+        self, generation: RegistryGenerationRef, identity: DefinitionRef
+    ) -> tuple[LockedEntry, PowerResolution]:
+        """Resolve the approved root from the current registration and verified content."""
+        current = RegistryLifecycle(self.root, self.location[0])
+        if current.scope_id != self.scope_id or generation.scope_id != self.scope_id:
+            raise RegistryLifecycleError("The reviewed project registration changed.")
+        observed = current._verified_generation()
+        if observed is not None and observed[0] == generation:
+            for entry in observed[1].entries:
+                if entry.root.kind == "power" and entry.root.identity == identity:
+                    return entry, current._retained_power(entry)
+        raise RegistryLifecycleError("The approved Power generation is unavailable.")
+
     def _verify_entries(self, locks: RegistryLocks) -> None:
         self._check_revocation(locks.entries, locks.revoked)
         for entry in locks.entries:
-            resolved = _resolve_entry(
-                self.audience,
-                _content_path(self.location[0], entry, self.scope_id),
-                entry.bundle,
-                entry.trust_sha256,
-                entry.trust_mode,
-            )
-            if resolved != entry:
-                raise RegistryLifecycleError(
-                    "The retained package has a different exact resolution."
-                )
+            self._resolve_retained(entry)
 
     def replay(self, approved_digest: str) -> dict[str, object] | None:
         """Return a committed receipt without re-applying its old plan."""

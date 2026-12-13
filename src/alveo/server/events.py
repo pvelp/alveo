@@ -62,7 +62,12 @@ def sse_run_batch(
 ) -> str:
     frames = []
     for event in events:
-        if event.kind not in {"run.planned", "run.cancelled"}:
+        if event.kind not in {
+            "run.planned",
+            "run.cancelled",
+            "run.review-requested",
+            "run.review-decided",
+        }:
             continue
         cursor = cursors.create(scope, event.sequence, run_id)
         payload = json.dumps(

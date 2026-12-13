@@ -1,7 +1,10 @@
 """Bootstrap manifest v1 input models and generated JSON Schema."""
 
+import re
+from datetime import datetime
 from pathlib import PurePosixPath
 from typing import Annotated, Literal, Self
+from unicodedata import normalize
 
 from pydantic import (
     BaseModel,
@@ -12,6 +15,8 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+
+from alveo.domain.runtime import RuntimeMode
 
 StableId = Annotated[
     str, StringConstraints(pattern=r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$", max_length=64)
@@ -53,6 +58,67 @@ class ConfigModel(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True, hide_input_in_errors=True)
 
 
+def _check_manifest_values(data: object, key: str = "") -> None:
+    if isinstance(data, dict):
+        for name, value in data.items():
+            if key == "metadata" and re.search(
+                r"(?i)(?:api[-_ ]?key|private[-_ ]?key|password|passphrase|authorization|"
+                r"credentials?|token|secret(?:[-_ ]?key)?)$",
+                normalize("NFKC", name).strip(),
+            ):
+                raise ValueError("Skill metadata must not contain credentials.")
+            _check_manifest_values(name)
+            _check_manifest_values(value, name)
+    elif isinstance(data, list):
+        for value in data:
+            _check_manifest_values(value)
+    elif isinstance(data, str):
+        from alveo.learning.sanitize import credential_shaped_text
+
+        if key in {"sha256", "role_sha256"} and re.fullmatch(r"[a-f0-9]{64}", data):
+            return
+        if credential_shaped_text(data):
+            raise ValueError("Manifest values must not contain credentials.")
+
+
+class ManifestModel(ConfigModel):
+    """Portable manifest with credential screening independent of input format."""
+
+    @model_validator(mode="after")
+    def screen_values(self) -> Self:
+        _check_manifest_values(self.model_dump(mode="json", by_alias=True))
+        return self
+
+
+class SourceExtension(ConfigModel):
+    """A namespace-owned provenance record. It confers no runtime permissions."""
+
+    source: StableId
+    revision: StableId
+    sha256: Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
+    created_at: Annotated[
+        str,
+        StringConstraints(
+            pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?Z$"
+        ),
+    ]
+
+    @field_validator("created_at")
+    @classmethod
+    def utc_timestamp(cls, value: str) -> str:
+        datetime.fromisoformat(value)
+        return value
+
+
+type Namespace = Annotated[
+    str,
+    StringConstraints(
+        pattern=r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*)+$",
+        max_length=128,
+    ),
+]
+
+
 class ProjectConfig(ConfigModel):
     id: StableId
     kind: Literal["software", "standalone"]
@@ -84,7 +150,7 @@ class CredentialRef(ConfigModel):
 
 
 class RuntimeOverride(ConfigModel):
-    mode: Literal["external", "interactive", "headless"] | None = None
+    mode: RuntimeMode | None = None
     credential_ref: CredentialRef | None = None
 
 
@@ -183,7 +249,16 @@ class SecurityConfig(ConfigModel):
     network: Literal["deny", "allowlist"] = "deny"
 
 
-class BootstrapManifest(ConfigModel):
+class DispatchBudget(ConfigModel):
+    """Optional hard ceilings for a single work package attempt."""
+
+    max_steps: Annotated[int, Field(ge=0)] | None = None
+    max_tokens: Annotated[int, Field(ge=0)] | None = None
+    max_cost_micros: Annotated[int, Field(ge=0)] | None = None
+    max_time_ms: Annotated[int, Field(ge=0)] | None = None
+
+
+class BootstrapManifest(ManifestModel):
     """Input shared by human, AI and non-interactive bootstrap entry points."""
 
     schema_version: Annotated[Literal[1], BeforeValidator(_check_version)]
@@ -195,7 +270,14 @@ class BootstrapManifest(ConfigModel):
     quality: QualityConfig | None = None
     learning: LearningConfig | None = None
     security: SecurityConfig | None = None
+    dispatch_budget: DispatchBudget | None = Field(default=None, exclude_if=lambda v: v is None)
     environments: dict[StableId, EnvironmentConfig] = Field(default_factory=dict)
+    extensions: dict[Namespace, SourceExtension] = Field(
+        default_factory=dict,
+        max_length=32,
+        exclude_if=lambda value: not value,
+        json_schema_extra={"additionalProperties": False},
+    )
 
     @model_validator(mode="before")
     @classmethod

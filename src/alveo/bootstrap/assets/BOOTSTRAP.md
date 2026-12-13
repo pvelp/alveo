@@ -26,5 +26,12 @@ alveo status --root "$project" --json
 alveo doctor --json
 ```
 
+For an explicit runtime, record the owner's automation preference in the corresponding
+`runtime.overrides` entry using `mode` set to `external`, `interactive` or `headless`.
+Keep authorization separate. The optional `dispatch_budget` sets per-attempt ceilings
+with `max_steps`, `max_tokens`, `max_cost_micros` and `max_time_ms`. Omit unrequested
+limits. A zero ceiling is binding. A work package needs a known upper bound for
+each configured metric. The interactive equivalent is `alveo setup --advanced --dry-run`.
+
 Report the actual observations and any unavailable integration. Keep secret
 values out of the manifest, transcripts and previews.

@@ -1,0 +1,63 @@
+{
+  "campaign_status": "not-run",
+  "candidate": "1aa710ae4bc033d659fda63e1fd254998f9f7f0863ad3f687f409e70f30518f1",
+  "excluded_tests": {},
+  "files": {},
+  "journeys": [],
+  "local_journeys_complete": false,
+  "observations": {
+    "claude-code": {
+      "expected": "2.1.345",
+      "installed": "2.1.296",
+      "status": "not-run"
+    },
+    "codex": {
+      "evidence": "absent",
+      "expected": "0.175.0",
+      "installed": "0.46.0",
+      "status": "not-run"
+    },
+    "openbot": {
+      "expected": "1.2.16",
+      "installed": null,
+      "status": "not-run"
+    },
+    "skill-claude-code": {
+      "expected": "2.1.345",
+      "installed": "2.1.296",
+      "status": "not-run"
+    },
+    "skill-codex": {
+      "evidence": "absent",
+      "expected": "0.175.0",
+      "installed": "0.46.0",
+      "status": "not-run"
+    },
+    "speckit-claude-code": {
+      "expected": "2.1.345",
+      "installed": "2.1.296",
+      "status": "not-run"
+    },
+    "speckit-codex": {
+      "evidence": "absent",
+      "expected": "0.175.0",
+      "installed": "0.46.0",
+      "status": "not-run"
+    },
+    "work-codex": {
+      "evidence": "absent",
+      "expected": "manual-v1",
+      "installed": null,
+      "status": "not-run"
+    }
+  },
+  "profile": "core-codex",
+  "pytest_exit": null,
+  "required_observations": [
+    "codex",
+    "skill-codex",
+    "speckit-codex",
+    "work-codex"
+  ],
+  "schema_version": 1
+}

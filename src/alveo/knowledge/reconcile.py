@@ -21,6 +21,7 @@ class Reconciliation:
     unavailable_count: int
     regeneration_required: bool = True
     review_required: bool = True
+    spec_changed: bool = False
 
 
 def reconcile(
@@ -33,6 +34,7 @@ def reconcile(
         if artifact.state == "stale" or not reader.allows(artifact.output):
             continue
         changed = 0
+        spec_changed = False
         unavailable = 0
         for ref in (artifact.output, *artifact.dependencies):
             if not reader.allows(ref):
@@ -42,11 +44,17 @@ def reconcile(
                 statuses[ref] = reader.status(ref)
             if statuses[ref] == "changed":
                 changed += 1
+                spec_changed |= ref.artifact.kind == "spec" and ref != artifact.output
             elif statuses[ref] != "current":
                 unavailable += 1
         if (changed or unavailable) and reader.allows(artifact.output):
             result.append(
-                Reconciliation(StaleArtifact(artifact.id, artifact.output), changed, unavailable)
+                Reconciliation(
+                    StaleArtifact(artifact.id, artifact.output),
+                    changed,
+                    unavailable,
+                    spec_changed=spec_changed,
+                )
             )
     return tuple(result)
 

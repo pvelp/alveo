@@ -1,0 +1,222 @@
+# Deliver an approved objective to an installed client
+
+Use an owner-controlled Mac for a text proposal or a
+[scoped Python change](#review-a-python-change). The request must be assigned
+to one employee in a Workspace, with the project specification provider
+set to `none`. For Spec Kit tasks keep the canonical workflow and managed
+worker gates. The default text transport sends only the screened objective
+and fixed response instructions. It leaves code, role files, Skills, keys,
+outbox metadata and task status local.
+
+## Inspect the clients
+
+```sh
+alveo runtime clients --json
+alveo runtime clients --codex-binary "$CODEX" --json
+```
+
+The check inspects Desktop files and checks the exact Codex binary before
+running its version command in a fresh directory. It does not open a
+provider account. A supported local installation still needs an authorized
+recipient. Select one of the following options.
+
+### OpenBot Desktop
+
+Use [Nightly Labs OpenBot 0.88.0](https://github.com/nightly-labs/openbot/tree/v0.88.0)
+in its standard Applications location. Review the
+[separate license](https://github.com/nightly-labs/openbot/blob/v0.88.0/LICENSE)
+before use. The [CopilotKit observer](openbot-integration.md) has its own setup.
+
+Check that the intended Desktop app controls the local listener on a trusted
+single-user host. ALVEO checks the bundle metadata, CLI digest and private
+session files. It cannot independently attest the listening process or
+control the agent's other privileges. Use a dedicated test agent with no
+project mounts, tools or sensitive history. Check its model, account,
+retention and spending limits in the app. In that agent’s settings, open **Permissions → Local scripts**. Enable it
+only for the isolated agent. Other local software may then answer questions
+and approvals for that agent. Disable it after use. Then explicitly query the local agent list.
+
+```sh
+alveo runtime clients --agents --json
+```
+
+Select the exact ID. ALVEO reads the native automation session when needed
+and accepts only a numeric loopback listener. It ignores proxy settings and
+alternate automation directories. Keep the token in the app. Changing the
+agent's name or restarting the app can invalidate the pinned session.
+Reconcile an existing delivery in Desktop before starting new work.
+
+### Codex
+
+Use the [pinned 0.175.0 CLI](https://github.com/openai/codex/releases/tag/rust-v0.175.0)
+on macOS ARM64. Set `CODEX` to the canonical executable path. Provision a
+dedicated home directory and native login outside all sources and private
+stores. `WORKER_HOME` must contain only `.codex/`, with only the native
+`auth.json` in it. Both directories require mode 0700 and the single-link
+file requires 0600. Keep credentials under the worker operator's control.
+Never use your everyday account directory or put credentials in the project.
+
+Set `BOUNDARY` to the absolute path of an independently reviewed macOS
+sandbox profile outside that home. It must restrict access to the disposable
+worker, permit the pinned executable and temporary working files under
+`/private/tmp`, deny reads of the literal path supplied as the `DENIED`
+parameter and restrict egress to the approved service. The operator must
+verify those restrictions. The built-in positive and negative probes check
+schema access only. The client runs one ephemeral read-only turn with native
+tools disabled, bounded streams and a 75-second deadline. A local timeout
+cannot confirm remote cancellation or charges. Use a fresh home per transfer.
+
+## Approve one delivery
+
+1. [Prepare a private brief](cli-guide.md#prepare-a-private-task-brief).
+   Check the role, request text and source digest. Choose a self-contained
+   objective with no private paths, links or credentials.
+2. Follow the [exchange instructions](../specs/006-runtimes/evidence/file-exchange.md#prepare-a-manual-exchange)
+   to issue a fresh portable packet. Before pinning the policy, obtain
+   authorization for `deliver` in addition to `read`, `export` and `return`
+   in **every** policy layer. The ordinary manual policy cannot send.
+   Use the appropriate values below. Keep the two signing identities separate.
+
+| Client | Assignment runtime | Policy destination | Other policy fields |
+| --- | --- | --- | --- |
+| Codex | `codex` | `codex` | Omit `desktop_agent` |
+| Nightly Labs | `openbot` | `openbot-desktop` | Set `desktop_agent` to the exact approved ID |
+
+3. Use the run ID, journal, Workspace store, outbox, issued packet SHA-256
+   and independently reviewed policy pin from that exchange. The example
+   runs in the registered project root.
+
+```sh
+deliver_objective() {
+  alveo run deliver "$RUN" --store "$STATE" --workspace-store "$WORKSPACE" \
+    --outbox "$OUT" --packet "$SHA" --authority-sha256 "$PIN" --json "$@"
+}
+```
+
+For Desktop, preview with `deliver_objective`. For Codex, preview with the
+following command and keep the same options for approval.
+
+```sh
+deliver_codex() {
+  deliver_objective --codex-binary "$CODEX" --codex-home "$WORKER_HOME" \
+    --codex-boundary "$BOUNDARY" "$@"
+}
+deliver_codex
+```
+
+4. Verify the exact recipient, session, objective and provider exposure.
+   Desktop previews query the agent list locally. No preview sends the task.
+   Sending may incur charges. After approval set `DELIVERY_APPROVAL` to
+   the preview's `approval` value. Run only the matching command.
+
+```sh
+# Desktop
+deliver_objective --approve "$DELIVERY_APPROVAL"
+# Codex
+deliver_codex --approve "$DELIVERY_APPROVAL"
+```
+
+## Inspect and recover
+
+Run `deliver_objective` without approval to read the saved receipt. For a
+pending Desktop message, `deliver_objective --refresh` queries only its
+existing delivery. A `needs-person` state requires attention in Desktop.
+The pending list is agent-wide. Never infer approval from chat text.
+A completed delivery can have no text answer.
+
+Read any returned `reply` relative to the private journal directory. The CLI
+and journal omit the answer text. Verify the recorded digest and review the
+content as untrusted input. Use the original signed exchange return and
+independent human review for acceptance. ALVEO never signs on a worker's
+behalf or changes the project from this response.
+
+A claim is durable before dispatch. When the result is uncertain, inspect the
+provider history and reconcile manually. Do not retry the send, restore an
+older journal to bypass the claim, or infer that the provider stopped.
+After cancellation, expiry or a session change, use the original client
+for reconciliation. The local locks are held during bounded delivery, so
+other operations in that project may wait for the command to finish.
+
+## Review a Python change
+
+For example, ask Codex to fix an inclusive boundary, run the tests on
+the proposed files, then ask OpenBot to check missed edge cases. The
+reviewer sees the objective, original code, replacements, test status and
+count. Use two isolated recipients. An opposite client can still share a
+model, account or history. Check those separately.
+
+Before issuing the portable exchange above, add this property to the
+private policy for a Codex assignment. Substitute the actual agent ID.
+
+```json
+{
+  "code": {
+    "editable": ["percent.py"],
+    "context": ["test_percent.py"],
+    "create": [],
+    "profile": "unittest",
+    "review_agent": "REPLACE_WITH_DESKTOP_AGENT_ID"
+  }
+}
+```
+
+For an OpenBot author, use the OpenBot assignment, set the top-level
+`desktop_agent` and omit `code.review_agent`. Codex then reviews. In
+each of the six layers add `code-change`, `code-test` and `code-review`
+to the approved delivery operations. Recompute the policy pin and issue
+a fresh exchange. The signed human return process stays separate.
+
+- Use existing relative Python paths for `editable` and read-only
+  `context`. Reserve missing paths in `create`. Include all imports and
+  tests required by this example. Keep trusted tests in `context`.
+- Select at most 64 distinct UTF-8 files. Each prompt and reply has a
+  24,000-byte limit. Leave room for both versions in the review prompt.
+  Desktop also limits the encoded request to 32,768 bytes. Inspect all
+  selected content for secrets yourself. Automatic screening is incomplete.
+- Have Docker running locally on the default Unix socket with the following
+  image already cached. ALVEO never pulls it automatically.
+
+```text
+ghcr.io/astral-sh/uv:0.13.14-python3.13-trixie-slim@sha256:46bc0916a30aded96609f43290be9dd00e74ebc6e9a6cb70adc021205b17641a
+```
+
+Use the two shell functions defined above. Run one command at a time.
+Read each preview, verify the recipient, file hashes, patch and limits
+where applicable, then set the corresponding variable to its `approval`.
+Skip an approval to stop. Swap the client functions for the reverse order.
+
+```sh
+deliver_codex --stage change
+deliver_codex --stage change --approve "$CHANGE_APPROVAL"
+
+# Inspect the patch under $STATE before executing its contents.
+deliver_objective --stage test
+deliver_objective --stage test --approve "$TEST_APPROVAL"
+
+deliver_objective --stage review
+deliver_objective --stage review --approve "$REVIEW_APPROVAL"
+# Only for a queued Desktop stage. Use --stage change for a Desktop author.
+deliver_objective --stage review --refresh
+```
+
+Repeat the stage without approval or client options to read its receipt.
+If Docker or the image is unavailable before the claim, fix the installation
+and check the preview again. After an uncertain claim, reconcile manually.
+Changed sources or policy require a fresh exchange.
+
+The offline runner discovers standard-library unittest cases in the root
+and in `tests/`, with the root and `src/` on the module path. It runs in a
+disposable non-root container with no host mounts or network, a read-only
+root, 32 MiB temporary storage, a 256 MiB memory limit and a 30-second
+execution window. It does not install dependencies or run shell commands
+from the model. Failures, skips and zero executed tests produce a failed
+receipt and exit 2. A verified failure still permits a review. Results
+are observations from the same interpreter as the submitted code.
+
+Read the private `reply` file for the findings and the `patch` file for
+the unified diff. Verify their hashes against the receipts. A reviewer
+can return `approve` or `request_changes` with file and line references.
+Even an approval leaves `accepted` false. Check application with
+`git apply --check "$STATE/$PATCH"` from the original project root,
+where `PATCH` is the relative `patch` value. Apply separately after
+human review. ALVEO leaves the original checkout untouched.

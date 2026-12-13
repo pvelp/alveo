@@ -543,7 +543,14 @@ def test_gated_task_handoff_rechecks_live_verification_before_ready_or_publicati
     with pytest.raises(TaskHandoffError, match="current verification"):
         publish_speckit_task_completion(scheduler, **request)
     handed = publish_speckit_task_completion(scheduler, **request, verification=proof)
-    assert inspect_speckit_task_completion(root, state, handed.handoff_id)["state"] == "stale"
+    inspected = inspect_speckit_task_completion(root, state, handed.handoff_id)
+    assert inspected["state"] == "stale"
+    assert inspected["reason"] == "verification-required"
+    cli = CliRunner().invoke(
+        app, ["tasks", "inspect", handed.handoff_id, "--store", str(state), "--root", str(root)]
+    )
+    assert cli.exit_code == 1
+    assert "current verification proof" in cli.output
     assert (
         inspect_speckit_task_completion(
             root,
@@ -557,14 +564,265 @@ def test_gated_task_handoff_rechecks_live_verification_before_ready_or_publicati
     (root / "verified-check.md").write_text("Edited after scheduler acceptance.")
     with pytest.raises(TaskHandoffError, match="changed after verification"):
         publish_speckit_task_completion(scheduler, **request, verification=proof)
-    assert (
-        inspect_speckit_task_completion(
-            root,
-            state,
-            handed.handoff_id,
-            scheduler=scheduler,
-            verification=proof,
-        )["state"]
-        == "stale"
+    invalid = inspect_speckit_task_completion(
+        root, state, handed.handoff_id, scheduler=scheduler, verification=proof
     )
+    assert invalid["state"] == "stale"
+    assert invalid["reason"] == "revalidation-failed"
     assert tasks.read_bytes() == before
+
+
+@pytest.mark.parametrize("replacement", ["missing", "symlink", "directory"])
+def test_unavailable_task_source_has_a_stable_inspection_result(work, replacement) -> None:
+    root, state, tasks, before, scheduler, *_ = work
+    handoff = publish_speckit_task_completion(scheduler, **accepted(work, "T001"))
+    preserved = tasks.with_name("owner-copy.md")
+    tasks.rename(preserved)
+    if replacement == "symlink":
+        tasks.symlink_to(preserved)
+    elif replacement == "directory":
+        tasks.mkdir()
+    cli = CliRunner().invoke(
+        app,
+        [
+            "tasks",
+            "inspect",
+            handoff.handoff_id,
+            "--store",
+            str(state),
+            "--root",
+            str(root),
+            "--json",
+        ],
+    )
+    assert cli.exit_code == 1, cli.output
+    inspected = json.loads(cli.stdout)
+    assert inspected["state"] == "stale"
+    assert inspected["reason"] == "source-unavailable"
+    assert preserved.read_bytes() == before
+
+
+@pytest.fixture
+def canonical_git(work):
+    from dulwich.config import StackedConfig
+    from dulwich.index import commit_tree
+    from dulwich.objects import Blob, Commit
+    from dulwich.repo import Repo
+
+    root, _, tasks, _, scheduler, coordinator, *_ = work
+    owner = replace(coordinator, actor_id="owner")
+    scheduler._roster = replace(
+        scheduler._roster,
+        assignments=(
+            *scheduler._roster.assignments,
+            AuthorityAssignment(owner, AuthorityRole.HUMAN_APPROVER, IdentityKind.HUMAN),
+        ),
+    )
+    bare = root.parent / "canonical.git"
+    bare.mkdir(mode=0o700)
+    config = StackedConfig([])
+    with (
+        Repo.init(root, config=config, default_branch=b"main") as checkout,
+        Repo.init_bare(bare, config=config, default_branch=b"main") as repo,
+    ):
+        rows = []
+        for path in [root / ".specify/memory/constitution.md", *tasks.parent.glob("*.md")]:
+            blob = Blob.from_string(path.read_bytes())
+            repo.object_store.add_object(blob)
+            rows.append((path.relative_to(root).as_posix().encode(), blob.id, 0o100644))
+        commit = Commit()
+        commit.tree = commit_tree(repo.object_store, rows)
+        commit.author = commit.committer = b"Owner <owner@example.invalid>"
+        commit.author_time = commit.commit_time = int(NOW.timestamp())
+        commit.author_timezone = commit.commit_timezone = 0
+        commit.message = b"Approved inputs\n"
+        repo.object_store.add_object(commit)
+        for key in repo.object_store:
+            checkout.object_store.add_object(repo.object_store[key])
+        repo.refs[b"refs/heads/main"] = checkout.refs[b"refs/heads/main"] = commit.id
+        yield repo, owner, commit
+
+
+def branch_request(work, git, *, verified=False):
+    from alveo.providers.specs import task_branch
+
+    repo, owner, _ = git
+    root, _, _, _, scheduler, coordinator, *_ = work
+    request = accepted(work, "T001", verified=verified)
+    if verified:
+        request, proof = request
+        request["verification"] = proof
+    result = publish_speckit_task_completion(scheduler, **request)
+    options = dict(root=root, authenticated=coordinator, verification=request.get("verification"))
+    review = task_branch.preview_task_branch(
+        scheduler,
+        repository=Path(repo.path),
+        branch="main",
+        handoff_id=result.handoff_id,
+        **options,
+    )
+    return task_branch.apply_task_branch, dict(
+        scheduler=scheduler, review=review, approver=owner, approval=review.digest, **options
+    )
+
+
+def test_conditional_branch_write_preserves_checkout_and_all_other_git_bytes(
+    work, canonical_git
+) -> None:
+    from dulwich.diff_tree import tree_changes
+
+    repo, _, parent = canonical_git
+    _, _, tasks, before, *_ = work
+    apply, request = branch_request(work, canonical_git)
+    assert repo.head() == parent.id
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(lambda _: apply(**request), range(2)))
+    assert results == [repo.head().decode()] * 2
+    current = repo[repo.head()]
+    assert current.parents == [parent.id]
+    [change] = list(tree_changes(repo.object_store, parent.tree, current.tree))
+    assert change.new.path == b"delivery/custom feature/tasks.md"
+    assert change.new.mode == change.old.mode
+    assert repo[change.new.sha].data == before.replace(b"- [ ] T001 [P]", b"- [x] T001 [P]")
+    assert tasks.read_bytes() == before
+
+
+def test_branch_rechecks_approval_and_proof_before_writing(work, canonical_git) -> None:
+    repo, _, parent = canonical_git
+    apply, request = branch_request(work, canonical_git, verified=True)
+    for invalid in (
+        {"approval": RESULT},
+        {"verification": None},
+        {"approver": work[-1]},
+        {"authenticated": work[-2]},
+        {"review": replace(request["review"], branch="other")},
+    ):
+        with pytest.raises(TaskHandoffError):
+            apply(**(request | invalid))
+    (work[0] / "verified-check.md").write_text("stale")
+    with pytest.raises(TaskHandoffError):
+        apply(**request)
+    assert repo.head() == parent.id
+
+
+def test_branch_rejects_competing_git_commit_even_with_same_task_bytes(work, canonical_git) -> None:
+    repo, _, parent = canonical_git
+    apply, request = branch_request(work, canonical_git)
+    competing = parent.copy()
+    competing.message = b"Concurrent owner edit\n"
+    repo.object_store.add_object(competing)
+    assert repo.refs.set_if_equals(b"refs/heads/main", parent.id, competing.id)
+    with pytest.raises(TaskHandoffError):
+        apply(**request)
+    assert repo.head() == competing.id
+
+
+def test_branch_keeps_editor_change_during_intent_and_refuses_publication(
+    work, canonical_git, monkeypatch
+) -> None:
+    repo, _, parent = canonical_git
+    _, _, tasks, before, scheduler, *_ = work
+    apply, request = branch_request(work, canonical_git)
+    original = scheduler._store.append
+
+    def append(scope, event, **options):
+        record = original(scope, event, **options)
+        if event.kind == "spec-kit.branch-intent":
+            tasks.write_bytes(before + b"\r\nAn owner edit.\r\n")
+        return record
+
+    monkeypatch.setattr(scheduler._store, "append", append)
+    with pytest.raises(TaskHandoffError):
+        apply(**request)
+    assert repo.head() == parent.id
+    assert tasks.read_bytes() == before + b"\r\nAn owner edit.\r\n"
+
+
+def test_recover_branch_receipt_without_a_second_commit(work, canonical_git, monkeypatch) -> None:
+    repo, _, parent = canonical_git
+    scheduler = work[4]
+    apply, request = branch_request(work, canonical_git)
+    original = scheduler._store.append
+
+    def interrupt(scope, event, **options):
+        if event.kind == "spec-kit.branch-applied":
+            raise OSError("lost receipt")
+        return original(scope, event, **options)
+
+    monkeypatch.setattr(scheduler._store, "append", interrupt)
+    with pytest.raises(OSError, match="lost receipt"):
+        apply(**request)
+    applied = repo.head()
+    assert applied != parent.id
+    monkeypatch.setattr(scheduler._store, "append", original)
+    assert apply(**request) == applied.decode()
+    assert repo.head() == applied
+    repo.refs[b"refs/heads/main"] = parent.id
+    with pytest.raises(TaskHandoffError):
+        apply(**request)
+    assert repo.head() == parent.id
+
+
+def test_branch_never_follows_a_redirect_or_another_writers_lock(work, canonical_git) -> None:
+    repo, _, parent = canonical_git
+    apply, request = branch_request(work, canonical_git)
+    lock = Path(repo.path) / "refs/heads/main.lock"
+    lock.write_bytes(b"owner transaction")
+    with pytest.raises(TaskHandoffError, match="busy"):
+        apply(**request)
+    assert lock.read_bytes() == b"owner transaction"
+    lock.unlink()
+    repo.refs[b"refs/heads/other"] = parent.id
+    repo.refs.set_symbolic_ref(b"refs/heads/main", b"refs/heads/other")
+    with pytest.raises(TaskHandoffError):
+        apply(**request)
+    assert repo.refs[b"refs/heads/other"] == parent.id
+
+
+def test_branch_refuses_uncommitted_canonical_inputs(work, canonical_git) -> None:
+    repo, _, parent = canonical_git
+    (work[0] / FEATURE / "spec.md").write_text("Local requirements only")
+    with pytest.raises(TaskHandoffError, match="artifact"):
+        branch_request(work, canonical_git)
+    assert repo.head() == parent.id
+
+
+def test_recovery_refuses_a_branch_oid_without_its_commit(work, canonical_git) -> None:
+    repo, _, _ = canonical_git
+    apply, request = branch_request(work, canonical_git)
+    revision = apply(**request)
+    commit = Path(repo.path) / "objects" / revision[:2] / revision[2:]
+    commit.rename(commit.with_name("lost-object"))
+    with pytest.raises(TaskHandoffError):
+        apply(**request)
+
+
+@pytest.mark.parametrize("collision", ["wrong-blob", "object-link", "directory-link"])
+def test_branch_never_publishes_invalid_or_redirected_objects(work, canonical_git, collision):
+    from dulwich.objects import Blob
+
+    repo, _, parent = canonical_git
+    apply, request = branch_request(work, canonical_git)
+    revision = request["review"].commit
+    bucket = Path(repo.path) / "objects" / revision[:2]
+    outside = work[0].parent / "owner"
+    outside.mkdir()
+    original = outside / "precious"
+    original.write_bytes(b"untouched")
+    before = original.stat().st_mtime_ns
+    if collision == "directory-link":
+        if bucket.exists():
+            bucket.rename(outside / "preserved")
+        bucket.symlink_to(outside, target_is_directory=True)
+    else:
+        bucket.mkdir(exist_ok=True)
+        target = bucket / revision[2:]
+        if collision == "wrong-blob":
+            target.write_bytes(Blob.from_string(b"wrong").as_legacy_object())
+        else:
+            target.symlink_to(original)
+    with pytest.raises(TaskHandoffError):
+        apply(**request)
+    assert repo.head() == parent.id
+    assert not (outside / revision[2:]).exists()
+    assert original.stat().st_mtime_ns == before

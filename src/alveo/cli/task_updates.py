@@ -27,6 +27,8 @@ def inspect_handoff(
         fail(exc)
     if not json_output:
         typer.echo(f"Task handoff {result['state']}")
+        if result.get("reason") == "verification-required":
+            typer.echo("The coordinator must supply the current verification proof.")
     emit(result)
     if result["state"] == "stale":
         raise typer.Exit(1)

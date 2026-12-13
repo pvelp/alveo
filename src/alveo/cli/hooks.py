@@ -53,7 +53,7 @@ def _local_roles(scope: ProjectScope) -> tuple[Principal, Principal, AuthorityRo
 def _registered(root: Path, store: Path) -> Iterator[tuple[_Project, HookJournal]]:
     canonical_root = root.resolve(strict=True)
     with _lock_project(canonical_root):
-        project = _project(canonical_root)
+        project = _project(canonical_root, provider=None)
         yield (
             project,
             HookJournal(
@@ -88,7 +88,7 @@ def configure(
                 emit({**preview, "digest": bound_digest})
                 return
             if (
-                _project(project.root) != project
+                _project(project.root, provider=project.provider) != project
                 or not approve_plan.isascii()
                 or not hmac.compare_digest(approve_plan, bound_digest)
             ):
@@ -97,6 +97,7 @@ def configure(
             revision = journal.configure(
                 project.scope, policy, owner, roster, str(preview["digest"])
             )
+            journal.attach_project(project.scope, project.registration_digest, revision)
     except (OSError, ValueError, RecursionError, sqlite3.Error, yaml.YAMLError) as exc:
         fail(exc)
     emit({"policy_revision": revision, "status": "configured"})

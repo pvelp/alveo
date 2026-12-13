@@ -34,9 +34,17 @@ Implement single-worker routing, DSL validation and crash recovery before elasti
 
 Record event schema version, actor, scope, correlation ID and causation ID for project, spec, task, agent, team, approval, tool, file, compaction, memory, skill, artifact and release events specified in the brief. Emit post-events from committed transitions with idempotent subscribers. Enforce synchronous pre-hook denials at the broker and isolate notifications or commands under their own grant.
 
+For local request and Spec Kit run events, resolve the registration from the committed plan of the matching provider. Replay each approved hook policy from its own durable checkpoint. Require a fresh policy review after reattachment. [Request hook replay](evidence/local-request-runs.md#request-hook-replay).
+
 Use the contracts → disjoint services → integration → review fixture on one and multiple repositories. Compare sequential execution with a partial scaling approval, inject interruptions before and after each durable transition, and run independent reviewer checks on the final integrated revision. Cover duplicate deliveries, stale lease returns, grant revocation, clock changes, budget exhaustion, busy locks, dirty files and rollback of an older backup. [Tasks](tasks.md) · [Independent review](../../docs/project/architecture-review.md)
 
 The [transition contract](contracts/state-transitions.md) defines admission, review and effect recovery.
+
+For a registered project without a specification provider, the run CLI accepts a local
+Markdown or text request selected by the operator. Bind its exact bytes to the checkout,
+project registration, route and private journal. Record only the source path and digest
+after review, and retain the standard run inspection and cancellation flow.
+[Request intake decision](../../docs/project/adr.md#adr-015--local-request-run-intake)
 
 ## Default AI-DLC lifecycle
 
@@ -62,3 +70,83 @@ behavior ahead of coordinator integration.
 [Local routing, validation and run-planning evidence](evidence/local-run-planning.md)
 records the verified journey from a selected canonical task to a planned or cancelled
 journal entry.
+
+For change request 2.1 §6.1, reuse deterministic profile routing, budget accounting and the existing advisor. A direct task can retain the selected employee. Show the evidence for any expected benefit from parallelism alongside the sequential alternative, apply limits to fan-out, iterations and automatic calls, and exercise an unavailable runtime setting in recommendation-only mode.
+
+## Assigned work and parallel recommendations
+
+Use a single reviewed Workspace employee for an explicitly selected, single pending agent
+step. Revalidate the project registration, matching repository membership, exact role and
+runtime. Include the assignment revision and binding digest in the proposal fingerprint.
+Keep reported availability separate from verified model support. Bound workflow calls
+including declared retries, and compare the estimated duration of independent steps with
+the same work in sequence, including any reported coordination cost. Retain the sequential
+alternative when the estimated benefit is unknown or insufficient.
+
+For provider-free requests, apply the same assignment lookup directly to the existing
+request plan without requiring workflow observations. Serialize the approval with
+Workspace replacement and recheck the selected registration and binding at enqueue.
+Rebuild the assignment from the current store for freshness checks. Keep cancellation
+available after withdrawal. [Assigned request evidence](evidence/assigned-work.md)
+
+For scoped team proposals, bind each owner decision to the recommendation, worker
+scopes, ordered fallback route, registration, journal and previous deferral. Rebuild
+the proposal before recording the choice. Serialize competing decisions with the
+project lock. Consult the journal for suppression and keep admission, scaling and
+worker retirement separate from the decision receipt.
+[Decision evidence](evidence/team-decisions.md)
+
+## Reviewed local execution boundaries
+
+For T007 use optional file-level workspace declarations in the existing package
+request. Freeze per-repository identities, revisions and dirty file preimages.
+Support a monorepo or distinct Git checkouts inside one selected project root.
+Use the scheduler transaction for overlapping file, task, feature and logical
+resource claims. Give each lease a fresh private directory and independent
+repository per selection. Stage exact bounded postimages against verified
+preimages without editing a user's repository. A checkout is change management.
+Runtime containment and access grants remain separate.
+
+For T009 reconcile claimed effects using verified receiver evidence without blind
+redelivery. Preserve editor-controlled changes. For T010 keep restored packets
+inert and verify current ownership, grants, outstanding effects, references,
+leases and budget in the authoritative scheduler before re-admission.
+
+## Local scheduling and integrated review
+
+For T004 derive changed inputs from the selected project, workflow, journal and
+existing scheduler state. Support repeated observations through an explicit
+checkpoint. Recommend models only with qualified runtime settings. For T005
+keep owner decisions above automatic recommendations. Recheck exact current
+grants at admission and record the scoped retirement checkpoint before cleanup.
+Use the same scheduler, budget, identity and lease fencing as ordinary work.
+
+For T011 bind the remaining producers to real project attachment, compaction,
+experience capture and release assessment operations. Keep preview paths read-only
+and enforce applicable preconditions before recording an effect.
+
+For T012 reuse the scoped workspace, verification journal, project lock and
+conditional Spec Kit handoff. Bind the worker manifest to exact preimages,
+changes, output digests, command identifiers and exit results. Rebuild the
+combined file set under the project lock. Apply trusted independent contract,
+security and end-to-end checks to immutable bytes. Persist per-repository
+revisions and partial failures in the existing verification receipt. Require
+this proof for every workspace package. Keep merge into editor-owned files
+and all remote operations behind their separate authority boundaries.
+
+## Qualified native intent handoff for T015
+
+For the optional AWS Labs AI-DLC 2.12.0 execution path, require an independently
+measured binary and runtime matching the reviewed release inventory and the
+captured version response. Collect plugin validation and bounded Sensor evidence
+from a trusted isolated host. Bind each Sensor verdict to its fire, stage, declared
+output and observed SHA-256. A successful observation grants no approval.
+
+Only delegate an existing, explicitly selected local intent for a registered
+software project with no other selected artifact provider. Bind the native UUID,
+space, directory, full stage map, parent, registration, journal, profile and
+checkpoint digest to the reviewed segment. Journal a claim before the authorized
+host dispatches the native resume command. Leave native checkpoint writes with
+the harness. Re-read the observed state before recording the parent receipt.
+Reject another owner, changed input, ambiguous outcome or terminal restart.
+[Qualification evidence](evidence/aidlc-upstream-contract.md)

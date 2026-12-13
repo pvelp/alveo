@@ -60,3 +60,7 @@ Principal, Policy, Capability, Approval, EffectRequest, Evidence and AuditEvent 
 Each negative policy fixture records a denial before its prohibited effect. Every claimed worker profile has a real enforcement receipt on its target platform. Synthetic secret markers and unauthorized project claims are absent from all tested egress paths. Every accepted material change names a distinct reviewer and current evidence.
 
 [Implementation plan](plan.md) · [Tasks](tasks.md)
+
+## CR v2.1 workspace privacy
+
+Apply FR-002-001, 002, 006–010 to workspace assignments, search indexes, cache retrieval, attachments, task packages and result imports. Bind scope before reading or indexing and recheck it before disclosure. Compose workspace classification and employer restrictions with project, task, audience and runtime policy. Keep secret values in the configured native credential store and prevent raw contents in telemetry. An external model may receive local client inputs. Disclose the effective OS/client boundary and block unsupported guarantees.

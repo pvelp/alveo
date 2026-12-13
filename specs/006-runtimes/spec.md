@@ -71,3 +71,20 @@ Probe results expire after executable, configuration or boundary changes. A stre
 - **SC-006-001** Every required capability is confirmed against the selected profile before the first provider call. An unsupported profile is rejected with a named capability or version mismatch.
 - **SC-006-002** Both real vendor integrations demonstrate a complete allowed run and a denied operation with independent evidence, including normal termination and scope auditing.
 - **SC-006-003** The extension harness runs without credentials, and its fixtures never appear as live evidence.
+
+## CR v2.1 manual task exchange
+
+- **FR-006-010** Prepare a provider-neutral, versioned Markdown/file package for a selected employee, project, task and runtime. Support desktop-local and portable export audiences with different source availability. Keep entry instructions brief and include task objective, authorized inputs, expected outputs, acceptance criteria, permissions, source hashes and base revisions, required policies, budget estimate, generation time and expiry. Local references require effective access. External packages include only reviewed, authorized bytes available to their recipient. Stage outside the canonical sources with owner-private access and enforce safe expiry and cleanup.
+- **FR-006-011** Validate returned material against the issued package, authorized scope, artifact identities, source and base revisions and current policy. Record unresolved work, blockers, changes, sources, satisfied criteria and suggested next action. Relate the task, optional parent, project, employee, runtime, responsible actor, status and timestamps to the existing coordinator and canonical task owner. Map proposed, ready, in progress, blocked, review, done and cancelled at the exchange boundary. Require independent acceptance when applicable. Return conflicts for review and preserve concurrent and unrelated changes.
+- **FR-006-012** Support operator-mediated file handoff for ChatGPT Work, Codex and other compatible clients. Report available local-folder and external-file modes, entitlement and observed results separately. Publishing a package does not establish delivery or completion. Gate any future remote transport, agent provisioning or automation on documented interfaces, account access and explicit authorization.
+- **SC-006-004** Two synthetic clients exchange one scoped task, return validated artifacts for review and reject foreign, expired, changed, duplicated or unauthorized results without changing the source. A manually observed Work/Codex round trip records client versions, local or cloud mode, read/write outcome, permission boundary and actual availability. Mark any unexercised client or mode unverified.
+
+## Operator delivery to installed clients
+
+- **FR-006-013** Support explicit delivery of one approved portable assignment to Codex CLI or Nightly Labs OpenBot Desktop on macOS. Identify the exact receiver and version, require separate delivery authority and review, prevent repeated dispatch, and keep client authentication and review material private. Preserve the separate CopilotKit contract.
+- **SC-006-005** A real installation can be inspected without sending a task. Contract checks cover pinned identity, explicit approval, changing inputs, one-shot delivery, bounded responses, pending decisions, failure and review-only return. Record authenticated observations separately.
+
+## Scoped code exchange
+
+- **FR-006-014** Extend FR-006-013 with individually approved Python changes, offline tests and advisory review by the opposite client. Limit disclosure to named files and the objective. Produce a portable patch, preserve the project and require independent human acceptance.
+- **SC-006-006** Both client orders can propose changes and review the exact tested snapshot. Deny missing grants, stale files, extra edits, duplicate dispatch, command substitution and tampered evidence. Demonstrate passing and failing tests in a real isolated local container. Distinguish protocol fixtures from authenticated clients.

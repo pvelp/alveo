@@ -50,3 +50,53 @@ authority at the local gate. Native raw prompt/diary files stay within their ori
 Only authorized, redacted candidate inputs can reach independent Evolution evaluation,
 and separate promotion grants govern new package versions. These are design obligations
 pending implementation evidence. [Reuse decision](adr.md#adr-008--ai-dlc-profile-and-upstream-reuse)
+
+## Workspace adoption and file handoff
+
+The marker-only scan under 001/T010 uses directory metadata within explicitly selected
+roots. Discovery results are untrusted observations. A Vault plugin, note, generated
+Dashboard, external Git checkout or returned Work document can contain instructions or
+misleading links. TM-01, TM-03 and TM-06 apply before opening, indexing or packaging
+content. A stable employee ID must resolve to a current assignment in the selected
+Workspace on every read and effect. Tests for TM-04 must use colliding IDs across
+personal, commercial and employer workspaces, including a revoked cached result.
+
+For future Work packages, bind the audience, classification, task, base revisions and
+export digest. Require explicit review before external transfer. Controls in the
+resolver limit what ALVEO includes. Independent client folder access and provider
+retention need separate verification. For TM-05, validate returned data in staging and
+preserve edits made since export. Backup and restore tests must compare original bytes
+and demonstrate recovery after interruption before any migration of personal data.
+
+## Operator delivery to installed clients
+
+[ADR-028](adr.md#adr-028--operator-delivery-to-codex-and-openbot-desktop)
+crosses a disclosure boundary. Check the issued portable task, all six
+policy layers and exact recipient before a durable one-use claim. Recheck
+authority after preflight. Exclude unrelated files, credentials, raw
+diagnostics and provider answers from receipts. Limit the response and
+save screened text only in private storage. Reject changed client sessions
+and avoid automatic retries after interruption.
+
+Desktop requires an operator-controlled local listener and dedicated agent.
+Private session files and loopback routing cannot establish process identity
+or constrain the agent's existing tools. A compromised local account, stale
+listener, provider retention and remote billing remain operator risks.
+Codex requires a separately reviewed disposable boundary. File denial
+probes alone cannot qualify it for unattended work. Neither transport
+supplies a review signature or permission to write back.
+
+## Scoped code exchange
+
+[ADR-029](adr.md#adr-029--scoped-code-proposals-and-independent-client-review)
+adds source disclosure and hostile code execution. Pin selected Python
+paths and bytes, reject links and unexpected targets, and recheck the
+snapshot before each effect. Treat code, tests and model replies as
+untrusted input. Keep patches private. Each new audience requires a
+distinct approval. Preserve separate advisory and human reviewer roles.
+The local Docker daemon and cached image are trusted infrastructure.
+Deny host mounts, network and model-selected commands. Bound resources,
+verify cleanup and fail closed on ambiguous outcomes. Test code shares the
+runner interpreter and can mislead it. A pass or agent verdict cannot
+authorize an edit or acceptance. Operators must inspect outgoing content,
+verify account isolation and independently check results.

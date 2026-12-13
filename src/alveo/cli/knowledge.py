@@ -4,7 +4,7 @@ import json
 import sqlite3
 from dataclasses import asdict
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 import typer
 
@@ -204,5 +204,75 @@ def propose(request: Path, store: Store, root: ProjectRoot = Path(".")) -> None:
         proposal = _load(request, ProposalInput)
         result = KnowledgeJournal(root, store, create=True).propose(proposal)
     except (OSError, ValueError, sqlite3.Error) as exc:
+        fail(exc)
+    emit(result)
+
+
+@app.command("dashboard")
+def dashboard_command(
+    workspace: str,
+    project: Annotated[str, typer.Option("--project")],
+    vault: Annotated[str, typer.Option("--vault")],
+    store: Annotated[Path, typer.Option("--store", help="Private Workspace store.")],
+    audience: Literal["internal", "shared"] = "internal",
+    repository: str | None = None,
+    feature: str | None = None,
+    blockers: str | None = None,
+    decisions: str | None = None,
+    previous: str | None = None,
+    approve: str | None = None,
+) -> None:
+    """Preview or publish a versioned Markdown dashboard in a registered vault."""
+    from alveo.knowledge.dashboard import dashboard
+
+    try:
+        result = dashboard(
+            store,
+            workspace,
+            project,
+            vault,
+            audience=audience,
+            repository=repository,
+            feature=feature,
+            blockers=blockers,
+            decisions=decisions,
+            previous=previous,
+            approve=approve,
+        )
+    except (OSError, ValueError) as exc:
+        fail(exc)
+    emit(result)
+
+
+@app.command("context")
+def context_command(
+    request: Path,
+    store: Annotated[Path, typer.Option("--store", help="Private Workspace store.")],
+    reviewed: Annotated[
+        str | None, typer.Option(help="Preview digest for this exact source selection.")
+    ] = None,
+    include_text: Annotated[
+        bool, typer.Option("--include-text", help="Return the selected private excerpts.")
+    ] = False,
+    source: Annotated[
+        str | None, typer.Option(help="Return a single authorized source by ID.")
+    ] = None,
+    report: Annotated[
+        Path | None, typer.Option(help="Owner-supplied usage for this exact context.")
+    ] = None,
+) -> None:
+    """Preview a task context or inspect its local usage after owner review."""
+    from alveo.knowledge.usage import owner_context
+
+    try:
+        result = owner_context(
+            request,
+            store,
+            reviewed=reviewed,
+            include_text=include_text,
+            source=source,
+            report=report,
+        )
+    except (ValueError, OSError, sqlite3.Error, RecursionError) as exc:
         fail(exc)
     emit(result)

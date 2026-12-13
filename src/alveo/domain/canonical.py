@@ -7,7 +7,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, StringConstraints, field_validator, model_validator
 
-from alveo.config.models import ConfigModel
+from alveo.config.models import ConfigModel, ManifestModel
 from alveo.domain.roles import ProjectScope, SchemaV1
 
 type ProviderId = Literal["spec-kit", "openspec", "cc-sdd", "native", "none"]
@@ -152,7 +152,7 @@ class BacklogOwnership(ConfigModel):
         )
 
 
-class CanonicalManifest(ConfigModel):
+class CanonicalManifest(ManifestModel):
     """Typed read projection derived from scoped project and provider authority."""
 
     schema_version: SchemaV1 = 1

@@ -1,11 +1,13 @@
 """Local effect claims and reconciliation for already-qualified effect adapters."""
 
+import fcntl
 import hashlib
 import json
 import os
+import re
 from collections.abc import Callable
-from contextlib import nullcontext
-from dataclasses import asdict, dataclass, replace
+from contextlib import nullcontext, suppress
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
@@ -47,6 +49,7 @@ from alveo.storage import (
     WriteDeadlineExceeded,
     owner_storage_location,
 )
+from alveo.storage._atomic import rename_no_replace
 
 type _Digest = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
 type _Reference = Annotated[str, StringConstraints(min_length=1)]
@@ -113,6 +116,26 @@ class LocalFilePlan:
     ) -> "LocalFilePlan":
         if not isinstance(replacement, bytes) or len(replacement) > _LOCAL_FILE_LIMIT:
             raise EffectError("The replacement requires bounded file contents.")
+        plan = cls._current(scope, root, path, hashlib.sha256(replacement).hexdigest())
+        if plan.preimage == plan.postimage:
+            raise EffectError("The replacement matches the current file.")
+        return plan
+
+    @classmethod
+    def recover(
+        cls, intent: EffectIntent, binding: DispatchBinding, root: Path, path: str
+    ) -> "LocalFilePlan":
+        """Recover from the durable intent and independently selected receiver path."""
+        current = cls._current(binding.lease.scope, root, path, intent.payload_digest)
+        version = intent.scope.resource.version
+        plan = replace(current, preimage=None if version == "absent" else version)
+        _match_local_plan(intent, binding, plan)
+        return plan
+
+    @classmethod
+    def _current(
+        cls, scope: ProjectScope, root: Path, path: str, postimage: str
+    ) -> "LocalFilePlan":
         try:
             relative = _safe_relative(path)
             if relative.as_posix() != path or not path.isprintable() or len(path) > 1024:
@@ -121,9 +144,6 @@ class LocalFilePlan:
         except (OSError, StorageError, ValueError) as exc:
             raise EffectError("Cannot safely identify the local file receiver.") from exc
         parent, preimage = _read_local_file(directory, relative, identity)
-        postimage = hashlib.sha256(replacement).hexdigest()
-        if preimage == postimage:
-            raise EffectError("The replacement matches the current file.")
         return cls(scope, directory, relative, identity, parent, preimage, postimage)
 
     @property
@@ -228,6 +248,50 @@ class ReceiverEvidence(ConfigModel):
 
 
 @dataclass(frozen=True, slots=True)
+class OutcomeReceiver:
+    """Trusted adapter selected by the host from independently qualified code.
+
+    The qualification binds the adapter revision and authenticated receiver.
+    send must forward the stable effect key and expected resource version.
+    lookup must verify receiver evidence, returning None for any missing result.
+    """
+
+    target_account: str
+    resource: Resource
+    action: Action
+    qualification_digest: str
+    send: Callable[[EffectIntent, str, bytes], None]
+    lookup: Callable[[EffectIntent, str], ReceiverEvidence | None]
+
+    def preview_digest(self, payload: bytes) -> str:
+        return self._preview(hashlib.sha256(payload).hexdigest())
+
+    def _preview(self, digest: str) -> str:
+        return _digest_json(
+            [
+                "outcome-lookup-v1",
+                self.target_account,
+                asdict(self.resource),
+                asdict(self.action),
+                self.qualification_digest,
+                digest,
+            ]
+        )
+
+    def require_match(self, intent: EffectIntent) -> None:
+        if (
+            self.action == _LOCAL_FILE_REPLACE
+            or self.action != intent.scope.action
+            or self.resource != intent.scope.resource
+            or self.target_account != intent.target_account
+            or not callable(self.lookup)
+            or not re.fullmatch("[a-f0-9]{64}", self.qualification_digest)
+            or self._preview(intent.payload_digest) != intent.preview_digest
+        ):
+            raise EffectError("The reviewed receiver and its qualified lookup are required.")
+
+
+@dataclass(frozen=True, slots=True)
 class DispatchClaim:
     event: StoredEvent
     attempt: int
@@ -254,6 +318,71 @@ class LocalFileReconciliation:
     disposition: Literal["postimage", "preimage", "awaiting-fence", "conflict"]
     state: EffectState
     observed_digest: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class LocalFileHandoff:
+    """Proposed bytes for an editor-controlled file. No write or completion authority."""
+
+    state: EffectState
+    plan: LocalFilePlan
+    replacement: bytes = field(repr=False)
+
+    def apply_to(self, preimage: bytes) -> bytes:
+        if (
+            len(preimage) > _LOCAL_FILE_LIMIT
+            or hashlib.sha256(preimage).hexdigest() != self.plan.preimage
+            or hashlib.sha256(self.replacement).hexdigest() != self.plan.postimage
+        ):
+            raise EffectError("The reviewed file handoff no longer matches.")
+        return self.replacement
+
+
+def _publish_absent(
+    plan: LocalFilePlan, data: bytes, store: LocalEventStore, claim: DispatchClaim
+) -> str:
+    """Stage privately under a pinned directory and atomically require absence."""
+    try:
+        with _directory(None, (*plan.root.parts[1:], *plan.path.parent.parts)) as fd:
+            info = os.fstat(fd)
+            if (
+                (info.st_dev, info.st_ino) != plan.parent_identity
+                or info.st_uid != os.geteuid()
+                or info.st_mode & 0o022
+            ):
+                raise EffectError("The file receiver directory changed or allows other writers.")
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            stage = f".effect-{uuid4().hex}.tmp"
+            writer = os.open(
+                stage, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600, dir_fd=fd
+            )
+            with os.fdopen(writer, "wb") as stream:
+                try:
+                    stream.write(data)
+                    stream.flush()
+                    os.fsync(writer)
+                    staged = os.fstat(writer)
+                    entry = os.stat(stage, dir_fd=fd, follow_symlinks=False)
+                    if (
+                        not os.path.samestat(entry, staged)
+                        or _read(fd, PurePosixPath(stage), _LOCAL_FILE_LIMIT) != data
+                        or plan._observe() is not None
+                        or store.head_sequence(plan.scope) != claim.event.sequence
+                    ):
+                        raise EffectError("The staged file, preimage or authorization changed.")
+                    rename_no_replace(fd, stage, fd, plan.path.name)
+                    os.fsync(fd)
+                    target = os.stat(plan.path.name, dir_fd=fd, follow_symlinks=False)
+                    if not os.path.samestat(staged, target) or plan._observe() != plan.postimage:
+                        raise EffectError("The published file cannot be verified.")
+                    return _digest_json([claim.claim_id, staged.st_dev, staged.st_ino])
+                finally:
+                    with suppress(FileNotFoundError):
+                        entry = os.stat(stage, dir_fd=fd, follow_symlinks=False)
+                        if os.path.samestat(entry, os.fstat(writer)):
+                            os.unlink(stage, dir_fd=fd)
+    except (OSError, ValueError) as exc:
+        raise EffectError("Local publication needs reconciliation.") from exc
 
 
 class EffectJournal:
@@ -503,6 +632,66 @@ class EffectJournal:
 
         return self._commit(intent, transition, legacy_retirement=True)
 
+    def dispatch_remote(
+        self,
+        intent: EffectIntent,
+        binding: DispatchBinding,
+        authenticated: Principal,
+        grant: ApprovalGrant,
+        coordinator: Principal,
+        receiver: OutcomeReceiver,
+        payload: bytes,
+        *,
+        authority: EffectAuthority,
+        now: datetime,
+    ) -> EffectState:
+        """Dispatch once. A failed send or lookup leaves the claim unresolved."""
+        receiver.require_match(intent)
+        _require_observer(intent, coordinator, authority)
+        if (
+            coordinator == authenticated
+            or not callable(receiver.send)
+            or not isinstance(payload, bytes)
+            or hashlib.sha256(payload).hexdigest() != intent.payload_digest
+        ):
+            raise EffectError("Dispatch requires independent reconciliation and reviewed bytes.")
+        task = self._require_live_lease(binding, _instant(now))
+        if receiver.resource.object_id not in task.package.resources:
+            raise EffectError("The running lease does not hold the receiver resource.")
+        claim = self.claim(intent, binding, authenticated, grant, authority=authority, now=now)
+        if self._journal.head_sequence(binding.lease.scope) != claim.event.sequence:
+            raise EffectError("Dispatch authority changed after the claim. Reconcile before retry.")
+        receiver.send(intent, claim.claim_id, payload)
+        return self.reconcile_remote(
+            intent, claim.claim_id, coordinator, receiver, authority=authority, now=now
+        )
+
+    def reconcile_remote(
+        self,
+        intent: EffectIntent,
+        claim_id: str,
+        coordinator: Principal,
+        receiver: OutcomeReceiver,
+        *,
+        authority: EffectAuthority,
+        now: datetime,
+    ) -> EffectState:
+        """Query only the reviewed receiver. Absence never proves nonapplication."""
+        receiver.require_match(intent)
+        _require_observer(intent, coordinator, authority)
+        state = self.inspect(intent)
+        if state is None or coordinator == state.binding.lease.worker:
+            raise EffectError("Lookup requires an independent coordinator and durable intent.")
+        _require_claim(state, claim_id, _instant(now))
+        if state.observation is not None:
+            return state
+        evidence = receiver.lookup(intent, claim_id)
+        if evidence is None:
+            return state
+        if not isinstance(evidence, ReceiverEvidence) or evidence.claim_id != claim_id:
+            raise EffectError("The receiver returned evidence for a different claim.")
+        return self.record_observation(intent, evidence, coordinator, authority=authority, now=now)
+
     def record_observation(
         self,
         intent: EffectIntent,
@@ -516,6 +705,52 @@ class EffectJournal:
         if intent.scope.action == _LOCAL_FILE_REPLACE:
             raise EffectError("A local file receipt requires the rooted file observer.")
         return self._record_observation(intent, evidence, reconciler, authority=authority, now=now)
+
+    def dispatch_local_file(
+        self,
+        intent: EffectIntent,
+        binding: DispatchBinding,
+        authenticated: Principal,
+        grant: ApprovalGrant,
+        coordinator: Principal,
+        plan: LocalFilePlan,
+        replacement: bytes,
+        *,
+        authority: EffectAuthority,
+        now: datetime,
+    ) -> LocalFileReconciliation | LocalFileHandoff:
+        """Publish a new file once. Existing files require a conflict-preserving handoff."""
+        _require_observer(intent, coordinator, authority)
+        if (
+            coordinator == authenticated
+            or not isinstance(replacement, bytes)
+            or len(replacement) > _LOCAL_FILE_LIMIT
+            or hashlib.sha256(replacement).hexdigest() != plan.postimage
+        ):
+            raise EffectError("Publication requires independent reconciliation and reviewed bytes.")
+        claim = self.claim(
+            intent, binding, authenticated, grant, authority=authority, now=now, local_file=plan
+        )
+        if plan.preimage is not None:
+            state = self.inspect(intent)
+            if (
+                state is None
+                or state.latest != claim.event
+                or plan._observe() != plan.preimage
+                or self._journal.head_sequence(binding.lease.scope) != claim.event.sequence
+            ):
+                raise EffectError("The claim or approved preimage changed before handoff.")
+            return LocalFileHandoff(state, plan, replacement)
+        reference = _publish_absent(plan, replacement, self._journal, claim)
+        return self.reconcile_local_file(
+            intent,
+            plan,
+            claim.claim_id,
+            coordinator,
+            authority=authority,
+            now=now,
+            delivery_evidence_ref=reference,
+        )
 
     def reconcile_local_file(
         self,
@@ -922,8 +1157,9 @@ def _require_observer(
         resource.tenant_id,
         resource.project_id,
         resource.object_id,
-    ) != (target.tenant_id, target.project_id, target.object_id):
-        raise EffectError("Observation authority is outside the exact receiver account or object.")
+        resource.audience,
+    ) != (target.tenant_id, target.project_id, target.object_id, target.audience):
+        raise EffectError("Observation authority differs in receiver account, object or audience.")
     action = Action(capability="effect", operation="reconcile")
     decision = authorize_action(
         reconciler,

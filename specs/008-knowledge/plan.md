@@ -41,3 +41,48 @@ Check reused identifiers across scopes, cached context after revocation, conflic
 
 Follow the [project graph](../../docs/project/index.md#backlog-and-dependency-graph).
 The [tasks](tasks.md) name the verification suite and expected behavior for each requirement.
+
+## Workspace context and Dashboard delivery
+
+Reuse the canonical reader, scoped FTS5 index, release claim validator and draft generator. Extend their admission boundary only after the workspace roots, assignment identity and data classes are defined. A digest pins source bytes. The manifest must also retain the authorized origin of each selected passage. Test duplicate content referenced by multiple policies and identical project IDs in different workspaces. Pass the same authorization checks to the bounded text fallback. Invalidate affected cached entries on policy, scope, source or input changes, and require live authorization even on a hit.
+
+Implement the resolver and its six presets against synthetic roots. Deny missing or conflicting mandatory rules and report over-budget inputs before returning content to an adapter. Test the final assembled input for duplicate role text, optional data beyond the budget and cross-project references. Add a private usage view and then compare paired resolver/baseline outputs per task. Record the estimator, formula for each relative reduction and median, along with quality and provider evidence. Offer only recommendations for capabilities the runtime can substantiate.
+
+The Dashboard consumes authorized source references and makes ordinary vault links on approved ALVEO-owned pages. Require a reviewed destination and version before writing. Exercise regeneration, preservation of concurrent edits and a plugin-free vault. Compare all unrelated vault and repository bytes after refresh.
+
+### T006 and T007 local assignment context
+
+Resolve an explicit or uniquely matching assignment against a current private
+Workspace binding under ADR-017. Accept bounded, digest-pinned source locators
+and a trusted, live access predicate for each source and class. Include the
+pinned packaged role once. Keep the four mandatory inputs indivisible and
+compare structured rule obligations before considering any optional excerpts.
+Use UTF-8 bytes divided by four, rounded up per passage, as the versioned local
+fallback estimate. Use the existing screened knowledge reader and hashed FTS5
+projection with equivalent bounded term matching if FTS5 is unavailable.
+Cache derived passage offsets and terms in memory only. Revalidate rights and
+current bytes on every lookup. Keep continuity dependent on a separately
+authenticated observation of the exact approved base. No model calls, shared
+publishing or permissions follow from assembling an internal owner preview.
+
+## Local delivery checks
+
+For T008 use an explicitly selected registered vault and project. Bind the preview
+to the current Workspace, scope, referenced source bytes and page hashes. Use a
+fresh version directory and no-replace publication so external editors cannot
+lose concurrent saves. An optional previous generation must still match its
+content address. Shared output excludes private workspace metadata and source
+links. Use the existing Markdown renderer, workspace role resolver and canonical
+Spec Kit task reader.
+
+For T009 scope usage to a checked selection and exact context digest. Validate
+supplier observations separately and preserve unknown values. Keep the report
+local. For T010 use paired inputs with identical task, source, permission, budget
+and estimator settings. Save the original measurements alongside the rubric.
+
+The owner selected all permitted full documents once, with the same limit,
+as the T010 baseline. Freeze the same six synthetic tasks, access checks and
+4,000-token budgets for both arms. Grade exact source lines and mandatory facts
+before computing the median of the six relative reductions. Retain the initial
+and final observations and distinguish retrieval coverage from answer quality.
+[Local implementation decision](../../docs/project/adr.md#adr-022--local-context-previews-handoff-and-review)

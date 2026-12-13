@@ -362,3 +362,63 @@ def test_identical_reattach_does_not_inherit_pending_work_or_reuse_draft_ids(
     _ref(project, f"{feature}/spec.md", "# Requirement")
     assert current.record(draft)["event_id"] != original["event_id"]
     assert current.propose(proposal)["event_id"] != original_proposal["event_id"]
+
+
+@pytest.mark.parametrize("target", ["spec", "output", "missing"])
+def test_scoped_reconciliation_hooks_report_only_observed_changes(tmp_path, target):
+    from alveo.cli.hooks import _local_roles
+    from alveo.knowledge.journal import DraftInput, KnowledgeJournal
+    from alveo.orchestration.events import HookJournal, HookPolicy
+    from alveo.storage import supports_fixed_wal
+
+    if not supports_fixed_wal():
+        pytest.skip("Requires fixed SQLite WAL")
+    project = tmp_path / "workspace"
+    project.mkdir()
+    _ref(project, ".specify/memory/constitution.md", "# Owner rules")
+    _ref(project, "specs/001-demo/plan.md", "# A plan")
+    spec = _ref(project, "specs/001-demo/spec.md", "# Requirement")
+    output = _ref(project, "docs/draft.md", "Original.")
+    _register_knowledge_project(project)
+    directory = tmp_path / "journal"
+    directory.mkdir(mode=0o700)
+    knowledge = KnowledgeJournal(project, directory, create=True)
+    owner, coordinator, roster = _local_roles(knowledge.scope)
+    policy = HookPolicy.model_validate(
+        {
+            "schema_version": 1,
+            "post": [
+                {"id": "draft", "kind": "artifact.stale"},
+                {"id": "source", "kind": "spec.changed"},
+                {"id": "file", "kind": "file.changed"},
+            ],
+        }
+    )
+    hooks = HookJournal(knowledge._store, registration_instance=knowledge._instance)
+    hooks.configure(
+        knowledge.scope, policy, owner, roster, hooks.preview(knowledge.scope, policy)["digest"]
+    )
+    knowledge.record(
+        DraftInput.model_validate(
+            {
+                "schema_version": 1,
+                "id": "draft",
+                "audience": "internal",
+                "output": {**output.artifact.to_dict(), "kind": "derived"},
+                "sources": [spec.artifact.to_dict()],
+                "claims": [],
+            }
+        )
+    )
+    if target == "missing":
+        (project / spec.artifact.path).unlink()
+    else:
+        (project / (spec if target == "spec" else output).artifact.path).write_text(
+            "Private revision"
+        )
+    assert knowledge.check()
+    assert hooks.replay(knowledge.scope, coordinator, roster).observed == 0
+    assert knowledge.reconcile()
+    result = hooks.replay(knowledge.scope, coordinator, roster)
+    assert result.observed == {"missing": 1, "output": 2, "spec": 3}[target]
+    assert hooks.replay(knowledge.scope, coordinator, roster).observed == 0

@@ -1,0 +1,201 @@
+"""The Core collection is offline, explicit and fail-closed."""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+NATIVE = {
+    "tests/acceptance/test_aidlc_evolution.py::test_real_sensor_zero_exit_is_not_acceptance",
+    "tests/integration/test_aidlc_upstream_contract.py::test_real_approved_local_cli",
+}
+COMPOSE = "tests/integration/sidecar/test_compose.py::"
+RUNTIME = "tests/live/test_runtime_acceptance.py::"
+CODEX = "tests/live/runtimes/test_codex.py::"
+PROBE = "tests/live/test_scoped_skill_activation.py::"
+
+
+@pytest.fixture
+def runner(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import verify_scenarios
+
+    monkeypatch.chdir(ROOT)
+    monkeypatch.setattr(os, "environ", {"PATH": os.environ["PATH"]})
+    monkeypatch.setattr(pytest, "main", lambda *a, **kw: pytest.fail("Unexpected test run"))
+    return verify_scenarios
+
+
+@pytest.fixture(scope="module")
+def collection():
+    output = subprocess.check_output(
+        [sys.executable, "-m", "pytest", "--collect-only", "-q", "tests"],
+        cwd=ROOT,
+        env={"PATH": os.environ["PATH"], "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"},
+        text=True,
+        timeout=45,
+    )
+    return {line for line in output.splitlines() if line.startswith("tests/") and "::" in line}
+
+
+def simulate(monkeypatch, collection, *, skip=None, problem=None):
+    """Drive the report hooks without re-entering the suite or invoking native hosts."""
+
+    def run(args, *, plugins):
+        (reports,) = plugins
+        assert os.environ["UV_OFFLINE"] == "1"
+        assert not any(
+            key.startswith(
+                ("ALVEO_COMPOSE_", "ALVEO_TEST_CODEX_", "ALVEO_OPENBOT_LIVE_", "ALVEO_LIVE_")
+            )
+            for key in os.environ
+        )
+        items = [SimpleNamespace(nodeid=node) for node in sorted(collection)]
+        reports.pytest_collection_modifyitems(items)
+        if problem == "removed":
+            items.pop(0)
+        if problem == "collection-skip":
+            reports.pytest_collectreport(SimpleNamespace(skipped=True))
+        reports.pytest_collection_finish(SimpleNamespace(items=items))
+        if problem == "partial":
+            reports.pytest_deselected(items[:1])
+        for item in items:
+            for phase in ("setup", "call", "teardown"):
+                outcome = "skipped" if phase == "call" and skip == item.nodeid else "passed"
+                reports.results.record(item.nodeid, phase, outcome)
+        if problem == "drift":
+            monkeypatch.setattr("verify_scenarios.candidate_digest", lambda root: "f" * 64)
+        return 0
+
+    monkeypatch.setattr(pytest, "main", run)
+
+
+def test_core_excludes_hosts_even_with_opt_ins_but_keeps_local_contracts(
+    runner, monkeypatch, tmp_path, collection
+):
+    for key in (
+        "ALVEO_COMPOSE_TEST",
+        "ALVEO_TEST_CODEX_SKILL_BINARY",
+        "ALVEO_OPENBOT_LIVE_PROFILE",
+    ):
+        monkeypatch.setenv(key, "1")
+    monkeypatch.setenv("ALVEO_TEST_CODEX_NATIVE", "approved-disposable-worker")
+    simulate(monkeypatch, collection)
+    output = tmp_path / "report.json"
+    assert runner.main([str(output), "--profile", "core"]) == 0
+    report = json.loads(output.read_text())
+    assert report["profile"] == "core" and report["local_journeys_complete"]
+    assert report["required_observations"] == [] and report["campaign_status"] == "not-run"
+    assert all(row["status"] == "not-run" for row in report["observations"].values())
+    excluded = set(report["excluded_tests"])
+    assert NATIVE <= excluded
+    assert {node for node in collection if node.startswith(CODEX)} <= excluded
+    assert "tests/live/sidecar/test_openbot.py::test_openbot" in excluded
+    assert PROBE + "test_offline_codex_skill_lifecycle" in excluded
+    assert PROBE + "test_optimized_python_refuses_probe_before_touching_the_host" not in excluded
+    assert COMPOSE + "test_real_compose_startup_and_ag_ui" in excluded
+    assert COMPOSE + "test_resolved_configuration" in excluded
+    assert report["files"][COMPOSE[:-2]] == {"pass": 2}
+    assert not any(node.startswith(RUNTIME) for node in excluded)
+    assert all(row["passed"] and row["local"] == "pass" for row in report["journeys"])
+    assert len(report["journeys"]) == 13
+
+
+@pytest.mark.parametrize(
+    "problem",
+    ["native-skip", "native-missing", "skip", "partial", "removed", "collection-skip", "drift"],
+)
+def test_core_refuses_incomplete_runs(runner, monkeypatch, tmp_path, collection, problem):
+    monkeypatch.setenv("ALVEO_TEST_AIDLC_BINARY", "/selected/aidlc")
+    monkeypatch.setenv("ALVEO_TEST_AIDLC_RUNTIME", "/selected/archive")
+    native = sorted(NATIVE)[0]
+    # Even a skip outside of the journey mapping invalidates the run.
+    skip = {
+        "native-skip": native,
+        "skip": PROBE + "test_optimized_python_refuses_probe_before_touching_the_host",
+    }.get(problem)
+    simulate(
+        monkeypatch,
+        collection - ({native} if problem == "native-missing" else set()),
+        skip=skip,
+        problem=problem,
+    )
+    output = tmp_path / "report.json"
+    assert runner.main([str(output), "--profile", "core"]) == 1
+    report = json.loads(output.read_text())
+    assert not report["local_journeys_complete"]
+    assert NATIVE.isdisjoint(report["excluded_tests"])
+
+
+def test_core_requires_both_native_inputs_and_refuses_live_campaign(runner, monkeypatch, tmp_path):
+    args = [str(tmp_path / "report.json"), "--profile", "core"]
+    monkeypatch.setenv("ALVEO_TEST_AIDLC_RUNTIME", "/selected/archive")
+    with pytest.raises(SystemExit) as invalid:
+        runner.main(args)
+    assert invalid.value.code == 2
+    monkeypatch.delenv("ALVEO_TEST_AIDLC_RUNTIME")
+    monkeypatch.setenv("ALVEO_LIVE_EVIDENCE", str(tmp_path))
+    monkeypatch.setenv("ALVEO_LIVE_CAMPAIGN_SHA256", "a" * 64)
+    with pytest.raises(SystemExit) as invalid:
+        runner.main(args)
+    assert invalid.value.code == 2
+
+
+def test_managed_without_campaign_cannot_qualify(runner, tmp_path):
+    output = tmp_path / "report.json"
+    assert runner.main([str(output), "--profile", "core-codex"]) == 1
+    report = json.loads(output.read_text())
+    assert report["pytest_exit"] is None and not report["local_journeys_complete"]
+    assert report["campaign_status"] == "not-run"
+    assert report["required_observations"] == [
+        "codex",
+        "skill-codex",
+        "speckit-codex",
+        "work-codex",
+    ]
+
+
+@pytest.mark.parametrize("drift", [False, True])
+def test_managed_rechecks_exactly_four_signed_observations(
+    runner, monkeypatch, tmp_path, collection, drift
+):
+    import hashlib
+
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    monkeypatch.syspath_prepend(str(ROOT / "tests"))
+    from live.test_runtime_acceptance import signed
+
+    names = {"codex", "skill-codex", "speckit-codex", "work-codex"}
+    keys = Ed25519PrivateKey.generate(), Ed25519PrivateKey.generate()
+    candidate = runner.candidate_digest(ROOT)
+    for name in sorted(names):
+        plan, record, sign = signed(tmp_path, name, identities=keys)
+        plan = plan.model_copy(update={"candidate": candidate})
+        encoded = sign(record.model_copy(update={"campaign": plan.digest}))
+        (tmp_path / f"{name}.json").write_bytes(encoded)
+    campaign = plan.model_dump_json().encode()
+    (tmp_path / "campaign.json").write_bytes(campaign)
+    monkeypatch.setenv("ALVEO_LIVE_EVIDENCE", str(tmp_path.resolve()))
+    monkeypatch.setenv("ALVEO_LIVE_CAMPAIGN_SHA256", hashlib.sha256(campaign).hexdigest())
+    simulate(monkeypatch, collection)
+    if drift:
+        run = pytest.main
+
+        def change(*args, **kwargs):
+            status = run(*args, **kwargs)
+            (tmp_path / "codex-invocation").write_bytes(b"drift")
+            return status
+
+        monkeypatch.setattr(pytest, "main", change)
+    output = tmp_path / "report.json"
+    assert runner.main([str(output), "--profile", "core-codex"]) == int(drift)
+    report = json.loads(output.read_text())
+    assert report["campaign_status"] == ("fail" if drift else "verified")
+    verified = {k for k, v in report["observations"].items() if "receipt" in v}
+    assert verified == (set() if drift else names)

@@ -4,6 +4,7 @@ import hashlib
 import heapq
 import json
 from collections.abc import Mapping
+from dataclasses import dataclass
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
@@ -14,11 +15,13 @@ from pydantic import Field, StringConstraints, field_serializer, field_validator
 
 from alveo.bootstrap.discovery import _directory
 from alveo.bootstrap.project import _lock_project, registration_status
+from alveo.bootstrap.workspace import EmployeeBinding, EmployeeSelection, bind_employee
 from alveo.config.loader import _json_mapping, _read_manifest, _reject_json_constant
 from alveo.config.models import ConfigModel, LocalRoot, RuntimeId, StableId
 from alveo.context.project import project_references
 from alveo.domain.canonical import CanonicalManifest, ProviderId
 from alveo.domain.roles import DefinitionRef, SchemaV1
+from alveo.domain.runtime import CapabilityReport, ProfileBinding
 from alveo.orchestration.workflow import (
     BranchStep,
     CapabilityRequest,
@@ -29,6 +32,7 @@ from alveo.orchestration.workflow import (
     StepDefinition,
     WorkStep,
 )
+from alveo.providers.runtimes.profiles import assess_profile
 from alveo.providers.specs._inspection import LocalInspection, local_path
 
 type Trigger = Literal[
@@ -77,7 +81,40 @@ class Estimates(ConfigModel):
     tokens: EstimateRange | None = None
 
 
+type Complexity = Literal["simple", "standard", "complex"]
+type ModelName = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$")]
+
+
+class ModelPreferences(ConfigModel):
+    simple: ModelName | None = None
+    standard: ModelName | None = None
+    complex: ModelName | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ModelSettings:
+    """Trusted runtime observations supplied by the coordinator, never the input file."""
+
+    report: CapabilityReport
+    current: ProfileBinding
+    preferences: ModelPreferences
+
+    def recommend(self, runtime: RuntimeId, complexity: Complexity) -> str | None:
+        model = getattr(self.preferences, complexity)
+        if not isinstance(model, str) or self.report.provider != runtime:
+            return None
+        required = frozenset({"model-selection", f"model:{model}"})
+        observation = self.report.observation
+        if (
+            observation != self.current
+            or not assess_profile(self.report, self.current, required).eligible
+        ):
+            return None
+        return model
+
+
 class StepObservation(ConfigModel):
+    complexity: Complexity | None = Field(default=None, exclude_if=lambda value: value is None)
     step: StableId
     component: StableId
     owner: StableId
@@ -114,6 +151,10 @@ class AdvisorCapacity(ConfigModel):
     remaining_cost_micros: Count | None = None
     remaining_seconds: Count | None = None
     remaining_tokens: Count | None = None
+    remaining_calls: Count = Field(default=384, exclude_if=lambda value: value == 384)
+    max_iterations: Annotated[int, Field(ge=0, le=6)] = Field(
+        default=6, exclude_if=lambda value: value == 6
+    )
 
     @model_validator(mode="after")
     def check_totals(self) -> Self:
@@ -125,6 +166,7 @@ class AdvisorCapacity(ConfigModel):
 
 
 class AdvisorPolicy(ConfigModel):
+    coordination_seconds: Count = Field(default=0, exclude_if=lambda value: value == 0)
     mode: Literal["manual", "recommend", "automatic"] = "recommend"
     allowed_roles: Identifiers = ()
     allowed_components: Identifiers = ()
@@ -242,6 +284,14 @@ class AdvisorInputs(ConfigModel):
         return self
 
 
+class ParallelBenefit(ConfigModel):
+    steps: tuple[StableId, ...]
+    serial_seconds: EstimateRange
+    parallel_seconds: EstimateRange
+    coordination_seconds: Count
+    minimum_overlap_seconds: Count
+
+
 class WorkerRecommendation(ConfigModel):
     step: StableId
     component: StableId
@@ -257,11 +307,22 @@ class WorkerRecommendation(ConfigModel):
     contracts: tuple[StableId, ...] = ()
     migrations: tuple[StableId, ...] = ()
     test_dependencies: tuple[StableId, ...] = ()
-    work_kind: Literal["temporary-worker"] = "temporary-worker"
-    rationale: tuple[str, ...] = (
-        "dependencies-ready",
-        "reviewed-independent-scope",
-        "capacity-available",
+    work_kind: Literal["temporary-worker", "assigned-employee"] = "temporary-worker"
+    assignment: EmployeeBinding | None = Field(default=None, exclude_if=lambda value: value is None)
+    call_limit: Annotated[int, Field(ge=1, le=6)] = 1
+    complexity: Complexity | None = Field(default=None, exclude_if=lambda value: value is None)
+    model_selection: Literal["unverified", "verified-setting"] = "unverified"
+    recommended_model: ModelName | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    rationale: tuple[str, ...] = Field(
+        default_factory=lambda fields: (
+            "dependencies-ready",
+            "reviewed-project-assignment"
+            if fields.get("assignment")
+            else "reviewed-independent-scope",
+            "capacity-available",
+        )
     )
 
 
@@ -277,9 +338,12 @@ class TeamProposal(ConfigModel):
     fingerprint: Digest
     inputs: AdvisorInputDigests
     scope: ProposalScope | None = None
-    operational_inputs: Literal["operator-reported"] = "operator-reported"
+    operational_inputs: Literal["operator-reported", "scheduler-and-operator"] = "operator-reported"
     changed_inputs: tuple[str, ...]
     workers: tuple[WorkerRecommendation, ...]
+    parallel_benefit: ParallelBenefit | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     restrictions: Mapping[str, tuple[str, ...]]
     reported_failed_attempts: tuple[FailedAttempts, ...] = Field(
         default=(), exclude_if=lambda value: not value
@@ -523,11 +587,17 @@ def _candidate_restrictions(
     inputs: AdvisorInputs,
     scope: ProposalScope | None,
     component_owners: dict[str, set[str]],
+    assignment: EmployeeBinding | None,
 ) -> list[str]:
     reasons = []
     if any(inputs.outcomes.get(name) != outcome for name, outcome in dependencies.items()):
         reasons.append("dependencies-pending")
-    if not item.parallel_candidate:
+    if assignment is not None:
+        if step.target != assignment.role.id:
+            reasons.append("employee-role-mismatch")
+        if item.runtime != assignment.runtime:
+            reasons.append("employee-runtime-mismatch")
+    elif not item.parallel_candidate:
         reasons.append("parallel-scope-not-declared")
     if item.write_paths is None:
         reasons.append("write-scope-unknown")
@@ -594,7 +664,34 @@ def _critical_path(
     return longest[1], rank, "duration-upper-bound" if timed else "dependency-count"
 
 
-def propose(graph: CompiledWorkflow, inputs: AdvisorInputs) -> TeamProposal:
+def _benefit(workers: tuple[WorkerRecommendation, ...], overhead: int) -> ParallelBenefit | None:
+    """Compare only this ready batch, excluding validators and downstream steps."""
+    durations = [worker.estimate.seconds for worker in workers if worker.estimate.seconds]
+    if len(durations) != len(workers) or len(workers) < 2:
+        return None
+    serial = _sum_estimates([worker.estimate for worker in workers]).seconds
+    if serial is None:
+        return None
+    longest_low = max(item.lower for item in durations)
+    longest_high = max(item.upper for item in durations)
+    if longest_high + overhead > 2**53 - 1:
+        return None
+    return ParallelBenefit(
+        steps=tuple(worker.step for worker in workers),
+        serial_seconds=serial,
+        parallel_seconds=EstimateRange(lower=longest_low + overhead, upper=longest_high + overhead),
+        coordination_seconds=overhead,
+        minimum_overlap_seconds=max(0, serial.lower - longest_low - overhead),
+    )
+
+
+def propose(
+    graph: CompiledWorkflow,
+    inputs: AdvisorInputs,
+    *,
+    employee: EmployeeSelection | None = None,
+    model_settings: Mapping[RuntimeId, ModelSettings] | None = None,
+) -> TeamProposal:
     """Compare ready scoped candidates and a sequential plan without granting execution."""
     inputs = AdvisorInputs.model_validate_json(inputs.model_dump_json())
     scope = _observe_scope(inputs.project) if inputs.project is not None else None
@@ -638,14 +735,79 @@ def propose(graph: CompiledWorkflow, inputs: AdvisorInputs) -> TeamProposal:
         dependencies,
         estimates if definite_route else {name: Estimates() for name in estimates},
     )
+    assignment = None
+    if employee is not None:
+        agents = [step for step in pending if isinstance(step, WorkStep) and step.type == "agent"]
+        if (
+            scope is None
+            or len(agents) != 1
+            or inputs.active_steps
+            or inputs.capacity.active_agents
+        ):
+            raise AdvisorError(
+                "Select a registered project with one pending agent step and no active work."
+            )
+        assignment = bind_employee(
+            employee.store,
+            employee.workspace,
+            employee.employee,
+            root=Path(scope.root),
+            project_id=scope.project_id,
+            registration_instance=scope.registration_instance,
+            registration_sha256=scope.registration_sha256,
+        )
+        item = observed.get(agents[0].id)
+        if item is not None:
+            observed[item.step] = item.model_copy(
+                update={
+                    "runtime": item.runtime or assignment.runtime,
+                    "skills": tuple(dict.fromkeys((*item.skills, *assignment.skills))),
+                }
+            )
     digests = _inputs_digest(graph, inputs, scope)
+    if assignment is not None:
+        digests = digests.model_copy(
+            update={"canonical": _digest([digests.canonical, assignment.model_dump(mode="json")])}
+        )
+    workers, restrictions = _recommend(
+        steps, observed, order, rank, dependencies, inputs, scope, assignment
+    )
+    recommendations = []
+    for worker in workers:
+        complexity = observed[worker.step].complexity
+        if complexity is not None:
+            settings = (model_settings or {}).get(worker.runtime)
+            model = settings.recommend(worker.runtime, complexity) if settings else None
+            reason = "model-selection-verified" if model else "model-selection-unverified"
+            worker = worker.model_copy(
+                update={
+                    "complexity": complexity,
+                    "model_selection": "verified-setting" if model else "unverified",
+                    "recommended_model": model,
+                    "rationale": (*worker.rationale, reason),
+                }
+            )
+        recommendations.append(worker)
+    workers = tuple(recommendations)
+    verified = [(w.step, w.recommended_model) for w in workers if w.recommended_model]
+    if verified:
+        digests = digests.model_copy(update={"work": _digest([digests.work, verified])})
     changed = tuple(
         name
         for name in AdvisorInputDigests.model_fields
         if (getattr(digests, name) is not None or inputs.previous is not None)
         and (inputs.previous is None or getattr(digests, name) != getattr(inputs.previous, name))
     )
-    workers, restrictions = _recommend(steps, observed, order, rank, dependencies, inputs, scope)
+    benefit = None
+    if workers and assignment is None:
+        benefit = _benefit(workers, inputs.policy.coordination_seconds)
+        if benefit is None or not benefit.minimum_overlap_seconds:
+            reason = (
+                "parallel-benefit-unknown" if benefit is None else "parallel-benefit-insufficient"
+            )
+            for worker in workers:
+                restrictions[worker.step] = (reason,)
+            workers = ()
     state: ProposalState = "recommendation" if workers else "sequential-only"
     if inputs.policy.mode == "manual" and inputs.trigger != "request":
         state = "manual-request-required"
@@ -661,6 +823,7 @@ def propose(graph: CompiledWorkflow, inputs: AdvisorInputs) -> TeamProposal:
         scope=scope,
         changed_inputs=changed,
         workers=workers,
+        parallel_benefit=benefit if workers else None,
         restrictions=restrictions,
         reported_failed_attempts=tuple(
             FailedAttempts(step=name, count=count)
@@ -684,9 +847,11 @@ def _recommend(
     dependencies: dict[str, dict[str, Outcome]],
     inputs: AdvisorInputs,
     scope: ProposalScope | None,
+    assignment: EmployeeBinding | None,
 ) -> tuple[tuple[WorkerRecommendation, ...], dict[str, tuple[str, ...]]]:
     capacity = inputs.capacity
     used = capacity.used_agents
+    calls = capacity.remaining_calls
     slots = (
         min(capacity.max_parallel_agents - capacity.active_agents, capacity.max_total_agents - used)
         if used is not None
@@ -716,8 +881,13 @@ def _recommend(
             restrictions[name] = ("step-observation-missing",)
             continue
         reasons = _candidate_restrictions(
-            step, item, dependencies[name], inputs, scope, component_owners
+            step, item, dependencies[name], inputs, scope, component_owners, assignment
         )
+        attempts = 1 + step.retry.max_retries
+        if attempts > capacity.max_iterations:
+            reasons.append("iteration-limit")
+        if attempts > calls:
+            reasons.append("call-limit")
         bounds = {metric: getattr(item.estimate, metric) for metric in _METRICS}
         for metric, ceiling in remaining.items():
             bound = bounds[metric]
@@ -739,6 +909,9 @@ def _recommend(
         workers.append(
             WorkerRecommendation(
                 step=name,
+                assignment=assignment,
+                work_kind="assigned-employee" if assignment else "temporary-worker",
+                call_limit=attempts,
                 component=item.component,
                 owner=item.owner,
                 role=step.target,
@@ -757,10 +930,11 @@ def _recommend(
                 test_dependencies=item.test_dependencies,
             )
         )
+        calls -= attempts
         active.append(item)
         for metric, ceiling in remaining.items():
             if ceiling is not None:
                 remaining[metric] = ceiling - bounds[metric].upper
-    if len(workers) + capacity.active_agents < 2:
+    if assignment is None and len(workers) + capacity.active_agents < 2:
         return (), restrictions
     return tuple(workers), restrictions

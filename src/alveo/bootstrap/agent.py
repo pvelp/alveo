@@ -7,6 +7,7 @@ from typing import Literal
 from alveo.bootstrap.project import compile_plan
 from alveo.config import BootstrapManifest
 from alveo.config.models import RuntimeId, SpecProviderId
+from alveo.domain.runtime import RuntimeMode
 
 type BootstrapKind = Literal["software", "standalone"]
 type BootstrapRuntime = Literal["codex", "claude-code"]
@@ -24,13 +25,22 @@ def draft_manifest(
     *,
     runtime: RuntimeId | None = None,
     provider: SpecProviderId | None = None,
+    mode: RuntimeMode | None = None,
+    dispatch_budget: dict[str, int] | None = None,
 ) -> BootstrapManifest:
     draft: dict[str, object] = {
         "schema_version": 1,
         "project": {"id": project_id, "kind": kind, "roots": ["."]},
     }
     if runtime is not None:
-        draft["runtime"] = {"default": runtime}
+        settings: dict[str, object] = {"default": runtime}
+        if mode is not None:
+            settings["overrides"] = {runtime: {"mode": mode}}
+        draft["runtime"] = settings
+    elif mode is not None:
+        raise ValueError("An automation mode requires an explicit runtime.")
+    if dispatch_budget:
+        draft["dispatch_budget"] = dispatch_budget
     if provider is not None:
         draft["specification"] = {
             "provider": provider,

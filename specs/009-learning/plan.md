@@ -52,3 +52,33 @@ Check retries, revoked approval, public artifact leakage via metadata, fixture c
 
 Follow the [project graph](../../docs/project/index.md#backlog-and-dependency-graph).
 The [tasks](tasks.md) name the verification suite and expected behavior for each requirement.
+
+## Local adoption and withdrawal
+
+[ADR-008](../../docs/project/adr.md#evolution-boundary) governs local adoption.
+The trusted coordinator in `learning/resolution.py` obtains separate source
+human and target owner signatures over the same release, procedure, destination,
+version slot and signing window. It records an immutable selection in the
+target journal. The source retains private provenance. Every resolution checks
+the signed release, current source rights, both registrations and both registry
+revocation sets under ordered project locks. A healthy monitoring record retains
+the release identity. A revoked or withdrawn selection fails closed.
+
+A Power can declare required Skill IDs and digests for plain Skills already
+installed by each project. Bind the baseline dependencies to the authority,
+the new dependencies to the sanitized procedure and both to the evaluation
+plan. The existing surface comparison requires independent negative coverage.
+Keep grants, executable assets and unpinned dependencies outside this local
+adoption path. Selection leaves the registry generations and running plans
+unchanged. [Local transfer and withdrawal evidence](evidence/local-adoption.md)
+
+## T006 terminal consumption
+
+Consume a completed native Operation from an exact, owner-pinned audit shard
+using the local lifecycle coordinator. A reviewed subscription binds the
+accepted scheduler attempt, upstream revision, source hashes and owner consent.
+Permit bounded waiting for that exact proof. Trigger the existing Evolution
+import automatically on receipt, never on a timer alone. Preserve the manual
+gate path, minimal outcomes for disabled or invalid evidence and the original
+task and release. A restart can replay the same observation without publishing
+a second receipt. Use only disposable local sources for verification.

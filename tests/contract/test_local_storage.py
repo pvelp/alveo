@@ -428,3 +428,47 @@ def test_backup_cannot_target_another_directory_or_the_source_file(
         store.backup(filename)
 
     assert set(tmp_path.iterdir()) == {tmp_path / "events.sqlite3"}
+
+
+@pytest.mark.parametrize("suffix", ["-wal", "-shm"])
+@pytest.mark.parametrize(
+    "replacement", ["gone", "private", "hardlink", "symlink", "public", "unstable"]
+)
+def test_concurrent_sqlite_sidecar_removal_rechecks_current_entry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, suffix: str, replacement: str
+) -> None:
+    store = LocalEventStore(tmp_path)
+    path = tmp_path / ("events.sqlite3" + suffix)
+    # A concurrent last close can unlink a WAL entry during lstat on Darwin.
+    path.touch(mode=0o600)
+    with path.open("rb") as handle:
+        path.unlink()
+        removed = os.fstat(handle.fileno())
+    assert removed.st_nlink == 0
+    if replacement in ("private", "public", "hardlink"):
+        path.touch(mode=0o600)
+        if replacement == "public":
+            path.chmod(0o644)
+        if replacement == "hardlink":
+            (tmp_path / "other").hardlink_to(path)
+    if replacement == "symlink":
+        path.symlink_to(tmp_path / "events.sqlite3")
+    original = Path.lstat
+    calls = 0
+
+    def raced(current):
+        nonlocal calls
+        if current == path:
+            calls += 1
+            assert calls <= 2
+            if calls == 1 or replacement == "unstable":
+                return removed
+        return original(current)
+
+    monkeypatch.setattr(Path, "lstat", raced)
+    if replacement in ("gone", "private"):
+        store._check_paths()
+    else:
+        with pytest.raises(StorageError, match="Unsafe owner storage"):
+            store._check_paths()
+    assert calls == 2

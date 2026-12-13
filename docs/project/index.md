@@ -9,6 +9,10 @@ The core targets local use via uv. Selected runtimes and services remain indepen
 [Decisions](adr.md) · [Integration audit](integrations.md) · [AI-DLC upstream audit](aidlc-upstream.md) · [Threat model](threatmodel.md) ·
 [Independent architecture review](architecture-review.md)
 
+[ADR-017 · Workspace identity and source ownership](adr.md#adr-017--workspace-identity-and-source-ownership)
+
+[ADR-027](adr.md#adr-027--independently-qualified-core-releases) defines the release scopes for [feature 011](../../specs/011-release/spec.md).
+
 ## Intake provenance
 
 The original master brief is retained locally as `PROJECT_IMPLEMENTATION_PROMPT.md`
@@ -18,6 +22,10 @@ Each feature owns its requirements, plan, acceptance scenarios and task checkbox
 The index owns features, ordering and publication evidence references.
 Project-wide documents use `docs/project/` so discovery can restrict itself to numbered
 feature directories under `specs/`.
+
+The [Workspace change request 2.1 assessment](change-request-v2.1.md) records the
+pre-change baseline, clause mapping, outstanding decisions and incremental delivery order.
+Follow the feature links below for current task status.
 
 ## Backlog and dependency graph
 

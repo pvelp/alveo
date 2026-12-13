@@ -162,7 +162,7 @@ class BudgetAccounting:
 class _Metric:
     constraint: Constraint
     limit: Callable[[BudgetLimits], int | None]
-    bound: Callable[[BudgetDemand], int | None]
+    bound: Callable[[DispatchBounds], int | None]
     usage: Callable[[BudgetUsage], UsageAmount]
 
 
@@ -269,16 +269,8 @@ class BudgetLedger(ConfigModel):
             ),
         )
 
-    def reserve(self, demand: BudgetDemand, *, now: datetime) -> Self:
-        """Reserve capacity prior to dispatch. The caller must commit before dispatching."""
-        instant = self._clock(now)
-        if any(item.demand.reservation_id == demand.reservation_id for item in self.reservations):
-            raise BudgetError("reservation", "Budget reservation ID is already recorded.")
-
-        accounting = self.accounting()
-        if accounting.overruns:
-            raise BudgetError("overrun", "An observed reservation overrun needs reconciliation.")
-        self._check_agents(demand, accounting)
+    def check_bounds(self, demand: DispatchBounds, accounting: BudgetAccounting) -> None:
+        """Check declared consumption against the supplied ledger totals before a reservation."""
         if (
             self.limits.max_steps is not None
             and accounting.steps + demand.steps > self.limits.max_steps
@@ -299,6 +291,18 @@ class BudgetLedger(ConfigModel):
                 raise BudgetError(
                     metric.constraint, f"Budget would exceed its {metric.constraint} limit."
                 )
+
+    def reserve(self, demand: BudgetDemand, *, now: datetime) -> Self:
+        """Reserve capacity prior to dispatch. The caller must commit before dispatching."""
+        instant = self._clock(now)
+        if any(item.demand.reservation_id == demand.reservation_id for item in self.reservations):
+            raise BudgetError("reservation", "Budget reservation ID is already recorded.")
+
+        accounting = self.accounting()
+        if accounting.overruns:
+            raise BudgetError("overrun", "An observed reservation overrun needs reconciliation.")
+        self._check_agents(demand, accounting)
+        self.check_bounds(demand, accounting)
         self._check_time(demand, instant)
         item = BudgetReservation(demand=demand, admitted_at=instant)
         return self.model_copy(update={"reservations": (*self.reservations, item)})

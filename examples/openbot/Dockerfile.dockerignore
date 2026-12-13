@@ -1,0 +1,15 @@
+**
+!pyproject.toml
+!uv.lock
+!README.md
+!README.ru.md
+!LICENSE
+!src/alveo/**
+!examples/openbot/demo.py
+**/__pycache__/
+**/.env*
+**/*.key
+**/*.pem
+**/*.sqlite*
+**/.alveo/
+**/*.log

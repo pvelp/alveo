@@ -41,7 +41,7 @@ def _finite_float(value: str) -> float:
     return result
 
 
-def _records(chunks: Iterable[bytes]) -> Iterator[dict[str, object]]:
+def _records(chunks: Iterable[bytes], line_limit: int) -> Iterator[dict[str, object]]:
     size = 0
     count = 0
     pending = b""
@@ -50,10 +50,10 @@ def _records(chunks: Iterable[bytes]) -> Iterator[dict[str, object]]:
         if size > _MAX_STREAM_BYTES:
             raise StreamError("Provider JSONL exceeds the stream size limit.")
         *lines, pending = (pending + chunk).split(b"\n")
-        if len(pending) > _MAX_LINE_BYTES:
+        if len(pending) > line_limit:
             raise StreamError("Provider JSONL exceeds the line size limit.")
         for line in lines:
-            if len(line) > _MAX_LINE_BYTES:
+            if len(line) > line_limit:
                 raise StreamError("Provider JSONL exceeds the line size limit.")
             count += 1
             if count > _MAX_LINES:
@@ -79,11 +79,14 @@ def _records(chunks: Iterable[bytes]) -> Iterator[dict[str, object]]:
 def parse_stream(
     chunks: Iterable[bytes],
     translate: Callable[[dict[str, object]], RuntimeEvent],
+    *,
+    progress: Callable[[RuntimeEvent], None] | None = None,
+    line_limit: int = _MAX_LINE_BYTES,
 ) -> ParsedStream:
     events: list[RuntimeEvent] = []
     session: str | None = None
     terminal = False
-    for record in _records(chunks):
+    for record in _records(chunks, line_limit):
         event = translate(record)
         if terminal:
             raise StreamError("Provider emitted an event after the terminal record.")
@@ -97,6 +100,8 @@ def parse_stream(
             raise StreamError("Provider completed without an observed session start.")
         terminal = event.kind in {"completed", "failed"}
         events.append(event)
+        if progress and event.kind in {"started", "progress"}:
+            progress(event)
     if not terminal:
         raise StreamError("Provider stream ended without a terminal record.")
     return ParsedStream(tuple(events))
@@ -112,6 +117,12 @@ def session_id(value: object) -> str:
             if str(identifier) == value.lower():
                 return str(identifier)
     raise StreamError("Provider emitted an invalid session identifier.")
+
+
+def token_count(count: object) -> int:
+    if not isinstance(count, int) or isinstance(count, bool) or not 0 <= count < 2**63:
+        raise StreamError("Provider emitted an invalid token count.")
+    return count
 
 
 def usage(
@@ -131,10 +142,7 @@ def usage(
     def number(field: str) -> int | None:
         if field not in value:
             return None
-        count: object = value[field]
-        if not isinstance(count, int) or isinstance(count, bool) or not 0 <= count < 2**63:
-            raise StreamError("Provider emitted an invalid token count.")
-        return count
+        return token_count(value[field])
 
     return Usage(
         input_tokens=number("input_tokens"),

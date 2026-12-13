@@ -176,10 +176,20 @@ def test_install_update_remove_and_rollback_preserve_exact_scoped_lock_history(t
     assert json.loads(power_lock.read_bytes())["entries"] == []
     replace = reopened.plan_install(second)
     assert replace.operation == "update"
+    diff = reopened.preview(replace)["diff"]
+    assert diff["added"] == [] and diff["removed"] == []
+    (update,) = diff["updated"]
+    assert update["before"]["identity"] == ref.model_dump(mode="json")
+    assert update["after"]["identity"] == newer.model_dump(mode="json")
+    with pytest.raises(RegistryLifecycleError, match="stale"):
+        reopened.preview(plan)
     revised = reopened.apply(replace, replace.digest, inputs=second)
     assert revised["entries"][0]["root"]["identity"] == newer.model_dump(mode="json")
     assert skill_lock.read_bytes() == skill_bytes
     remove = reopened.plan_remove("skill", newer)
+    assert reopened.preview(remove)["diff"]["removed"][0]["identity"] == newer.model_dump(
+        mode="json"
+    )
     assert reopened.apply(remove, remove.digest)["entries"] == []
     rollback = reopened.plan_rollback(initial["revision"])
     restored = reopened.apply(rollback, rollback.digest)
@@ -387,3 +397,178 @@ def test_generation_reference_binds_active_revision_and_both_verified_lock_docum
     Path(result["locks"]["skills"]).write_text("{}\n")
     with pytest.raises(RegistryLifecycleError, match="lock generation"):
         registry.generation_reference()
+
+
+def test_cli_catalog_lists_and_installs_only_reviewed_visible_signed_revisions(tmp_path, owner):
+    from alveo.cli import app
+
+    root, store = owner
+    runner = CliRunner()
+    package, identity = bundle(tmp_path, "1.0.0", signed=True)
+    index = tmp_path.resolve() / "catalog.json"
+    assert package.signature is not None
+    item = {
+        "identity": identity.model_dump(mode="json"),
+        "kind": "skill",
+        "archive_sha256": sha(package.archive.read_bytes()),
+        "archive": str(package.archive.relative_to(index.parent)),
+        "lock": str(package.lock.relative_to(index.parent)),
+        "signature": str(package.signature.relative_to(index.parent)),
+    }
+    manifest = {
+        "schema_version": 1,
+        "id": "studio",
+        "namespace": "studio",
+        "visibility": "project",
+        "tenant": "local",
+        "project": "registry-fixture",
+        "packages": [item],
+    }
+    index.write_text(json.dumps(manifest))
+    scope = ["--root", str(root), "--store", str(store)]
+
+    def catalog(command, *args):
+        return runner.invoke(
+            app,
+            [
+                "registry",
+                "locks",
+                command,
+                str(index),
+                *scope,
+                "--catalog-sha256",
+                sha(index.read_bytes()),
+                *args,
+            ],
+        )
+
+    shown = catalog("catalog", "--query", "review")
+    assert shown.exit_code == 0, shown.output
+    assert json.loads(shown.stdout)["packages"] == [{"kind": "skill", "identity": item["identity"]}]
+    assert json.loads(catalog("catalog", "--query", "other").stdout)["packages"] == []
+    selection = ["skill", *identity.key, "--trust", str(package.trust)]
+    preview = catalog("install-from-catalog", *selection)
+    assert preview.exit_code == 0, preview.output
+    diff = json.loads(preview.stdout)["diff"]
+    assert diff["added"][0]["identity"] == item["identity"]
+    assert diff["removed"] == [] and diff["updated"] == []
+    approval = json.loads(preview.stdout)["digest"]
+    index.write_text(json.dumps(manifest, indent=2))
+    assert catalog("install-from-catalog", *selection, "--approve", approval).exit_code != 0
+    index.write_text(json.dumps({**manifest, "project": "another-project"}))
+    assert catalog("catalog").exit_code != 0
+    index.write_text(json.dumps({**manifest, "packages": [item, item]}))
+    assert catalog("install-from-catalog", *selection).exit_code != 0
+    index.write_text(json.dumps({**manifest, "packages": [{**item, "archive": "../bundle.tar"}]}))
+    assert catalog("install-from-catalog", *selection).exit_code != 0
+    index.write_text(json.dumps({**manifest, "packages": [{**item, "archive_sha256": "0" * 64}]}))
+    assert catalog("install-from-catalog", *selection).exit_code != 0
+    index.write_text(json.dumps({**manifest, "packages": [{**item, "kind": "power"}]}))
+    assert catalog("install-from-catalog", "power", *selection[1:]).exit_code != 0
+    index.write_text(json.dumps(manifest))
+    wrong_pin = runner.invoke(
+        app, ["registry", "locks", "catalog", str(index), "--catalog-sha256", "0" * 64, *scope]
+    )
+    assert wrong_pin.exit_code != 0
+    assert RegistryLifecycle(*owner).inspect()["entries"] == []
+    commit = catalog("install-from-catalog", *selection, "--approve", approval)
+    assert commit.exit_code == 0, commit.output
+    assert json.loads(commit.stdout)["entries"][0]["trust_mode"] == "ed25519"
+
+
+def test_git_catalog_installs_from_reviewed_tree_and_rejects_modified_checkout(tmp_path, owner):
+    from dulwich import porcelain
+    from dulwich.repo import Repo
+
+    from alveo.cli import app
+
+    root, store = owner
+    checkout = tmp_path.resolve() / "catalog-checkout"
+    checkout.mkdir()
+    package, identity = bundle(checkout, "1.0.0", signed=True)
+    assert package.signature is not None
+    catalog = checkout / "catalog.json"
+    manifest = {
+        "schema_version": 1,
+        "id": "studio",
+        "namespace": "studio",
+        "visibility": "public",
+        "packages": [
+            {
+                "kind": "skill",
+                "identity": identity.model_dump(mode="json"),
+                "archive_sha256": sha(package.archive.read_bytes()),
+                "archive": str(package.archive.relative_to(checkout)),
+                "lock": str(package.lock.relative_to(checkout)),
+                "signature": str(package.signature.relative_to(checkout)),
+            }
+        ],
+    }
+    catalog.write_text(json.dumps(manifest))
+    with Repo.init(checkout) as repo:
+        porcelain.add(
+            repo,
+            paths=[str(catalog), str(package.archive), str(package.lock), str(package.signature)],
+        )
+        revision = porcelain.commit(
+            repo,
+            message=b"Release catalog",
+            author=b"Fixture <fixture@example.invalid>",
+            committer=b"Fixture <fixture@example.invalid>",
+        )
+        tree = repo[revision].tree.decode("ascii")
+    runner = CliRunner()
+
+    def install(tree_id, *options):
+        return runner.invoke(
+            app,
+            [
+                "registry",
+                "locks",
+                "install-from-catalog",
+                str(catalog),
+                "skill",
+                *identity.key,
+                "--store",
+                str(store),
+                "--root",
+                str(root),
+                "--trust",
+                str(package.trust),
+                "--git-tree",
+                tree_id,
+                "--catalog-sha256",
+                sha(catalog.read_bytes()),
+                *options,
+            ],
+        )
+
+    assert install("0" * 40).exit_code != 0
+    catalog.write_text(json.dumps(manifest, indent=2))
+    assert install(tree).exit_code != 0
+    catalog.write_text(json.dumps(manifest))
+    original = package.archive.read_bytes()
+    package.archive.write_bytes(original + b"changed")
+    assert install(tree).exit_code != 0
+    package.archive.write_bytes(original)
+    preview = install(tree)
+    assert preview.exit_code == 0, preview.output
+    assert json.loads(preview.stdout)["git_tree"] == tree
+    receipt = install(tree, "--approve", json.loads(preview.stdout)["digest"])
+    assert receipt.exit_code == 0, receipt.output
+    committed = json.loads(receipt.stdout)
+    assert committed["entries"][0]["root"]["identity"] == identity.model_dump(mode="json")
+    scope = ["--store", str(store), "--root", str(root)]
+    revoke = ["registry", "locks", "revoke", sha(original), *scope]
+    revoke_preview = runner.invoke(app, revoke)
+    assert revoke_preview.exit_code == 0, revoke_preview.output
+    assert sha(original) in json.loads(revoke_preview.stdout)["diff"]["revoked"]
+    applied = runner.invoke(
+        app, [*revoke, "--approve", json.loads(revoke_preview.stdout)["digest"]]
+    )
+    assert applied.exit_code == 0, applied.output
+    assert json.loads(applied.stdout)["entries"] == []
+    refused = install(tree)
+    assert refused.exit_code == 2 and "revoked" in refused.output.lower()
+    rollback = runner.invoke(app, ["registry", "locks", "rollback", committed["revision"], *scope])
+    assert rollback.exit_code == 2 and "revoked" in rollback.output.lower()

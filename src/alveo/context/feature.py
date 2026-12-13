@@ -33,7 +33,7 @@ class _Checkout:
     metadata_sha256: str
 
 
-def _observe_checkout(fd: int) -> _Checkout:
+def _observe_checkout(fd: int, *, include_provider_metadata: bool = True) -> _Checkout:
     location = os.fstat(fd)
     try:
         marker = os.stat(_GIT, dir_fd=fd, follow_symlinks=False)
@@ -49,7 +49,7 @@ def _observe_checkout(fd: int) -> _Checkout:
             raise ValueError("Cannot verify the selected checkout's Git revision.") from None
         state = "git" if revision is not None else "unborn"
     metadata = []
-    for path in _METADATA:
+    for path in _METADATA if include_provider_metadata else ():
         try:
             raw = _read(fd, path, 65_536)
         except FileNotFoundError:

@@ -396,7 +396,7 @@ def _strip_comments(line: str, comment: bool) -> tuple[str, bool]:
     return "".join(visible), comment
 
 
-def _task_line_offsets(text: str) -> Iterator[tuple[int, str]]:
+def _task_line_offsets(text: str, *, include_headings: bool = False) -> Iterator[tuple[int, str]]:
     fence = ""
     comment = False
     for source in re.finditer(r"[^\r\n]*(?:\r\n?|\n|$)", text):
@@ -416,7 +416,9 @@ def _task_line_offsets(text: str) -> Iterator[tuple[int, str]]:
             # Comment removal cannot turn a piece of other Markdown into a task row.
             was_task_row = not comment and _TASK_ROW.fullmatch(line) is not None
             line, comment = _strip_comments(line, comment)
-            if not was_task_row:
+            if not was_task_row and not (
+                include_headings and re.match(r" {0,3}#{1,2}(?:[ \t]|$)", line)
+            ):
                 continue
         yield source.start(), line
 

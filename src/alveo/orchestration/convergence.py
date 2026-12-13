@@ -327,7 +327,9 @@ def approve_repair(
                         raise ConvergenceError("The repair waiver is no longer current.")
                 elif check.method == "sha256" and item != _evidence(local, check, None, "pass"):
                     raise ConvergenceError("A confirmed check changed after verification.")
-        repair, blocker = _repair(scheduler, snapshot, task, receipt.evidence, None, now)
+        repair, blocker = _repair(
+            scheduler, snapshot, task, receipt.evidence, None, now, receipt.integration
+        )
         if repair != "review-repair":
             raise ConvergenceError(f"Repair is blocked by current limits or evidence ({blocker}).")
         return _advance(

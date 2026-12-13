@@ -5,8 +5,9 @@ import hmac
 import json
 import os
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
+from datetime import datetime
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from typing import Annotated, Literal, cast
@@ -18,10 +19,33 @@ from alveo.bootstrap.discovery import _directory, _read
 from alveo.bootstrap.project import _lock_project
 from alveo.config.models import ConfigModel, LocalRoot
 from alveo.domain.roles import SchemaV1
+from alveo.orchestration.effects import (
+    _INTENT,
+    _TRANSITIONS,
+    EffectJournal,
+    EffectPhase,
+    ReceiverEvidence,
+)
 from alveo.orchestration.runs import _cancel_id, _digest, _journal_id, _Project, _project
-from alveo.orchestration.scheduler import TaskPhase, _Projection, _Record
+from alveo.orchestration.scheduler import (
+    DurableScheduler,
+    LeaseToken,
+    TaskPhase,
+    _Projection,
+    _Record,
+)
 from alveo.providers.specs._inspection import local_path
+from alveo.security.approvals import EffectIntent, _utc
 from alveo.security.audit import AuditError, verify_effect_audit
+from alveo.security.authority import AuthorityRole, authorize_action
+from alveo.security.policy import (
+    Action,
+    Disposition,
+    PolicyContext,
+    PolicyScope,
+    Principal,
+    Resource,
+)
 from alveo.storage import (
     _EVENT_COLUMNS,
     LocalEventStore,
@@ -559,3 +583,201 @@ def restore_run(
         if _project(project.root) != project:
             raise RecoveryError("The project registration changed during restore.")
     return result
+
+
+type ReceiverLookup = Callable[[EffectIntent, str], ReceiverEvidence | None]
+
+
+def _require_revocation(store: LocalEventStore, reservation: StoredEvent, now: datetime) -> None:
+    """Only an unclaimed, explicitly revoked reservation is safe without a receipt."""
+    payload = _read_row(reservation, kind="effect.reserved")
+    nonce = payload.get("grant")
+    issued = store.get_event(reservation.scope, f"approval-issued-{nonce}")
+    revoked = store.get_event(reservation.scope, f"approval-revoked-{nonce}")
+    if issued is None or revoked is None:
+        raise RecoveryError("A prepared approval requires revocation and reconciliation.")
+    approval = _read_row(issued, kind="approval.issued")
+    revocation = _read_row(revoked, kind="approval.revoked")
+    try:
+        issued_at = _utc(datetime.fromisoformat(str(approval.get("issued_at"))))
+        revoked_at = _utc(datetime.fromisoformat(str(revocation.get("revoked_at"))))
+    except ValueError as exc:
+        raise RecoveryError("Invalid approval or revocation time.") from exc
+    if (
+        not issued.sequence < reservation.sequence < revoked.sequence
+        or issued.event_id != reservation.causation_id
+        or issued.event_id != revoked.causation_id
+        or issued.correlation_id != reservation.correlation_id
+        or revoked.correlation_id != reservation.correlation_id
+        or approval.get("intent") != payload.get("intent")
+        or revocation.get("grant") != nonce
+        or not issued_at <= revoked_at <= _utc(now)
+    ):
+        raise RecoveryError("The live approval revocation requires reconciliation.")
+
+
+def _verify_live_history(
+    path: Path,
+    manifest: RecoveryManifest,
+    store: LocalEventStore,
+    head: int,
+    now: datetime,
+    lookup_receiver: ReceiverLookup | None,
+) -> None:
+    """Require the exact archived prefix and reconcile effects through the newer live head."""
+    scope = manifest.scope
+    checkpoint = manifest.checkpoint
+    journal = EffectJournal(store)
+    reserved: set[str] = set()
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)) as database:
+        database.execute("PRAGMA trusted_schema = OFF")
+        archived = database.execute(
+            f"SELECT {_EVENT_COLUMNS} FROM execution_event ORDER BY sequence"
+        )
+        cursor = 0
+        while cursor < head:
+            page = store.read_events(scope, after_sequence=cursor, limit=min(head - cursor, 100))
+            if not page:
+                raise RecoveryError("The live history is incomplete.")
+            for event in page:
+                cursor += 1
+                if event.sequence != cursor:
+                    raise RecoveryError("The live history has a gap.")
+                if cursor <= checkpoint.head_sequence:
+                    row = archived.fetchone()
+                    if row is None or event != _stored_event(scope, cast(_EventRow, row)):
+                        raise RecoveryError("The live history diverges from the reviewed snapshot.")
+                if not event.kind.startswith("effect."):
+                    continue
+                if event.kind in _TRANSITIONS and event.correlation_id in reserved:
+                    # The complete stream was checked at the reservation, including later receipts.
+                    continue
+                if event.kind != "effect.reserved":
+                    raise RecoveryError("An unbound effect requires reconciliation.")
+                payload = _read_row(event, kind="effect.reserved")
+                intent = _INTENT.validate_json(json.dumps(payload.get("intent")))
+                if (
+                    intent.effect_key != event.correlation_id
+                    or intent.scope.principal.project_id != scope.project_id
+                    or intent.scope.principal.tenant_id != scope.tenant_id
+                ):
+                    raise RecoveryError("An effect is outside the recovery scope.")
+                state = journal._project(intent, head)
+                if state is None or state.reservation != event:
+                    raise RecoveryError("An effect lacks its exact reservation.")
+                if state.transition_at is not None and state.transition_at > _utc(now):
+                    raise RecoveryError("Recovery clock predates the last effect transition.")
+                reserved.add(intent.effect_key)
+                if state.phase in (EffectPhase.PREPARED, EffectPhase.RETIRED):
+                    _require_revocation(store, event, now)
+                    continue
+                if state.observation is None or state.claim is None:
+                    raise RecoveryError("An outstanding effect requires reconciliation.")
+                if (
+                    lookup_receiver is None
+                    or lookup_receiver(intent, state.claim.claim_id) != state.observation
+                ):
+                    raise RecoveryError(
+                        "Current receiver evidence must match the committed receipt."
+                    )
+
+
+def resume_run(
+    root: Path,
+    restored: Path,
+    scheduler: DurableScheduler,
+    package_id: str,
+    worker: Principal,
+    *,
+    reviewed_digest: str,
+    expected_head: int,
+    policy: PolicyContext,
+    now: datetime,
+    deadline: datetime,
+    lookup_receiver: ReceiverLookup | None = None,
+) -> LeaseToken:
+    """Reattach reviewed work to its one live owner without activating an archive.
+
+    The trusted coordinator supplies its current project head, identities, policy and
+    independent receiver lookups. Each lookup must verify its own live receiver and
+    account authority, including for claims from other runs in the project.
+    A lost or rolled-back journal requires reconciliation.
+    No restored grant or lease can authorize execution.
+    """
+    project = _project(root)
+    store = scheduler._store
+    scope = project.scope
+    coordinator = scheduler._coordinator
+    resource = Resource(
+        tenant_id=scope.tenant_id,
+        project_id=scope.project_id,
+        object_id=package_id,
+        version=reviewed_digest,
+        audience="internal",
+    )
+    action = Action(capability="recovery", operation="resume")
+    grant = authorize_action(
+        coordinator,
+        PolicyScope(coordinator, resource, action),
+        resource,
+        action,
+        AuthorityRole.COORDINATOR,
+        scheduler._roster,
+        policy,
+    )
+    if grant.disposition is not Disposition.ALLOW or scope != scheduler._scope:
+        raise RecoveryError("Current authority does not permit this checkpoint recovery.")
+    with TemporaryDirectory(prefix=".recovery-", dir=store.location[0]) as staging:
+        stage = Path(staging)
+        manifest = _read_packet(restored, stage, project, reviewed_digest)
+        checkpoint = manifest.checkpoint
+        if _journal_id(store.location) != checkpoint.journal_sha256:
+            raise RecoveryError("Recovery requires the original authoritative journal.")
+        if (
+            type(expected_head) is not int
+            or not checkpoint.head_sequence <= expected_head <= _EVENT_LIMIT
+            or store.head_sequence(scope) != expected_head
+        ):
+            raise RecoveryError("The live journal head differs from the reviewed recovery head.")
+        saved = next((task for task in checkpoint.tasks if task.package_id == package_id), None)
+        current = scheduler.inspect(package_id)
+        if (
+            checkpoint.run_state != "planned"
+            or saved is None
+            or current is None
+            or current.package.digest != saved.package_sha256
+            or current.package.run_id != checkpoint.run_id
+            or current.generation != saved.generation
+            or current.phase is not TaskPhase.READY
+            or current.holds_resources
+            or current.lease is not None
+            or current.cancel_requested
+            or current.dispatch_reservation is not None
+        ):
+            raise RecoveryError("A current ready package with no outstanding lease is required.")
+        _verify_live_history(
+            stage / _DATABASE, manifest, store, expected_head, now, lookup_receiver
+        )
+
+        def preflight() -> None:
+            # The scheduler reruns this guard after every failed compare-and-set.
+            if store.head_sequence(scope) != expected_head:
+                raise RecoveryError("The live journal head changed during recovery.")
+            if _project(project.root) != project or _current_drift(
+                project.root, manifest.artifacts
+            ):
+                raise RecoveryError(
+                    "The registration or artifact generation changed during recovery."
+                )
+
+        with _lock_project(project.root):
+            return scheduler.acquire(
+                package_id,
+                worker,
+                expected_revision=current.revision,
+                live_admission_digest=current.package.admission_digest,
+                deadline=deadline,
+                now=now,
+                preflight=preflight,
+                causation_id=manifest.digest,
+            )

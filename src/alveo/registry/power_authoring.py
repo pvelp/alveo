@@ -479,7 +479,7 @@ def inspect_power(
         target = Path(temp).resolve() / "package"
         with _destination(target) as (parent, name):
             _publish(parent, name, verified)
-        entry = _resolve_entry(
+        entry, _ = _resolve_entry(
             audience, target, verified.lock, verified.trust_sha256, verified.trust_mode
         )
     if entry.root != request.root or set(entry.closure) != set(request.pins):

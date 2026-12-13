@@ -64,3 +64,61 @@ def read_audit(
             "entries": [entry.model_dump(mode="json") for entry in page.entries],
         }
     )
+
+
+@app.command("release")
+def release(
+    plan: Annotated[Path, typer.Argument(help="Reviewed release plan JSON.")],
+    store: Annotated[Path, typer.Option(help="Existing owner-private coordinator journal.")],
+    policy_sha256: Annotated[
+        str, typer.Option("--policy-sha256", help="Independently reviewed plan file SHA-256.")
+    ],
+    approvals: Annotated[
+        Path | None, typer.Option(help="Detached signed owner decisions in JSON.")
+    ] = None,
+    root: ProjectRoot = Path("."),
+    profile: Annotated[
+        str | None, typer.Option(help="Require core, core-codex or full qualification.")
+    ] = None,
+    campaign: Annotated[
+        Path | None, typer.Option(help="Private signed evidence directory for live profiles.")
+    ] = None,
+    record_verification: Annotated[
+        bool,
+        typer.Option(
+            "--record-verification", help="Record a private receipt on successful verification."
+        ),
+    ] = False,
+) -> None:
+    """Verify release evidence and emit a private preparation record without publishing."""
+    from pydantic import TypeAdapter, ValidationError
+
+    from alveo.config.loader import decode_document
+    from alveo.quality.evidence import Approval
+    from alveo.quality.release import ReleaseAssembler
+    from alveo.security.intake import _read_file
+
+    try:
+        decisions: tuple[Approval, ...] = ()
+        if approvals is not None:
+            decisions = tuple(
+                TypeAdapter(list[Approval]).validate_python(
+                    decode_document(_read_file(approvals, 1024 * 1024), as_json=True)
+                )
+            )
+        assembler = ReleaseAssembler(root, LocalEventStore(store, create=False))
+        result = assembler.prepare(
+            _read_file(plan, 1024 * 1024),
+            policy_sha256=policy_sha256,
+            approvals=decisions,
+            record_verification=record_verification,
+            profile=profile,
+            campaign=campaign,
+        )
+    except (OSError, sqlite3.Error, RecursionError, ValidationError):
+        fail(ValueError("Release files or evidence are missing, malformed or inaccessible."))
+    except ValueError as exc:
+        fail(exc)
+    emit(result)
+    if result["status"] != "prepared":
+        raise typer.Exit(2)

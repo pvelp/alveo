@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import multiprocessing
+import os
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, replace
@@ -100,6 +102,8 @@ def _session(
     local_file: LocalFilePlan | None = None,
     *,
     gate_kinds: tuple[GateKind, ...] = (),
+    payload: bytes | None = None,
+    preview: str = "d" * 64,
 ) -> tuple[LocalEventStore, DispatchBinding, EffectIntent, ApprovalGrant, EffectAuthority]:
     store = LocalEventStore(directory)
     scheduler = DurableScheduler(store, COORDINATOR, ROSTER, LIMITS, allow_legacy_admission=True)
@@ -134,8 +138,8 @@ def _session(
         scope=PolicyScope(WORKER, RESOURCE, ACTION),
         effect_key="effect-1",
         target_account="workspace",
-        payload_digest="c" * 64,
-        preview_digest="d" * 64,
+        payload_digest=hashlib.sha256(payload).hexdigest() if payload is not None else "c" * 64,
+        preview_digest=preview,
         context_revision=binding.context_revision,
         policy_revision="policy-1",
     )
@@ -1136,3 +1140,364 @@ def test_retirement_rechecks_a_concurrent_legacy_claim(tmp_path, monkeypatch):
             now=NOW,
         )
     assert journal.inspect(intent).phase is EffectPhase.CLAIMED
+
+
+def _receiver(directory: Path):
+    from alveo.orchestration.effects import OutcomeReceiver
+
+    def send(intent: EffectIntent, claim_id: str, payload: bytes) -> None:
+        # An independently committed receiver with a unique key and an immutable receipt.
+        LocalEventStore(directory).append(
+            SCOPE,
+            EventInput(
+                kind="contract.updated",
+                actor_id="receiver",
+                event_id=intent.effect_key,
+                correlation_id=claim_id,
+                payload={"content": payload.decode(), "expected": intent.scope.resource.version},
+            ),
+        )
+
+    def lookup(intent: EffectIntent, claim_id: str) -> ReceiverEvidence | None:
+        row = LocalEventStore(directory, create=False).get_event(SCOPE, intent.effect_key)
+        if row is None:
+            return None
+        stored = json.loads(row.payload_json)
+        assert stored["expected"] == "v1"
+        return ReceiverEvidence(
+            claim_id=row.correlation_id,
+            effect_key=row.event_id,
+            target_account="workspace",
+            payload_digest=hashlib.sha256(stored["content"].encode()).hexdigest(),
+            outcome=ReceiverOutcome.APPLIED,
+            evidence_ref=row.event_id,
+            evidence_digest=hashlib.sha256(row.payload_json.encode()).hexdigest(),
+            observed_version="v2",
+        )
+
+    return OutcomeReceiver("workspace", RESOURCE, ACTION, "a" * 64, send, lookup)
+
+
+def _crash_before_local_receipt(root, binding, intent, grant, authority, payload):
+    class InterruptedStore(LocalEventStore):
+        def append(self, scope, event, **options):
+            if event.kind == "effect.consumed":
+                os._exit(79)
+            return super().append(scope, event, **options)
+
+    journal = EffectJournal(InterruptedStore(root, create=False))
+    journal.dispatch_remote(
+        intent,
+        binding,
+        WORKER,
+        grant,
+        COORDINATOR,
+        _receiver(root / "remote"),
+        payload,
+        authority=authority,
+        now=NOW,
+    )
+
+
+def test_lookup_after_receiver_commit_recovers_without_second_delivery(tmp_path):
+    destination = tmp_path / "remote"
+    destination.mkdir(mode=0o700)
+    receiver = _receiver(destination)
+    payload = b"reviewed contract"
+    store, binding, intent, grant, authority = _session(
+        tmp_path, payload=payload, preview=receiver.preview_digest(payload)
+    )
+    journal = EffectJournal(store)
+    journal.stage(intent, binding, WORKER, grant, authority=authority, now=NOW)
+    sender = multiprocessing.get_context("spawn").Process(
+        target=_crash_before_local_receipt,
+        args=(tmp_path, binding, intent, grant, authority, payload),
+    )
+    sender.start()
+    sender.join(timeout=20)
+    if sender.is_alive():
+        sender.kill()
+        sender.join()
+    assert sender.exitcode == 79
+    recovered = EffectJournal(LocalEventStore(tmp_path, create=False))
+    state = recovered.inspect(intent)
+    assert state.phase is EffectPhase.CLAIMED
+    assert len(LocalEventStore(destination, create=False).read_events(SCOPE)) == 1
+    with pytest.raises(EffectError, match="reconciliation"):
+        recovered.dispatch_remote(
+            intent,
+            binding,
+            WORKER,
+            grant,
+            COORDINATOR,
+            receiver,
+            payload,
+            authority=authority,
+            now=NOW,
+        )
+    for changed in (
+        replace(receiver, target_account="different"),
+        replace(receiver, qualification_digest="b" * 64),
+        replace(receiver, resource=replace(RESOURCE, object_id="elsewhere")),
+    ):
+        with pytest.raises(EffectError):
+            recovered.reconcile_remote(
+                intent, state.claim.claim_id, COORDINATOR, changed, authority=authority, now=NOW
+            )
+    assert recovered.inspect(intent) == state
+    for _ in range(2):
+        result = recovered.reconcile_remote(
+            intent,
+            state.claim.claim_id,
+            COORDINATOR,
+            _receiver(destination),
+            authority=authority,
+            now=NOW,
+        )
+        assert result.phase is EffectPhase.APPLIED
+        assert result.observation.observed_version == "v2"
+    assert len(store.read_events(SCOPE, kinds=("effect.consumed",))) == 1
+    assert all("reviewed contract" not in row.payload_json for row in store.read_events(SCOPE))
+
+
+def test_unqualified_dispatch_and_missing_remote_outcome_do_not_allow_retry(tmp_path):
+    destination = tmp_path / "remote"
+    destination.mkdir(mode=0o700)
+    remote = LocalEventStore(destination)
+    receiver = _receiver(destination)
+    payload = b"reviewed contract"
+    store, binding, intent, grant, authority = _session(
+        tmp_path, payload=payload, preview=receiver.preview_digest(payload)
+    )
+    journal = EffectJournal(store)
+    staged = journal.stage(intent, binding, WORKER, grant, authority=authority, now=NOW)
+    for observer, adapter, data in (
+        (WORKER, receiver, payload),
+        (COORDINATOR, receiver, b"different"),
+        (COORDINATOR, replace(receiver, lookup=None), payload),
+        (COORDINATOR, replace(receiver, qualification_digest="b" * 64), payload),
+    ):
+        with pytest.raises(EffectError):
+            journal.dispatch_remote(
+                intent,
+                binding,
+                WORKER,
+                grant,
+                observer,
+                adapter,
+                data,
+                authority=authority,
+                now=NOW,
+            )
+    assert journal.inspect(intent) == staged
+    assert remote.read_events(SCOPE) == ()
+    claim = journal.claim(intent, binding, WORKER, grant, authority=authority, now=NOW)
+    pending = journal.reconcile_remote(
+        intent, claim.claim_id, COORDINATOR, receiver, authority=authority, now=NOW
+    )
+    assert pending.phase is EffectPhase.CLAIMED
+    assert journal.has_unresolved_claim(binding.lease)
+    with pytest.raises(EffectError, match="reconciliation"):
+        journal.claim(intent, binding, WORKER, grant, authority=authority, now=NOW)
+
+
+def _absent_file(tmp_path: Path):
+    receiver = tmp_path / "receiver"
+    receiver.mkdir(mode=0o700)
+    target = receiver / "contract.json"
+    data = b"reviewed new content"
+    plan = LocalFilePlan.capture(SCOPE, receiver, target.name, data)
+    store, binding, intent, grant, authority = _session(tmp_path, plan)
+    journal = EffectJournal(store)
+    journal.stage(intent, binding, WORKER, grant, authority=authority, now=NOW)
+    return target, plan, data, store, binding, intent, grant, authority
+
+
+def test_atomic_local_creation_requires_exact_payload_and_coordinator(tmp_path):
+    target, plan, data, store, binding, intent, grant, authority = _absent_file(tmp_path)
+    journal = EffectJournal(store)
+    for coordinator, payload in ((WORKER, data), (COORDINATOR, b"wrong bytes")):
+        with pytest.raises(EffectError):
+            journal.dispatch_local_file(
+                intent,
+                binding,
+                WORKER,
+                grant,
+                coordinator,
+                plan,
+                payload,
+                authority=authority,
+                now=NOW,
+            )
+    assert journal.inspect(intent).phase is EffectPhase.PREPARED
+    assert list(target.parent.iterdir()) == []
+    receipt = journal.dispatch_local_file(
+        intent, binding, WORKER, grant, COORDINATOR, plan, data, authority=authority, now=NOW
+    )
+    assert receipt.state.phase is EffectPhase.APPLIED
+    assert receipt.state.observation.observed_version == hashlib.sha256(data).hexdigest()
+    assert target.read_bytes() == data
+    assert target.stat().st_mode & 0o077 == 0
+    assert list(target.parent.iterdir()) == [target]
+
+
+def test_atomic_local_creation_never_replaces_a_racing_editor(tmp_path, monkeypatch):
+    from alveo.storage._atomic import rename_no_replace
+
+    target, plan, data, store, binding, intent, grant, authority = _absent_file(tmp_path)
+    journal = EffectJournal(store)
+
+    def competing_create(*args):
+        target.write_bytes(b"editor")
+        rename_no_replace(*args)
+
+    monkeypatch.setattr("alveo.orchestration.effects.rename_no_replace", competing_create)
+    with pytest.raises(EffectError):
+        journal.dispatch_local_file(
+            intent, binding, WORKER, grant, COORDINATOR, plan, data, authority=authority, now=NOW
+        )
+    assert target.read_bytes() == b"editor"
+    assert list(target.parent.iterdir()) == [target]
+    assert journal.has_unresolved_claim(binding.lease)
+
+
+def test_local_creation_interrupted_after_rename_rebuilds_plan_from_intent(tmp_path, monkeypatch):
+    target, plan, data, store, binding, intent, grant, authority = _absent_file(tmp_path)
+    journal = EffectJournal(store)
+    append = store.append
+
+    def interrupt(scope, event, **options):
+        if event.kind == "effect.consumed":
+            raise OSError("lost receipt")
+        return append(scope, event, **options)
+
+    monkeypatch.setattr(store, "append", interrupt)
+    with pytest.raises(OSError, match="lost receipt"):
+        journal.dispatch_local_file(
+            intent, binding, WORKER, grant, COORDINATOR, plan, data, authority=authority, now=NOW
+        )
+    assert target.read_bytes() == data
+    reopened = EffectJournal(LocalEventStore(tmp_path, create=False))
+    state = reopened.inspect(intent)
+    assert state.phase is EffectPhase.CLAIMED
+    with pytest.raises(EffectError):
+        LocalFilePlan.recover(intent, state.binding, target.parent, "another.json")
+    restored = LocalFilePlan.recover(intent, state.binding, target.parent, target.name)
+    observed = reopened.reconcile_local_file(
+        intent,
+        restored,
+        state.claim.claim_id,
+        COORDINATOR,
+        authority=authority,
+        now=NOW,
+        delivery_evidence_ref="verified-owner-observation",
+    )
+    assert observed.state.phase is EffectPhase.APPLIED
+    assert len(store.read_events(SCOPE, kinds=("effect.consumed",))) == 1
+
+
+def test_existing_local_file_yields_only_a_preimage_checked_handoff(tmp_path):
+    target, data, plan = _local_effect(tmp_path)
+    store, binding, intent, grant, authority = _session(tmp_path, plan)
+    journal = EffectJournal(store)
+    journal.stage(intent, binding, WORKER, grant, authority=authority, now=NOW)
+    handoff = journal.dispatch_local_file(
+        intent, binding, WORKER, grant, COORDINATOR, plan, data, authority=authority, now=NOW
+    )
+    assert handoff.state.phase is EffectPhase.CLAIMED
+    assert handoff.apply_to(target.read_bytes()) == data
+    assert target.read_bytes() == b"old content"
+    target.write_bytes(b"editor")
+    with pytest.raises(EffectError):
+        handoff.apply_to(target.read_bytes())
+    assert target.read_bytes() == b"editor"
+    assert journal.has_unresolved_claim(binding.lease)
+
+
+def test_revocation_after_claim_before_remote_send_leaves_receiver_untouched(tmp_path, monkeypatch):
+    destination = tmp_path / "remote"
+    destination.mkdir(mode=0o700)
+    remote = LocalEventStore(destination)
+    receiver = _receiver(destination)
+    payload = b"reviewed contract"
+    store, binding, intent, grant, authority = _session(
+        tmp_path, payload=payload, preview=receiver.preview_digest(payload)
+    )
+    journal = EffectJournal(store)
+    journal.stage(intent, binding, WORKER, grant, authority=authority, now=NOW)
+    append = store.append
+
+    def revoke_after_claim(scope, event, **options):
+        row = append(scope, event, **options)
+        if event.kind == "effect.dispatch-claimed":
+            ApprovalLedger(store).revoke(grant, issuer=OWNER, authority=authority, now=NOW)
+        return row
+
+    monkeypatch.setattr(store, "append", revoke_after_claim)
+    with pytest.raises(EffectError):
+        journal.dispatch_remote(
+            intent,
+            binding,
+            WORKER,
+            grant,
+            COORDINATOR,
+            receiver,
+            payload,
+            authority=authority,
+            now=NOW,
+        )
+    assert remote.read_events(SCOPE) == ()
+    assert journal.has_unresolved_claim(binding.lease)
+
+
+def test_receiver_lookup_requires_permission_for_original_audience(tmp_path):
+    destination = tmp_path / "remote"
+    destination.mkdir(mode=0o700)
+    receiver = _receiver(destination)
+    payload = b"reviewed contract"
+    store, binding, intent, grant, authority = _session(
+        tmp_path, payload=payload, preview=receiver.preview_digest(payload)
+    )
+    journal = EffectJournal(store)
+    journal.stage(intent, binding, WORKER, grant, authority=authority, now=NOW)
+    claim = journal.claim(intent, binding, WORKER, grant, authority=authority, now=NOW)
+    receiver.send(intent, claim.claim_id, payload)
+
+    def observation_authority(audience: str) -> EffectAuthority:
+        resource = replace(RESOURCE, audience=audience, version="v2")
+        action = Action(capability="effect", operation="reconcile")
+        scope = PolicyScope(COORDINATOR, resource, action)
+        rules = (PolicyRule("observe-current", scope, Disposition.ALLOW),)
+        policy = PolicyContext(
+            revision="policy-2",
+            platform=rules,
+            user_org=rules,
+            project=rules,
+            role=rules,
+            skills_powers=rules,
+            task=rules,
+        )
+        return replace(authority, resource=resource, policy=policy)
+
+    def forbidden_lookup(intent, claim_id):
+        pytest.fail("A different audience reached the receiver lookup")
+
+    with pytest.raises(EffectError):
+        journal.reconcile_remote(
+            intent,
+            claim.claim_id,
+            COORDINATOR,
+            replace(receiver, lookup=forbidden_lookup),
+            authority=observation_authority("external"),
+            now=NOW,
+        )
+    assert journal.has_unresolved_claim(binding.lease)
+    result = journal.reconcile_remote(
+        intent,
+        claim.claim_id,
+        COORDINATOR,
+        receiver,
+        authority=observation_authority("internal"),
+        now=NOW,
+    )
+    assert result.phase is EffectPhase.APPLIED

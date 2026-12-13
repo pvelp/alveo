@@ -1,0 +1,664 @@
+{
+  "after": "85a5acac332caffc82fa4180b8ec56c03080361e999f7c7c9b47397202141981",
+  "candidate": "85a5acac332caffc82fa4180b8ec56c03080361e999f7c7c9b47397202141981",
+  "collection_sha256": "4f5ffdeae1f0fec466e7165bf5fde5bf221c62cc7cbbfbadfd6087da2f711bb7",
+  "elapsed_seconds": 189.53,
+  "environment": {
+    "architecture": "arm64",
+    "pytest": "9.2.0",
+    "python": "3.13.8",
+    "sqlite": "3.54.1",
+    "system": "Darwin"
+  },
+  "files": {
+    "tests/acceptance/test_aidlc_evolution.py": {
+      "pass": 5
+    },
+    "tests/acceptance/test_context_benchmark.py": {
+      "pass": 3
+    },
+    "tests/acceptance/test_documentation.py": {
+      "pass": 5
+    },
+    "tests/acceptance/test_platform_and_canon.py": {
+      "pass": 6
+    },
+    "tests/acceptance/test_release_artifacts.py": {
+      "pass": 9
+    },
+    "tests/acceptance/test_release_record.py": {
+      "pass": 24
+    },
+    "tests/acceptance/test_workflows_and_knowledge.py": {
+      "pass": 4
+    },
+    "tests/contract/runtimes/test_adapter_port.py": {
+      "pass": 3
+    },
+    "tests/contract/runtimes/test_claude.py": {
+      "pass": 11
+    },
+    "tests/contract/runtimes/test_codex.py": {
+      "pass": 16
+    },
+    "tests/contract/runtimes/test_evidence_matrix.py": {
+      "pass": 2
+    },
+    "tests/contract/runtimes/test_extension.py": {
+      "pass": 20
+    },
+    "tests/contract/runtimes/test_local_model.py": {
+      "pass": 17
+    },
+    "tests/contract/runtimes/test_native_projection.py": {
+      "pass": 7
+    },
+    "tests/contract/runtimes/test_profile_admission.py": {
+      "pass": 19
+    },
+    "tests/contract/sidecar/test_ag_ui.py": {
+      "pass": 1
+    },
+    "tests/contract/sidecar/test_cursors.py": {
+      "pass": 1
+    },
+    "tests/contract/sidecar/test_http_api.py": {
+      "pass": 6
+    },
+    "tests/contract/sidecar/test_mcp.py": {
+      "pass": 7
+    },
+    "tests/contract/sidecar/test_openbot_package.py": {
+      "pass": 25
+    },
+    "tests/contract/sidecar/test_registration_observations.py": {
+      "pass": 7
+    },
+    "tests/contract/test_ai_bootstrap.py": {
+      "pass": 2
+    },
+    "tests/contract/test_alternate_spec_providers.py": {
+      "pass": 16
+    },
+    "tests/contract/test_distribution_checksums.py": {
+      "pass": 2
+    },
+    "tests/contract/test_knowledge_queries.py": {
+      "pass": 6
+    },
+    "tests/contract/test_learning_evals.py": {
+      "pass": 18
+    },
+    "tests/contract/test_local_storage.py": {
+      "pass": 48
+    },
+    "tests/contract/test_policy.py": {
+      "pass": 35
+    },
+    "tests/contract/test_registry_foundation.py": {
+      "pass": 25
+    },
+    "tests/contract/test_schema.py": {
+      "pass": 68
+    },
+    "tests/contract/test_speckit_context.py": {
+      "pass": 30
+    },
+    "tests/contract/test_speckit_tasks.py": {
+      "pass": 22
+    },
+    "tests/contract/test_workspace_manifest.py": {
+      "pass": 30
+    },
+    "tests/contract/test_workspace_source_map.py": {
+      "pass": 31
+    },
+    "tests/contracts/test_agent_skills_format.py": {
+      "pass": 7
+    },
+    "tests/contracts/test_backlog_sync.py": {
+      "pass": 14
+    },
+    "tests/contracts/test_canonical_cli.py": {
+      "pass": 1
+    },
+    "tests/contracts/test_canonical_ports.py": {
+      "pass": 4
+    },
+    "tests/contracts/test_power_catalog.py": {
+      "pass": 3
+    },
+    "tests/contracts/test_power_manifest.py": {
+      "pass": 5
+    },
+    "tests/contracts/test_registry_resolution.py": {
+      "pass": 8
+    },
+    "tests/contracts/test_role_team_schema.py": {
+      "pass": 6
+    },
+    "tests/contracts/test_speckit_extension_boundary.py": {
+      "pass": 7
+    },
+    "tests/contracts/test_speckit_provider.py": {
+      "pass": 4
+    },
+    "tests/contracts/test_superpowers_profile.py": {
+      "pass": 5
+    },
+    "tests/integration/runtimes/test_exchange.py": {
+      "pass": 33
+    },
+    "tests/integration/runtimes/test_packet_store.py": {
+      "pass": 15
+    },
+    "tests/integration/runtimes/test_process_boundary.py": {
+      "pass": 12
+    },
+    "tests/integration/runtimes/test_task_packet.py": {
+      "pass": 13
+    },
+    "tests/integration/sidecar/test_compose.py": {
+      "pass": 4
+    },
+    "tests/integration/sidecar/test_openbot_connection.py": {
+      "pass": 12
+    },
+    "tests/integration/sidecar/test_operator_ui.py": {
+      "pass": 3
+    },
+    "tests/integration/sidecar/test_run_events.py": {
+      "pass": 3
+    },
+    "tests/integration/test_adopt_procedure.py": {
+      "pass": 1
+    },
+    "tests/integration/test_aidlc_spec_kit_authority.py": {
+      "pass": 26
+    },
+    "tests/integration/test_aidlc_upstream_contract.py": {
+      "pass": 16
+    },
+    "tests/integration/test_alveo_migration.py": {
+      "pass": 7
+    },
+    "tests/integration/test_attach_ownership.py": {
+      "pass": 11
+    },
+    "tests/integration/test_bootstrap_preimage.py": {
+      "pass": 5
+    },
+    "tests/integration/test_canonical_adoption.py": {
+      "pass": 5
+    },
+    "tests/integration/test_canonical_drift.py": {
+      "pass": 12
+    },
+    "tests/integration/test_canonical_task_updates.py": {
+      "pass": 33
+    },
+    "tests/integration/test_context_assembly.py": {
+      "pass": 10
+    },
+    "tests/integration/test_context_resume.py": {
+      "pass": 7
+    },
+    "tests/integration/test_context_usage.py": {
+      "pass": 2
+    },
+    "tests/integration/test_derived_outputs.py": {
+      "pass": 20
+    },
+    "tests/integration/test_discovery.py": {
+      "pass": 10
+    },
+    "tests/integration/test_doctor.py": {
+      "pass": 2
+    },
+    "tests/integration/test_employee_profiles.py": {
+      "pass": 10
+    },
+    "tests/integration/test_evolution_capture.py": {
+      "pass": 28
+    },
+    "tests/integration/test_evolution_power_reuse.py": {
+      "pass": 6
+    },
+    "tests/integration/test_experience.py": {
+      "pass": 19
+    },
+    "tests/integration/test_feature_context_isolation.py": {
+      "pass": 4
+    },
+    "tests/integration/test_finance_csv.py": {
+      "pass": 6
+    },
+    "tests/integration/test_finance_reporting.py": {
+      "pass": 9
+    },
+    "tests/integration/test_finance_schedule.py": {
+      "pass": 6
+    },
+    "tests/integration/test_installed_workspace.py": {
+      "pass": 1
+    },
+    "tests/integration/test_knowledge_acl.py": {
+      "pass": 8
+    },
+    "tests/integration/test_knowledge_reconcile.py": {
+      "pass": 13
+    },
+    "tests/integration/test_learning_promotion.py": {
+      "pass": 13
+    },
+    "tests/integration/test_learning_sanitization.py": {
+      "pass": 25
+    },
+    "tests/integration/test_learning_transfer.py": {
+      "pass": 12
+    },
+    "tests/integration/test_local_request_runs.py": {
+      "pass": 10
+    },
+    "tests/integration/test_locked_skill_lifecycle.py": {
+      "pass": 15
+    },
+    "tests/integration/test_operator_activity.py": {
+      "pass": 1
+    },
+    "tests/integration/test_package_commands.py": {
+      "pass": 1
+    },
+    "tests/integration/test_package_recovery.py": {
+      "pass": 3
+    },
+    "tests/integration/test_portable_registry_bundle.py": {
+      "pass": 11
+    },
+    "tests/integration/test_power_authoring.py": {
+      "pass": 7
+    },
+    "tests/integration/test_power_permission_boundary.py": {
+      "pass": 20
+    },
+    "tests/integration/test_project_lifecycle.py": {
+      "pass": 10
+    },
+    "tests/integration/test_project_manifest_refs.py": {
+      "pass": 7
+    },
+    "tests/integration/test_registry_authoring.py": {
+      "pass": 17
+    },
+    "tests/integration/test_registry_commands.py": {
+      "pass": 2
+    },
+    "tests/integration/test_registry_distribution.py": {
+      "pass": 2
+    },
+    "tests/integration/test_release_claims.py": {
+      "pass": 10
+    },
+    "tests/integration/test_release_gates.py": {
+      "pass": 30
+    },
+    "tests/integration/test_request_registry_binding.py": {
+      "pass": 6
+    },
+    "tests/integration/test_run_planning.py": {
+      "pass": 11
+    },
+    "tests/integration/test_runtime_commands.py": {
+      "pass": 1
+    },
+    "tests/integration/test_scoped_sdd_execution.py": {
+      "pass": 14
+    },
+    "tests/integration/test_sdd_lifecycle.py": {
+      "pass": 16
+    },
+    "tests/integration/test_setup_manifest.py": {
+      "pass": 8
+    },
+    "tests/integration/test_setup_parity.py": {
+      "pass": 31
+    },
+    "tests/integration/test_sidecar_catalog.py": {
+      "pass": 1
+    },
+    "tests/integration/test_solo_mode.py": {
+      "pass": 6
+    },
+    "tests/integration/test_spec_provider_migration.py": {
+      "pass": 14
+    },
+    "tests/integration/test_speckit_workflow_dispatch.py": {
+      "pass": 13
+    },
+    "tests/integration/test_superpowers_speckit.py": {
+      "pass": 6
+    },
+    "tests/integration/test_uv_install.py": {
+      "pass": 9
+    },
+    "tests/integration/test_vault_discovery.py": {
+      "pass": 8
+    },
+    "tests/integration/test_workflow_commands.py": {
+      "pass": 2
+    },
+    "tests/integration/test_workflow_profile.py": {
+      "pass": 6
+    },
+    "tests/integration/test_workspace_binding.py": {
+      "pass": 20
+    },
+    "tests/integration/test_workspace_cli.py": {
+      "pass": 21
+    },
+    "tests/integration/test_workspace_context.py": {
+      "pass": 26
+    },
+    "tests/integration/test_workspace_dashboard.py": {
+      "pass": 4
+    },
+    "tests/integration/test_workspace_employees.py": {
+      "pass": 16
+    },
+    "tests/integration/test_workspace_inventory.py": {
+      "pass": 7
+    },
+    "tests/integration/test_workspace_list.py": {
+      "pass": 14
+    },
+    "tests/integration/test_workspace_setup.py": {
+      "pass": 24
+    },
+    "tests/integration/test_workspace_sources.py": {
+      "pass": 19
+    },
+    "tests/integration/test_workspace_team.py": {
+      "pass": 9
+    },
+    "tests/live/runtimes/test_claude.py": {
+      "skip": 1
+    },
+    "tests/live/runtimes/test_codex.py": {
+      "skip": 2
+    },
+    "tests/live/sidecar/test_openbot.py": {
+      "skip": 2
+    },
+    "tests/live/test_runtime_acceptance.py": {
+      "pass": 25
+    },
+    "tests/live/test_scoped_skill_activation.py": {
+      "skip": 2
+    },
+    "tests/live/test_speckit_stages.py": {
+      "skip": 2
+    },
+    "tests/live/test_work_handoff.py": {
+      "skip": 1
+    },
+    "tests/orchestration/test_advisor_cli.py": {
+      "pass": 2
+    },
+    "tests/orchestration/test_advisor_inputs.py": {
+      "pass": 46
+    },
+    "tests/orchestration/test_aidlc_lifecycle.py": {
+      "pass": 6
+    },
+    "tests/orchestration/test_budget_accounting.py": {
+      "pass": 20
+    },
+    "tests/orchestration/test_effect_crash_windows.py": {
+      "pass": 37
+    },
+    "tests/orchestration/test_hook_replay.py": {
+      "pass": 18
+    },
+    "tests/orchestration/test_integrated_acceptance.py": {
+      "pass": 22
+    },
+    "tests/orchestration/test_leases_and_cancel.py": {
+      "pass": 16
+    },
+    "tests/orchestration/test_multi_repo_scopes.py": {
+      "pass": 27
+    },
+    "tests/orchestration/test_package_staleness.py": {
+      "pass": 11
+    },
+    "tests/orchestration/test_profile_routing.py": {
+      "pass": 38
+    },
+    "tests/orchestration/test_repair_exhaustion.py": {
+      "pass": 18
+    },
+    "tests/orchestration/test_restore_and_ownership.py": {
+      "pass": 24
+    },
+    "tests/orchestration/test_schedule_budget.py": {
+      "pass": 8
+    },
+    "tests/orchestration/test_schedule_journal.py": {
+      "pass": 16
+    },
+    "tests/orchestration/test_team_decisions.py": {
+      "pass": 31
+    },
+    "tests/orchestration/test_workflow_templates.py": {
+      "pass": 47
+    },
+    "tests/security/test_acceptance_gates.py": {
+      "pass": 23
+    },
+    "tests/security/test_audit_integrity.py": {
+      "pass": 7
+    },
+    "tests/security/test_broker_boundary.py": {
+      "pass": 29
+    },
+    "tests/security/test_grant_lifecycle.py": {
+      "pass": 24
+    },
+    "tests/security/test_human_gates.py": {
+      "pass": 14
+    },
+    "tests/security/test_network_and_audience.py": {
+      "pass": 41
+    },
+    "tests/security/test_policy_order.py": {
+      "pass": 10
+    },
+    "tests/security/test_principal_scope.py": {
+      "pass": 19
+    },
+    "tests/security/test_privacy_flow.py": {
+      "pass": 90
+    },
+    "tests/security/test_safe_intake.py": {
+      "pass": 20
+    },
+    "tests/security/test_worker_profile.py": {
+      "pass": 8
+    },
+    "tests/unit/test_finance_ledger.py": {
+      "pass": 12
+    },
+    "tests/unit/test_workspace_store.py": {
+      "pass": 15
+    }
+  },
+  "journeys": [
+    {
+      "candidate": "85a5acac332caffc82fa4180b8ec56c03080361e999f7c7c9b47397202141981",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 146,
+      "scenario": 1,
+      "skipped": 0
+    },
+    {
+      "candidate": "85a5acac332caffc82fa4180b8ec56c03080361e999f7c7c9b47397202141981",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 129,
+      "scenario": 2,
+      "skipped": 0
+    },
+    {
+      "candidate": "85a5acac332caffc82fa4180b8ec56c03080361e999f7c7c9b47397202141981",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 159,
+      "scenario": 3,
+      "skipped": 0
+    },
+    {
+      "candidate": "85a5acac332caffc82fa4180b8ec56c03080361e999f7c7c9b47397202141981",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 65,
+      "scenario": 4,
+      "skipped": 0
+    },
+    {
+      "candidate": "85a5acac332caffc82fa4180b8ec56c03080361e999f7c7c9b47397202141981",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 286,
+      "scenario": 5,
+      "skipped": 0
+    },
+    {
+      "candidate": "85a5acac332caffc82fa4180b8ec56c03080361e999f7c7c9b47397202141981",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 39,
+      "scenario": 6,
+      "skipped": 0
+    },
+    {
+      "candidate": "85a5acac332caffc82fa4180b8ec56c03080361e999f7c7c9b47397202141981",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 146,
+      "scenario": 7,
+      "skipped": 0
+    },
+    {
+      "candidate": "85a5acac332caffc82fa4180b8ec56c03080361e999f7c7c9b47397202141981",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 65,
+      "scenario": 8,
+      "skipped": 0
+    },
+    {
+      "candidate": "85a5acac332caffc82fa4180b8ec56c03080361e999f7c7c9b47397202141981",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 134,
+      "scenario": 9,
+      "skipped": 0
+    },
+    {
+      "candidate": "85a5acac332caffc82fa4180b8ec56c03080361e999f7c7c9b47397202141981",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 417,
+      "scenario": 10,
+      "skipped": 0
+    },
+    {
+      "candidate": "85a5acac332caffc82fa4180b8ec56c03080361e999f7c7c9b47397202141981",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 42,
+      "scenario": 11,
+      "skipped": 0
+    },
+    {
+      "candidate": "85a5acac332caffc82fa4180b8ec56c03080361e999f7c7c9b47397202141981",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 99,
+      "scenario": 12,
+      "skipped": 0
+    },
+    {
+      "candidate": "85a5acac332caffc82fa4180b8ec56c03080361e999f7c7c9b47397202141981",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 352,
+      "scenario": 13,
+      "skipped": 0
+    }
+  ],
+  "local_journeys_complete": true,
+  "observations": {
+    "claude-code": {
+      "expected": "2.1.345",
+      "installed": "2.1.296",
+      "status": "not-run"
+    },
+    "codex": {
+      "expected": "0.175.0",
+      "installed": "0.46.0",
+      "status": "not-run"
+    },
+    "openbot": {
+      "expected": "1.2.16",
+      "installed": null,
+      "status": "not-run"
+    },
+    "skill-claude-code": {
+      "expected": "2.1.345",
+      "installed": "2.1.296",
+      "status": "not-run"
+    },
+    "skill-codex": {
+      "expected": "0.175.0",
+      "installed": "0.46.0",
+      "status": "not-run"
+    },
+    "speckit-claude-code": {
+      "expected": "2.1.345",
+      "installed": "2.1.296",
+      "status": "not-run"
+    },
+    "speckit-codex": {
+      "expected": "0.175.0",
+      "installed": "0.46.0",
+      "status": "not-run"
+    },
+    "work-codex": {
+      "expected": "manual-v1",
+      "installed": null,
+      "status": "not-run"
+    }
+  },
+  "pytest_exit": 0,
+  "schema_version": 1,
+  "upstream": {
+    "commit": "a278ff752ef08068e491adaebd191767e4e203d9",
+    "release": "2.12.0",
+    "verified_stages": 33
+  }
+}

@@ -1,0 +1,234 @@
+"""Negative and positive protocol checks. Synthetic signatures never attest a live run."""
+
+import hashlib
+import json
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from alveo.quality.live import REQUIRED, Campaign, Observation, inspect_local, verify_observation
+
+
+def signed(tmp_path, case="codex", *, identities=None):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    witness, review = identities or (Ed25519PrivateKey.generate(), Ed25519PrivateKey.generate())
+    plan = Campaign(
+        schema_version=1,
+        candidate="1" * 64,
+        scope="2" * 64,
+        nonce="3" * 64,
+        witness=witness.public_key().public_bytes_raw().hex(),
+        reviewer=review.public_key().public_bytes_raw().hex(),
+    )
+    version, required = REQUIRED[case]
+    now = datetime.now(UTC)
+    outputs = {}
+    for name in sorted(required):
+        data = json.dumps({"case": case, "check": name, "result": "synthetic"}).encode()
+        path = f"{case}-{name}"
+        (tmp_path / path).write_bytes(data)
+        outputs[name] = {"path": path, "sha256": hashlib.sha256(data).hexdigest()}
+    record = Observation.model_validate(
+        {
+            "schema_version": 1,
+            "campaign": plan.digest,
+            "profile": case,
+            "version": version,
+            "observed_at": int(now.timestamp()),
+            "expires_at": int((now + timedelta(hours=1)).timestamp()),
+            "environment": "macos-arm64",
+            "checks": outputs,
+        }
+    )
+
+    def sign(observation):
+        first = witness.sign(observation.message()).hex()
+        second = review.sign(observation.message() + bytes.fromhex(first)).hex()
+        return json.dumps(
+            {
+                "observation": observation.model_dump(mode="json"),
+                "witness": first,
+                "reviewer": second,
+            }
+        ).encode()
+
+    return plan, record, sign
+
+
+@pytest.mark.parametrize("case", sorted(REQUIRED))
+def test_distinct_operators_and_exact_outputs_required(tmp_path, case):
+    plan, record, sign = signed(tmp_path, case)
+    result = verify_observation(tmp_path, plan, case, sign(record))
+    assert result.profile == case and result.campaign == plan.digest
+    first = next(iter(record.checks.values()))
+    (tmp_path / first.path).write_bytes(b"drift")
+    with pytest.raises(ValueError):
+        verify_observation(tmp_path, plan, case, sign(record))
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "scope",
+        "campaign",
+        "candidate",
+        "reviewer",
+        "expired",
+        "version",
+        "swapped",
+        "duplicate",
+        "unreviewed",
+        "missing",
+        "reused",
+        "future",
+    ],
+)
+def test_changed_or_partial_live_evidence_is_not_a_pass(tmp_path, bad):
+    plan, record, sign = signed(tmp_path)
+    raw = sign(record)
+    case = "codex"
+    if bad == "scope":
+        plan = plan.model_copy(update={"scope": "8" * 64})
+    if bad == "campaign":
+        plan = plan.model_copy(update={"nonce": "8" * 64})
+    if bad == "candidate":
+        plan = plan.model_copy(update={"candidate": "8" * 64})
+    if bad == "reviewer":
+        plan = plan.model_copy(update={"reviewer": plan.witness})
+    if bad == "expired":
+        raw = sign(record.model_copy(update={"expires_at": 1}))
+    if bad == "future":
+        raw = sign(record.model_copy(update={"observed_at": record.observed_at + 3600}))
+    if bad == "version":
+        raw = sign(record.model_copy(update={"version": "0.46.0"}))
+    if bad == "swapped":
+        case = "claude-code"
+    if bad == "duplicate":
+        raw = b'{"reviewer":"invalid",' + raw[1:]
+    if bad == "unreviewed":
+        envelope = json.loads(raw)
+        envelope["reviewer"] = envelope["witness"]
+        raw = json.dumps(envelope).encode()
+    if bad == "missing":
+        del record.checks["scope-denial"]
+        raw = sign(record)
+    if bad == "reused":
+        record.checks["scope-denial"] = record.checks["invocation"]
+        raw = sign(record)
+    with pytest.raises(ValueError):
+        verify_observation(tmp_path, plan, case, raw)
+
+
+def test_no_host_is_qualified_by_path_or_inventory():
+    report = inspect_local(search_path="")
+    assert set(report) == set(REQUIRED)
+    assert all(row["status"] == "not-run" for row in report.values())
+    assert report["codex"]["installed"] is None
+
+
+def test_claude_requires_separate_shell_and_other_tool_observations():
+    assert {"shell-denial", "non-shell-denial"} <= REQUIRED["claude-code"][1]
+
+
+def test_complete_campaign_includes_licensed_deployment_and_current_readback(tmp_path):
+    from alveo.quality.live import campaign_receipts
+
+    # A single valid signature pair cannot qualify an incomplete campaign.
+    plan, record, sign = signed(tmp_path, "codex")
+    (tmp_path / "codex.json").write_bytes(sign(record))
+    with pytest.raises((OSError, ValueError)):
+        campaign_receipts(tmp_path, plan)
+
+
+def test_local_runtime_journey_requires_compose_and_cannot_ignore_direct_failure():
+    from alveo.quality.scenarios import JOURNEYS, complete_run
+
+    assert "tests/integration/sidecar/test_compose.py" in JOURNEYS[9]
+    ok = {"tests/live/sidecar/test_openbot.py": ("pass", "skip")}
+    assert complete_run(ok, exit_status=0, partial=False, before="x", after="x")
+    for result in ("fail", "not-run"):
+        bad = {"tests/live/sidecar/test_openbot.py": ("pass", result)}
+        assert not complete_run(bad, exit_status=0, partial=False, before="x", after="x")
+    assert not complete_run(ok, exit_status=1, partial=False, before="x", after="x")
+    assert not complete_run(ok, exit_status=0, partial=True, before="x", after="x")
+    assert not complete_run(ok, exit_status=0, partial=False, before="x", after="y")
+
+
+def test_full_campaign_rechecks_every_output(tmp_path):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from alveo.quality.live import campaign_receipts
+
+    keys = Ed25519PrivateKey.generate(), Ed25519PrivateKey.generate()
+    for profile in REQUIRED:
+        plan, record, sign = signed(tmp_path, profile, identities=keys)
+        (tmp_path / f"{profile}.json").write_bytes(sign(record))
+    assert campaign_receipts(tmp_path, plan).keys() == REQUIRED.keys()
+    (tmp_path / "openbot-registration").write_bytes(b"changed")
+    with pytest.raises(ValueError):
+        campaign_receipts(tmp_path, plan)
+
+
+def test_incomplete_campaign_reports_missing_and_invalid_without_disclosure(
+    tmp_path, monkeypatch, capsys
+):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    from alveo.quality.scenarios import candidate_digest
+
+    root = Path(__file__).resolve().parents[2]
+    monkeypatch.syspath_prepend(str(root / "scripts"))
+    import verify_scenarios
+
+    monkeypatch.chdir(root)
+    plan, record, sign = signed(tmp_path)
+    plan = plan.model_copy(update={"candidate": candidate_digest(root)})
+    campaign = plan.model_dump_json().encode()
+    (tmp_path / "campaign.json").write_bytes(campaign)
+    (tmp_path / "codex.json").write_bytes(sign(record.model_copy(update={"campaign": plan.digest})))
+    private = "private-observation-must-not-leak"
+    (tmp_path / "openbot.json").write_text(json.dumps({private: "invalid"}))
+    output = tmp_path / "report.json"
+    environment = {
+        "PATH": os.environ["PATH"],
+        "HOME": str(tmp_path),
+        "ALVEO_LIVE_EVIDENCE": str(tmp_path.resolve()),
+        "ALVEO_LIVE_CAMPAIGN_SHA256": hashlib.sha256(campaign).hexdigest(),
+    }
+    monkeypatch.setattr(os, "environ", environment)
+    monkeypatch.setattr(pytest, "main", lambda *a, **kw: pytest.fail("Unexpected test run"))
+    assert verify_scenarios.main([str(output)]) == 1
+    report = json.loads(output.read_text())
+    captured = capsys.readouterr()
+    assert private not in output.read_text() + captured.out + captured.err
+    assert report["profile"] == "full" and set(report["required_observations"]) == set(REQUIRED)
+    assert report["pytest_exit"] is None and not report["local_journeys_complete"]
+    assert report["campaign_status"] == "incomplete"
+    checks = report["observations"]
+    assert checks["openbot"]["status"] == "fail"
+    assert checks["claude-code"]["status"] == "not-run"
+    assert checks["codex"]["status"] == "not-run"
+    assert checks["codex"]["evidence"] == "verified"
+    assert all("receipt" not in check for check in checks.values())
+    focused = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=short",
+            "tests/live/sidecar/test_openbot.py::test_signed_openbot_campaign",
+        ],
+        cwd=root,
+        env=environment,
+        timeout=30,
+        capture_output=True,
+        text=True,
+    )
+    assert focused.returncode == 1
+    assert "Cannot verify the selected live observation" in focused.stdout
+    assert private not in focused.stdout + focused.stderr

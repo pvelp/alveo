@@ -1,8 +1,8 @@
 # Implementation Plan: Runtime adapters and isolation
 
 > Use Superpowers test-driven development, independent review and verification within the
-> [canonical tasks](tasks.md). The [specification](spec.md) owns requirements. Implementation
-> awaits the owner decision in the [ADR](../../docs/project/adr.md).
+> [canonical tasks](tasks.md). The [specification](spec.md) owns requirements. Execution follows the approved
+> [architecture decisions](../../docs/project/adr.md) and each profile’s qualification gates.
 
 ## Summary
 
@@ -67,3 +67,129 @@ Record the effective invocation profile and authorization mode without recording
 - Truncated, malformed or oversized stream leaves detectable failure and publishes no unvalidated artifact.
 - Concurrent cancellation, final result and restart preserve durable state and prevent unintended replay.
 - A session reference from another project, context or scope fails before contacting the runtime.
+
+## CR v2.1 file exchange
+
+Build a manual transport over the existing runtime scope, frozen package inputs, scheduler review and evidence gates. Map portable task statuses to coordinator and provider state by reference. Keep package material in private generated storage and import into a review area first. Compare expected preimages under lock before approved writes and record an idempotent receipt. Preserve static native projection into a dedicated local folder. Reuse the same portable file contract for other clients. Keep the OpenBot integration and its existing live qualification separate.
+
+The Work desktop client documents local folders subject to plan and workspace permissions. Work on web and mobile requires accessible uploaded or connected material. Even local task context may be stored in the cloud. The operator must choose an authorized audience and review the exact export. Test with synthetic data first. Local account entitlements, automatic session creation, background delivery, quotas and synchronization by ALVEO require separate evidence. [Work client and administrator guidance](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)
+
+Probe a pinned Codex version and local enforcement before invocation. Keep unavailable usage counters unknown. The plan's usage dashboard describes account allowance and reset times. ALVEO can report measured per-task counters only where the provider supplies them. [Codex plan guidance](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) · [Usage limits](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-usage-limits)
+
+The shipped qualification matrix accompanies the existing runtime inventory. Separate format
+checks, historical audit observations, host discovery and authenticated execution versions.
+Expose manual file, Work desktop and Work cloud outcomes independently. Account availability
+and delivery require operator evidence. [User guide](../../docs/runtime-adapters.md)
+
+## T009 extension registration and contract verification
+
+Expose an explicit Python registry for version 1 adapters. Accept trusted objects selected
+by the integration author together with an independent, exact profile and capability
+selection. Keep repository paths, automatic entry point discovery and package installation
+outside registration. Recheck the observed profile before testing. Route worker eligibility
+through the existing runtime assessment. Run contract checks only against synthetic
+references, validate event order and evidence, and require cleanup. Exercise the public SDK
+with a local Markdown outline adapter from the example directory and a clean wheel.
+
+## T002 local preflight
+
+Share installation discovery between doctor and a selected runtime profile. Match only
+documented installation layouts and report the provenance of any version hint. Compare
+explicitly supplied, bounded plain-text help captures with expected option declarations.
+Check the executable identity again after reading the capture. Keep installation metadata
+and captured declarations separate from qualified execution evidence. Required capabilities
+must fail closed on partial evidence, version drift or missing isolation. Preserve the existing
+offline inventory and avoid launching any executable during inspection.
+
+## T012 owner-local preparation
+
+For the owner of an approved provider-free request, derive a private Markdown snapshot
+from the current run and Workspace assignment. Use the existing journal directory
+only when separate from the Workspace store and sources. Reuse scoped request reads,
+packaged role pins, lifecycle gates and the registration lock. Preview source metadata,
+limits and a time-bound approval. Bind the exact bytes and issue time to that approval.
+Record identifiers and digests before writing or removing a file. Revalidate expiry,
+registration, assignment and source bytes for checks. Allow exact cleanup on withdrawal
+or cancellation. Keep owner review distinct from agent context access, portable export
+and delivery. [Local request decision](../../docs/project/adr.md#adr-015--local-request-run-intake)
+
+## Assigned file exchange
+
+For T012 reuse the assigned local request runner, workspace and project locks,
+private owner snapshot, packaged role checks, layered policy evaluator and
+content-addressed publisher. Use an owner-pinned exchange policy in the private
+journal. Require a separate approval for the recipient and exact packet. Bind
+the isolated staging directory, audience, task, employee, reviewed request and
+expiry. A portable copy contains the approved objective and role instructions
+once, without source paths. An eligible desktop-local packet may also name the
+selected relative request. No staging operation connects a client or transfers
+data. Keep cancellation, withdrawal and changed file cleanup fail-closed.
+
+For T013 store signed result metadata and independent review as scoped events
+in that same coordinator journal. Use current issuer, assignment, declared
+output names, source and base hashes, signed predecessor, current artifacts and
+policy at every transition. Preserve the canonical request unchanged. Keep
+the review outcome separate from scheduler acceptance for Spec Kit and all
+publication or other effect permissions.
+
+[Operator contract and verification](evidence/file-exchange.md)
+
+## T002 and T003 execution boundary
+
+Keep read-only inventory unchanged. Join independent executable-bound version, option
+and capability evidence with the existing platform and workload admission check.
+Require fresh, matching receipts from trusted verifiers. No packaged profile gains
+a receipt or an execution grant. Use synthetic evidence only for the admission contract.
+
+The coordinator selects an immutable command, exact input, private working directory
+and parser. Require [broker checks](../002-security/plan.md#t006-rooted-operations)
+and a journal claim before dispatch. Stream bounded stdin, stdout and stderr together.
+Discard diagnostics and persist only the outcome and evidence references. Always stop
+the process group and reap the child. Require separate proof of enforcement covering
+network, host credentials, escape from a process group, executable immutability and
+untrusted code. Exercise cancellation, terminal races, failed streams and recovery using
+disposable trusted local programs. Keep vendor execution and remote effects unqualified.
+
+## T005, T007 and T010 coordinator adapters
+
+Bind one invocation to one approved projection, role, input digest and live coordinator
+grant. Use the T003 process boundary for the two pinned CLI profiles. Restrict resume
+to an exact provider session authorized for the current scope. Keep credentials at
+the qualified worker, refuse interactive approvals and validate the final structured
+proposal separately from lifecycle, exit and usage. Test pinned records independently
+of T006 and T008 authenticated qualification.
+
+Select the optional local Chat Completions profile for a pre-authorized numeric
+loopback endpoint. Intersect measured model features with required capabilities and
+the current assignment. Use a fixed read-only tool for the assigned input only.
+Validate bounded responses and recheck the grant on every disclosure. Exercise a
+disposable loopback contract server without enabling a built-in model or transport.
+
+## Live qualification evidence
+
+Use the [integrated verification plan](../011-release/plan.md#integrated-journeys-for-t002-t003-t004-t008-and-t009)
+to bind each operator observation to the exact candidate and independent
+reviewer. Check the relevant profile, managed output, approvals and denials
+separately. Missing authorization or an unverified environment prevents
+qualification. A signed report from a different campaign cannot qualify this one.
+
+## Operator delivery under ADR-028
+
+Extend portable exchange only. Use separate, bounded Codex and Desktop
+transports. Bind one execution to the exact checked exchange and runtime,
+recipient and client identity. Preview and check the permission again before
+the journal claim. Never pass the project tree or ambient secrets to a CLI.
+Treat client output as a private proposal. Expose status lookup for a known
+Desktop delivery without sending the task again. Test disposable local
+contracts, installed clients and authenticated real projects separately.
+
+## Code delivery under ADR-029
+
+Extend the pinned exchange policy and delivery command. Keep text and code
+contracts separate. Build a bounded Python snapshot under the project lock.
+Bind each stage to file hashes, the previous receipt and the selected client
+or pinned test profile. Require a reviewed digest before every effect.
+Run tests in a disposable offline container, returning counts and status.
+Make a unified diff and read-only findings available for independent review.
+Test the two transport directions, changing sources, untrusted returns,
+interruption and replay. Retain T018 for the separate real-project campaign.

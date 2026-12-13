@@ -5,6 +5,7 @@ import hmac
 import os
 from dataclasses import astuple, dataclass
 from pathlib import Path
+from typing import Literal
 
 from alveo.bootstrap.project import (
     _DIRECTORY,
@@ -16,11 +17,14 @@ from alveo.bootstrap.project import (
     _lock_project,
     _open_managed,
     _project_root,
+    _publish_registration,
     _read_managed_file,
     _registration_content,
     _require_managed_owner,
     _resolve_root,
+    _stored_lock,
 )
+from alveo.config.models import ConfigModel
 from alveo.storage._atomic import rename_no_replace
 
 
@@ -100,7 +104,9 @@ def compile_detach(root: Path) -> DetachPlan:
             record, data = _read_record(managed_fd, _PROJECT)
             if record is not None:
                 manifest, provider, observed = _decode_registration(data)
-                if data != _registration_content(manifest, provider, observed):
+                if data != _registration_content(
+                    manifest, provider, observed, lock=_stored_lock(data)
+                ):
                     raise BootstrapError("The managed registration was modified and was preserved.")
             return DetachPlan(root, root_identity, _identity(managed_fd), record)
         finally:
@@ -157,5 +163,124 @@ def apply_detach(plan: DetachPlan, reviewed_digest: str) -> bool:
                 raise BootstrapError("Registration changed after detach preview.")
             _archive(managed_fd, plan, record)
             return True
+        finally:
+            os.close(managed_fd)
+
+
+type InstructionPath = Literal["AGENTS.md", "CLAUDE.md"]
+type InstructionAction = Literal["add", "remove"]
+_BLOCK = """
+<!-- ALVEO:BEGIN v1 -->
+Check `alveo status` in the project root before starting work.
+Respect the registered provider and obtain approval before changing project scope.
+<!-- ALVEO:END v1 -->
+"""
+
+
+def _instruction_change(data: bytes, action: InstructionAction) -> tuple[int, str, str] | None:
+    if b"\0" in data:
+        raise BootstrapError("Instructions must be UTF-8 text.")
+    data.decode("utf-8-sig")
+    markers = data.count(b"<!-- ALVEO:")
+    crlf = _BLOCK.replace("\n", "\r\n")
+    if not markers:
+        if action == "remove":
+            return None
+        return len(data), "", crlf if b"\r\n" in data else _BLOCK
+    if markers == 2:
+        for block in (crlf, _BLOCK):
+            if block.encode() in data:
+                if action == "add":
+                    return None
+                return data.index(block.encode()), block, ""
+    raise BootstrapError("Expected an unambiguous managed block state. Instructions preserved.")
+
+
+class InstructionEdit(ConfigModel):
+    """A portable byte edit for a consenting editor. Never includes the surrounding text."""
+
+    schema_version: Literal[1] = 1
+    registration_instance: str
+    path: InstructionPath
+    action: InstructionAction
+    byte_offset: int
+    before: str
+    after: str
+    preimage_sha256: str
+    postimage_sha256: str
+
+    def apply_to(self, preimage: bytes) -> bytes:
+        """Check the exact original bytes and reproduce only the approved block change."""
+        if hashlib.sha256(preimage).hexdigest() != self.preimage_sha256:
+            raise BootstrapError("The instruction preimage changed.")
+        if _instruction_change(preimage, self.action) != (
+            self.byte_offset,
+            self.before,
+            self.after,
+        ):
+            raise BootstrapError("Unexpected instruction edit.")
+        end = self.byte_offset + len(self.before.encode())
+        result = preimage[: self.byte_offset] + self.after.encode() + preimage[end:]
+        if hashlib.sha256(result).hexdigest() != self.postimage_sha256:
+            raise BootstrapError("The proposed instruction postimage changed.")
+        return result
+
+
+def instruction_handoff(
+    root: Path,
+    target: InstructionPath,
+    action: InstructionAction,
+    *,
+    approved_digest: str | None = None,
+) -> dict[str, object]:
+    """Preview or publish an immutable edit. Editors retain ownership of instruction files."""
+    if target not in ("AGENTS.md", "CLAUDE.md") or action not in ("add", "remove"):
+        raise BootstrapError("Unsupported instruction target or action.")
+    root = _resolve_root(root)
+    with _lock_project(root) as root_fd:
+        managed_fd = _open_managed(root_fd)
+        if managed_fd is None:
+            raise BootstrapError("An active registration is required.")
+        try:
+            _require_managed_owner(managed_fd)
+            record, registration = _read_record(managed_fd, _PROJECT)
+            if record is None:
+                raise BootstrapError("An active registration is required.")
+            _decode_registration(registration)
+            data, version = _read_managed_file(root_fd, target)
+            if data is None:
+                raise BootstrapError("Select an existing project instruction file.")
+            change = _instruction_change(data, action)
+            if change is None:
+                return {"root": str(root), "path": target, "status": "unchanged", "changed": False}
+            offset, before, after = change
+            postimage = data[:offset] + after.encode() + data[offset + len(before.encode()) :]
+            instance = hashlib.sha256(_json_bytes(astuple(record)[:3])).hexdigest()
+            edit = InstructionEdit(
+                registration_instance=instance,
+                path=target,
+                action=action,
+                byte_offset=offset,
+                before=before,
+                after=after,
+                preimage_sha256=hashlib.sha256(data).hexdigest(),
+                postimage_sha256=hashlib.sha256(postimage).hexdigest(),
+            )
+            payload = edit.model_dump()
+            name = f"instructions-{hashlib.sha256(_json_bytes(payload)).hexdigest()}.json"
+            preview: dict[str, object] = {
+                "root": str(root),
+                "edit": payload,
+                "handoff": f"{_DIRECTORY}/{name}",
+            }
+            pin = (preview, _identity(root_fd), _identity(managed_fd), version, record.sha256)
+            digest = hashlib.sha256(_json_bytes(pin)).hexdigest()
+            preview["digest"] = digest
+            if approved_digest is None:
+                return preview
+            if not approved_digest.isascii() or not hmac.compare_digest(digest, approved_digest):
+                raise BootstrapError("Approval does not match the current instruction plan.")
+            changed = _publish_registration(managed_fd, _json_bytes(payload), name=name)
+            return {**preview, "changed": changed, "status": "awaiting-owner-application"}
         finally:
             os.close(managed_fd)

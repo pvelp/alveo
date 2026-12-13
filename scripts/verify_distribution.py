@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +21,57 @@ def distributions(directory: Path) -> tuple[Path, Path, Path]:
     if any(path.is_symlink() or not path.is_file() for path in paths):
         raise ValueError("Expected regular files for the wheel, sdist and CycloneDX SBOM.")
     return paths
+
+
+def checksums(directory: Path, *, core: bool = False) -> bytes:
+    paths = list(distributions(directory))
+    extras = ("constraints.txt", "sidecar-requirements.txt", "sidecar.oci.tar")
+    if core:
+        extras = ("constraints.txt",)
+        expected = {*paths, directory / "constraints.txt"}
+        if set(directory.iterdir()) - {directory / "SHA256SUMS"} != expected:
+            raise ValueError("Core inventory requires only wheel, sdist, SBOM and constraints.")
+    for name in extras:
+        extra = directory / name
+        if extra.is_symlink() or (extra.exists() and not extra.is_file()):
+            raise ValueError(f"Expected a regular {name}.")
+        if extra.is_file():
+            paths.append(extra)
+    lines = []
+    for path in sorted(paths, key=lambda item: item.name):
+        if not re.fullmatch(r"[a-zA-Z0-9_.+-]+", path.name):
+            raise ValueError("Invalid artifact name.")
+        with path.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        lines.append(f"{digest}  {path.name}\n")
+    return "".join(lines).encode("ascii")
+
+
+def verify_manifest(directory: Path, args: argparse.Namespace) -> str:
+    """Recompute a fixed inventory. Never follow paths supplied by the checksum file."""
+    data = checksums(directory, core=args.core)
+    manifest = directory / "SHA256SUMS"
+    if manifest.is_symlink() or not manifest.is_file() or manifest.read_bytes() != data:
+        raise ValueError("The distribution does not match SHA256SUMS.")
+    digest = hashlib.sha256(data).hexdigest()
+    if args.manifest_sha256 is not None and digest != args.manifest_sha256:
+        raise ValueError("The distribution does not match the reviewed manifest digest.")
+    if args.public_key is not None or args.signature is not None:
+        if not args.public_key or not args.signature:
+            raise ValueError("Supply both a trusted Ed25519 public key and a detached signature.")
+        try:
+            from cryptography.exceptions import InvalidSignature
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        except ImportError as exc:
+            raise ValueError("Install the registry extra for signature checks.") from exc
+        try:
+            key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(args.public_key))
+            key.verify(args.signature.read_bytes(), data)
+        except InvalidSignature as exc:
+            raise ValueError("Invalid distribution signature.") from exc
+    elif args.operation == "verify" and args.manifest_sha256 is None:
+        raise ValueError("Supply the reviewed manifest digest or a detached signature.")
+    return digest
 
 
 def _run(args: list[str], directory: Path, environment: dict[str, str]) -> str:
@@ -118,7 +170,7 @@ def _verify_authoring(command: str, directory: Path, environment: dict[str, str]
             raise ValueError("The installed distribution failed the inert creation preview.")
 
 
-def smoke(artifact: Path, constraints: Path, *, require_wal: bool) -> None:
+def smoke(artifact: Path, constraints: Path, *, require_wal: bool, core: bool = False) -> None:
     """Run the actual installed console script outside both source and tool stores."""
     with TemporaryDirectory(prefix="alveo-verify-") as workdir:
         directory = Path(workdir)
@@ -129,6 +181,7 @@ def smoke(artifact: Path, constraints: Path, *, require_wal: bool) -> None:
         environment["UV_TOOL_DIR"] = str(directory / "tools")
         environment["UV_TOOL_BIN_DIR"] = str(bin_path)
         environment["UV_PYTHON_DOWNLOADS"] = "never"
+        environment["UV_OFFLINE"] = "1"
         _run(
             [
                 "uv",
@@ -160,6 +213,8 @@ def smoke(artifact: Path, constraints: Path, *, require_wal: bool) -> None:
         scoped_commands = {
             ("agent", "create"): "--resume",
             ("audit", "read"): "--limit",
+            ("audit", "release"): "--policy-sha256",
+            ("bootstrap", "instructions"): "--approve-plan",
             ("hooks", "replay"): "--limit",
             ("knowledge", "drift"): "--store",
             ("knowledge", "generate"): "--output-dir",
@@ -167,14 +222,19 @@ def smoke(artifact: Path, constraints: Path, *, require_wal: bool) -> None:
             ("learning", "candidate", "prepare"): "--authority-sha256",
             ("learning", "evolution", "capture"): "--authority-sha256",
             ("learning", "records"): "--store",
+            ("openbot", "apply"): "--confirm",
             ("project", "migrate-legacy"): "--approve-plan",
             ("recovery", "restore"): "--reviewed-digest",
             ("registry", "author", "preview"): "--catalog",
             ("registry", "locks", "install"): "--approve",
             ("registry", "portable", "import"): "--grant-sha256",
             ("registry", "powers", "sign"): "--signature",
+            ("registry", "superpowers"): "--profile",
+            ("run", "scope"): "--store",
+            ("run", "gaps"): "--revision",
             ("setup",): "--resume",
             ("skills", "preview"): "--promotion-sha256",
+            ("skills", "adopt"): "--owner-sha256",
             ("team", "create"): "--non-interactive",
         }
         for subcommand, expected_option in scoped_commands.items():
@@ -194,7 +254,10 @@ def smoke(artifact: Path, constraints: Path, *, require_wal: bool) -> None:
             raise ValueError("The installed distribution failed command and resource validation.")
         if require_wal and doctor["sqlite"]["concurrent_wal_version_check"] != "pass":
             raise ValueError("The verification interpreter does not have the required SQLite fix.")
+        from verify_workspace import verify_workspace
+
         _verify_authoring(command, directory, environment)
+        verify_workspace(command, environment)
         if require_wal:
             _verify_ledger(command, directory, environment)
         _run(["uv", "tool", "uninstall", "--no-config", "alveo-cli"], directory, environment)
@@ -203,12 +266,16 @@ def smoke(artifact: Path, constraints: Path, *, require_wal: bool) -> None:
         print(
             json.dumps(
                 {
+                    **({"profile": "core"} if core else {}),
                     "artifact": artifact.name,
+                    "artifact_sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
+                    "uv": _run(["uv", "--version"], directory, environment).strip(),
                     "version": version,
                     "platform": doctor["platform"],
                     "python": doctor["python"],
                     "sqlite": doctor["sqlite"],
                     "scoped_commands": "pass",
+                    "workspace_portability": "pass",
                     "definition_authoring": "pass",
                     "standalone_ledger": "pass" if require_wal else "not-run",
                     "project_references": "pass" if require_wal else "not-run",
@@ -220,23 +287,38 @@ def smoke(artifact: Path, constraints: Path, *, require_wal: bool) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("checksums", "smoke"))
+    parser.add_argument("operation", choices=("checksums", "verify", "smoke"))
     parser.add_argument("directory", type=Path)
     parser.add_argument("--constraints", type=Path)
+    parser.add_argument("--core", action="store_true", help="Require the exact Core inventory.")
     parser.add_argument("--require-wal", action="store_true")
+    parser.add_argument("--manifest-sha256")
+    parser.add_argument("--signature", type=Path)
+    parser.add_argument("--public-key")
     args = parser.parse_args()
     try:
-        paths = distributions(args.directory.resolve())
+        directory = args.directory.resolve()
         if args.operation == "checksums":
-            for path in sorted(paths, key=lambda item: item.name):
-                with path.open("rb") as stream:
-                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
-                print(f"{digest}  {path.name}")
+            sys.stdout.buffer.write(checksums(directory, core=args.core))
+        elif args.operation == "verify":
+            print(json.dumps({"manifest_sha256": verify_manifest(directory, args)}))
         else:
-            if args.constraints is None or not args.constraints.is_file():
-                parser.error("smoke requires --constraints exported from the project lockfile")
-            for artifact in paths[:2]:
-                smoke(artifact, args.constraints.resolve(), require_wal=args.require_wal)
+            digest = verify_manifest(directory, args)
+            if (
+                args.constraints is None
+                or not args.constraints.is_file()
+                or args.constraints.resolve() != directory / "constraints.txt"
+            ):
+                parser.error("smoke requires --constraints from the checked distribution")
+            for artifact in distributions(directory)[:2]:
+                smoke(
+                    artifact,
+                    args.constraints.resolve(),
+                    require_wal=args.require_wal or args.core,
+                    core=args.core,
+                )
+            if verify_manifest(directory, args) != digest:
+                raise ValueError("Distribution changed during installation.")
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         print(str(exc), file=sys.stderr)
         return 2

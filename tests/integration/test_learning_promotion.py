@@ -11,21 +11,21 @@ pytest.importorskip("cryptography.hazmat.primitives.asymmetric.ed25519")
 pytestmark = pytest.mark.skipif(not supports_fixed_wal(), reason="Requires fixed SQLite WAL")
 
 
-def environment(root):
+def environment(root, *, artifact_id="review-check", version="1.0.0"):
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
     from alveo.learning.promotion import PromotionAuthority, PromotionJournal, binding
 
     candidate, feed, draft, *_ = setup_candidate(root)
-    receipt = submit(candidate, draft)
+    receipt = submit(candidate, {**draft, "id": artifact_id, "version": version})
     keys = {key: Ed25519PrivateKey.generate() for key in ("reviewer", "grader", "human", "release")}
     authority = PromotionAuthority.model_validate(
         {
             "schema_version": 1,
             **binding(feed),
-            "artifact_id": "review-check",
+            "artifact_id": artifact_id,
             "kind": "skill",
-            "version": "1.0.0",
+            "version": version,
             "baseline_sha256": "1" * 64,
             **{
                 name: {"actor": name, "key": key.public_key().public_bytes_raw().hex()}
@@ -37,13 +37,13 @@ def environment(root):
     return service, receipt, keys, feed
 
 
-def evidence(receipt, scope):
+def evidence(receipt, scope, *, baseline_sha256="1" * 64):
     from alveo.learning.evaluate import EvaluationPlan, RunObservation
     from alveo.learning.promotion import Evidence
 
     plan = EvaluationPlan.model_validate(
         {
-            "baseline": {"kind": "skill", "sha256": "1" * 64},
+            "baseline": {"kind": "skill", "sha256": baseline_sha256},
             "candidate": {
                 "kind": "skill",
                 "sha256": _digest(receipt.procedure.model_dump(mode="json")),
@@ -222,7 +222,7 @@ def test_separated_roster_bound_registration_and_expiring_human_approval(tmp_pat
         service.apply(pending, keys["release"].sign(pending.signing_bytes()))
 
 
-def test_cli_private_signed_lifecycle(tmp_path):
+def _cli_promotion(tmp_path, *, rollback):
     import hashlib
     import json
 
@@ -300,6 +300,8 @@ def test_cli_private_signed_lifecycle(tmp_path):
         ("promote", "release"),
         ("rollback", "human"),
     ):
+        if action == "rollback" and not rollback:
+            return args, keys["human"], receipt
         extra = ["--evidence", str(evidence_file)] if action == "evaluate" else []
         preview = runner.invoke(
             app,
@@ -381,3 +383,99 @@ def test_release_rechecks_source_after_last_authority_read_and_terminal_inspecti
     revoked = service.preview(receipt.receipt_id, "revoke", expiry)
     final = service.apply(revoked, keys["human"].sign(revoked.signing_bytes()))
     assert service.inspect(receipt.receipt_id) == final and final.active_sha256 is None
+
+
+def test_cli_private_signed_lifecycle(tmp_path):
+    _cli_promotion(tmp_path, rollback=True)
+
+
+def test_private_skill_hooks_do_not_confuse_proposal_with_release(tmp_path):
+    from alveo.cli.hooks import _local_roles
+    from alveo.orchestration.events import HookJournal, HookPolicy
+
+    service, _, keys, feed = environment(tmp_path)
+    hooks = HookJournal(feed._store, registration_instance=feed._instance)
+    owner, coordinator, roster = _local_roles(feed.scope)
+    policy = HookPolicy.model_validate(
+        {
+            "schema_version": 1,
+            "post": [
+                {"id": "intake", "kind": "skill.proposed"},
+                {"id": "release", "kind": "skill.released"},
+            ],
+        }
+    )
+    hooks.configure(feed.scope, policy, owner, roster, hooks.preview(feed.scope, policy)["digest"])
+    _, _, draft, *_ = setup_candidate(tmp_path / "additional")
+    # Use the original project's accepted source.
+    source = feed.records()[0]
+    draft["sources"] = [{"event_id": source.source_event_id, "source_sha256": source.source_sha256}]
+    submit(service.candidates, {**draft, "kind": "power"})
+    receipt = submit(service.candidates, {**draft, "rationale": "Verify the expected result."})
+    assert receipt.status == "pending-review"
+    assert hooks.replay(feed.scope, coordinator, roster).observed == 1
+    for action, actor in (
+        ("review", "reviewer"),
+        ("evaluate", "grader"),
+        ("approve", "human"),
+        ("promote", "release"),
+    ):
+        packet = evidence(receipt, feed.scope) if action == "evaluate" else None
+        command = service.preview(receipt.receipt_id, action, int(time.time()) + 600, packet)
+        service.apply(command, keys[actor].sign(command.signing_bytes()), packet)
+        assert hooks.replay(feed.scope, coordinator, roster).observed == int(action == "promote")
+    assert hooks.replay(feed.scope, coordinator, roster).observed == 0
+
+
+@pytest.mark.parametrize(
+    "damage",
+    ["missing-history", "wrong-actor", "wrong-policy", "wrong-procedure", "wrong-approval"],
+)
+def test_skill_release_replay_requires_the_original_signed_chain(tmp_path, damage):
+    from alveo.learning.promotion import Record
+    from alveo.orchestration.hook_lifecycle import skill_transition
+    from alveo.storage import EventInput
+
+    service, receipt, keys, feed = environment(tmp_path)
+    policy = service._authority()
+    for action, actor in (
+        ("review", "reviewer"),
+        ("evaluate", "grader"),
+        ("approve", "human"),
+        ("promote", "release"),
+    ):
+        packet = evidence(receipt, feed.scope) if action == "evaluate" else None
+        command = service.preview(receipt.receipt_id, action, int(time.time()) + 600, packet)
+        if damage == "missing-history":
+            command = command.model_copy(
+                update={"action": "promote", "result": "released-private", "actor": "release"}
+            )
+            actor = "release"
+            break
+        if action == "promote":
+            break
+        service.apply(command, keys[actor].sign(command.signing_bytes()), packet)
+    if damage == "wrong-actor":
+        command = command.model_copy(update={"actor": "human"})
+        actor = "human"
+    if damage == "wrong-policy":
+        command = command.model_copy(update={"authority_sha256": "a" * 64})
+    if damage == "wrong-procedure":
+        command = command.model_copy(update={"procedure_sha256": "a" * 64})
+    if damage == "wrong-approval":
+        command = command.model_copy(update={"previous": "promotion-" + "a" * 64})
+    signature = keys[actor].sign(command.signing_bytes()).hex()
+    forged = Record(command=command, signature=signature)
+    row = feed._store.append(
+        feed.scope,
+        EventInput(
+            event_id=forged.revision,
+            kind="learning.private-promotion",
+            actor_id=command.actor,
+            correlation_id=policy.stream,
+            causation_id=command.previous,
+            payload=forged.model_dump(mode="json"),
+        ),
+    )
+    with pytest.raises(ValueError):
+        skill_transition(feed._store, feed._instance, row)

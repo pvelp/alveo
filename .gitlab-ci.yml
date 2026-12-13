@@ -9,11 +9,45 @@ verify-distributions:
       - VERIFY_PYTHON: ['3.12.13', '3.13.18']
   variables:
     UV_LINK_MODE: copy
+    DISTRIBUTION_NAME: distribution
+  rules:
+    - if: '$ALVEO_CORE_ONLY == "true"'
+      variables:
+        DISTRIBUTION_NAME: core
+    - when: on_success
   script:
-    - uv python install "$VERIFY_PYTHON"
-    - uv sync --locked --extra sidecar --extra mcp --managed-python --python "$VERIFY_PYTHON"
-    - sh scripts/check_distribution.sh dist
+    - apt-get update -qq
+    - apt-get install -qy --no-install-recommends git=1:2.47.3-0+deb13u1
+    - |
+      if [ "${ALVEO_CORE_ONLY:-}" = true ]; then
+        sh scripts/prepare_ci.sh --core
+        sh scripts/check_distribution.sh dist --core
+      else
+        sh scripts/prepare_ci.sh
+        sh scripts/check_distribution.sh dist
+      fi
   artifacts:
-    name: distribution-py$VERIFY_PYTHON
+    name: ${DISTRIBUTION_NAME}-py$VERIFY_PYTHON
+    paths: [dist/]
+    expire_in: 14 days
+
+release-hosts:
+  stage: verify
+  parallel:
+    matrix:
+      - VERIFY_HOST: [wsl2, sidecar]
+  tags: [linux, "$VERIFY_HOST"]
+  rules:
+    - if: '$ALVEO_CORE_ONLY == "true"'
+      when: never
+    - if: '$CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_REF_PROTECTED == "true"'
+      when: manual
+      allow_failure: false
+  variables:
+    ALVEO_WHEELHOUSE: /opt/alveo/wheels
+  script:
+    - sh scripts/verify_release_host.sh "$VERIFY_HOST"
+  artifacts:
+    name: distribution-$VERIFY_HOST
     paths: [dist/]
     expire_in: 14 days

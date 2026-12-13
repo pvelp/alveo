@@ -237,3 +237,74 @@ def test_mcp_launch_refuses_a_nonprivate_credential_without_echoing_it(launch) -
     assert result.returncode != 0
     assert b"owner-private MCP credential" in result.stderr
     assert _TOKEN.encode() not in result.stdout + result.stderr
+
+
+def test_mcp_requires_exact_owner_confirmation_and_records_one_decision(launch):
+    from alveo.orchestration.runs import plan_run
+    from alveo.server.auth import bind_projects, load_sidecar_config
+    from alveo.server.reviews import DECISION, DeferredPlan, Reviews
+    from alveo.storage import LocalEventStore, supports_fixed_wal
+
+    if not supports_fixed_wal():
+        pytest.skip("SQLite runtime needs WAL fix")
+    args, root, _ = launch
+    path = Path(args[args.index("--config") + 1])
+    data = json.loads(path.read_text())
+    operator = data["tokens"][0]
+    data["tokens"].append(
+        {
+            **operator,
+            "id": "author",
+            "token_sha256": secrets.token_hex(32),
+        }
+    )
+    path.write_text(json.dumps(data))
+    (root / _FEATURE / "plan.md").write_text("# Accounts\n")
+    (root / _FEATURE / "tasks.md").write_text("- [ ] T001 Deliver accounts\n")
+    config = load_sidecar_config(path)
+    bound = bind_projects(config)["primary", "accounts"]
+    author = Reviews(bound, config.tokens[-1], config, lambda: load_sidecar_config(path))
+    digest = plan_run(root, _FEATURE, "T001", bound.journal[0]).digest
+    approval = author.offer(
+        DeferredPlan(
+            feature=_FEATURE,
+            task_id="T001",
+            approve_plan=digest,
+            thread_id="one",
+            request_id="initial",
+        )
+    )
+    confirmation = {
+        "confirm_plan": digest,
+        "approval_id": approval.approval_id,
+        "decision": "approve",
+    }
+    operator["mcp_confirmation"] = confirmation
+    path.write_text(json.dumps(data))
+
+    async def verify():
+        async with Client(
+            StdioServerParameters(command=sys.executable, args=args), read_timeout_seconds=5
+        ) as client:
+            tools = await client.list_tools()
+            name = "decide_run_plan"
+            tool = next(t for t in tools.tools if t.name == name)
+            assert tool.annotations.read_only_hint is False
+            scope = {"tenant": "primary", "project": "accounts"}
+            args_ok = scope | {"confirmation": confirmation}
+            for denied in (
+                scope,
+                args_ok | {"tenant": "private", "project": "other"},
+                scope | {"confirmation": confirmation | {"decision": "reject"}},
+                scope | {"confirmation": confirmation | {"approval_id": "0" * 64}},
+            ):
+                assert (await client.call_tool(name, denied)).is_error
+            first = await client.call_tool(name, args_ok)
+            assert first.structured_content["status"] == "approved"
+            again = await client.call_tool(name, args_ok)
+            assert first.structured_content == again.structured_content
+
+    asyncio.run(verify())
+    store = LocalEventStore(bound.journal[0], create=False)
+    assert len(store.read_events(author.scope, kinds=(DECISION,))) == 1
+    assert store.get_event(author.scope, digest) is None

@@ -1,6 +1,14 @@
 """Interpret lifecycle metadata from Claude Code 2.1.345 print stream-json recordings."""
 
 from collections.abc import Iterable
+from typing import TYPE_CHECKING
+
+from alveo.domain.runtime import ExecutableIdentity
+
+from .headless import RESULT_SCHEMA, HeadlessAdapter, OutputDecoder
+
+if TYPE_CHECKING:
+    from .process import ProcessPlan
 
 from alveo.domain.runtime import EventKind, RuntimeEvent, StreamError
 
@@ -46,3 +54,48 @@ def parse_claude_stream(chunks: Iterable[bytes]) -> ParsedStream:
     """Parse lifecycle metadata independently of result text and structured payloads."""
 
     return parse_stream(chunks, _translate)
+
+
+def _output(row: dict[str, object]) -> tuple[RuntimeEvent, object]:
+    event = _translate(row)
+    if event.kind == "started" and (
+        row.get("tools") not in ([], ["StructuredOutput"]) or row.get("mcp_servers") != []
+    ):
+        raise StreamError("Unexpected Claude tools or MCP servers.")
+    if event.kind == "completed":
+        if row.get("permission_denials", []) != []:
+            raise StreamError("Claude reported a permission denial.")
+        return event, row.get("structured_output")
+    return event, None
+
+
+class ClaudeAdapter(HeadlessAdapter):
+    provider = "claude-code"
+    auth_modes = frozenset({"anthropic-api"})
+
+    @staticmethod
+    def plan(executable: ExecutableIdentity, prompt: bytes, resume: str | None) -> "ProcessPlan":
+        from .process import ProcessPlan
+
+        args = (
+            "--bare",
+            "--settings",
+            '{"apiKeyHelper":"/run/alveo/anthropic-api-key"}',
+            "--print",
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--json-schema",
+            RESULT_SCHEMA,
+            "--permission-mode",
+            "dontAsk",
+            "--strict-mcp-config",
+            "--tools",
+            "",
+        )
+        suffix = ("--resume", session_id(resume)) if resume is not None else ()
+        return ProcessPlan(executable, (*args, *suffix), prompt)
+
+    @staticmethod
+    def decoder(expected: str | None = None) -> OutputDecoder:
+        return OutputDecoder(_output, expected)

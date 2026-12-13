@@ -21,6 +21,7 @@ from alveo.bootstrap.project import registration_status
 from alveo.config.loader import _json_mapping, _reject_json_constant
 from alveo.config.models import ConfigModel, StableId
 from alveo.domain.roles import SchemaV1
+from alveo.providers.runtimes.openbot import Registration
 from alveo.storage import StorageLocation, owner_storage_location
 
 type Digest = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
@@ -42,6 +43,12 @@ class ProjectConfig(ConfigModel):
     store: Path
 
 
+class Confirmation(ConfigModel):
+    approval_id: Digest
+    confirm_plan: Digest
+    decision: Literal["approve", "reject"]
+
+
 class TokenConfig(ConfigModel):
     id: StableId
     token_sha256: Digest = Field(repr=False)
@@ -49,6 +56,14 @@ class TokenConfig(ConfigModel):
     projects: Annotated[tuple[StableId, ...], Field(min_length=1, max_length=32)]
     role: Literal["reader", "operator"]
     expires_at: AwareDatetime
+    mcp_confirmation: Confirmation | None = None
+    openbot: Registration | None = None
+
+    @model_validator(mode="after")
+    def bot_scope(self) -> Self:
+        if self.openbot and (self.role != "reader" or len(self.projects) != 1):
+            raise ValueError("An OpenBot key may observe only one project.")
+        return self
 
 
 class SidecarConfig(ConfigModel):
@@ -71,6 +86,8 @@ class SidecarConfig(ConfigModel):
             (entry.tenant, key) not in projects for entry in self.tokens for key in entry.projects
         ):
             raise ValueError("Unknown project in token grant.")
+        if any(t.mcp_confirmation and t.role != "operator" for t in self.tokens):
+            raise ValueError("Only a scoped operator can confirm a run plan.")
         return self
 
 
@@ -210,7 +227,7 @@ class Authenticator:
         self._rates: dict[str, tuple[int, int]] = {}
         self._lock = Lock()
 
-    def authenticate(self, headers: Sequence[str]) -> TokenConfig:
+    def authenticate(self, headers: Sequence[str], *, ag_ui: bool = False) -> TokenConfig:
         match = _BEARER.fullmatch(headers[0]) if len(headers) == 1 else None
         if match is None:
             raise ServiceError(401, "A valid bearer token is required.")
@@ -221,6 +238,8 @@ class Authenticator:
                 found = token
         if found is None or self._clock() >= found.expires_at:
             raise ServiceError(401, "A valid bearer token is required.")
+        if found.openbot and not ag_ui:
+            raise ServiceError(403, "This key is restricted to OpenBot observation.")
         minute = int(self._timer() // 60)
         with self._lock:
             epoch, hits = self._rates.get(found.id, (minute, 0))

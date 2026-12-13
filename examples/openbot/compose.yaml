@@ -1,0 +1,18 @@
+services:
+  sidecar:
+    build:
+      context: ../..
+      dockerfile: examples/openbot/Dockerfile
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /run/alveo:rw,noexec,nosuid,nodev,size=32m,uid=65532,gid=65532,mode=0700
+    ports:
+      - "127.0.0.1:8065:8065"
+    healthcheck:
+      test: ["CMD", "python", "demo.py", "health"]
+      timeout: 5s
+      interval: 3s
+      retries: 10

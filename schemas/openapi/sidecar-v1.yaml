@@ -245,6 +245,308 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /v1/tenants/{tenant}/projects/{project}/runs/requests:
+    post:
+      summary: Request Review
+      operationId: request_review_v1_tenants__tenant__projects__project__runs_requests_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: tenant
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Tenant
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeferredPlan'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Approval'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/tenants/{tenant}/projects/{project}/approvals:
+    get:
+      summary: Approvals
+      operationId: approvals_v1_tenants__tenant__projects__project__approvals_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: tenant
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Tenant
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Project
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 32
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 1024
+          - type: 'null'
+          title: Cursor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_Union_Approval__Reference__'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/tenants/{tenant}/projects/{project}/team-proposals:
+    get:
+      summary: Proposals
+      operationId: proposals_v1_tenants__tenant__projects__project__team_proposals_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: tenant
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Tenant
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Project
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 32
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 1024
+          - type: 'null'
+          title: Cursor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_Union_Approval__Reference__'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/tenants/{tenant}/projects/{project}/skill-candidates:
+    get:
+      summary: Candidates
+      operationId: candidates_v1_tenants__tenant__projects__project__skill_candidates_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: tenant
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Tenant
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Project
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 32
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 1024
+          - type: 'null'
+          title: Cursor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page_Union_Approval__Reference__'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/tenants/{tenant}/projects/{project}/approvals/{run_id}/decision:
+    post:
+      summary: Decide
+      operationId: decide_v1_tenants__tenant__projects__project__approvals__run_id__decision_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: tenant
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Tenant
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Project
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Run Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Confirmation'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Approval'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/tenants/{tenant}/projects/{project}/runs/{run_id}/resume:
+    post:
+      summary: Resume
+      operationId: resume_v1_tenants__tenant__projects__project__runs__run_id__resume_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: tenant
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Tenant
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$
+          title: Project
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+          title: Run Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Resume'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunView'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /v1/tenants/{tenant}/projects/{project}/runs/{run_id}:
     get:
       summary: Run
@@ -388,6 +690,8 @@ paths:
       responses:
         '200':
           description: Successful Response
+          content:
+            text/event-stream: {}
         '422':
           description: Validation Error
           content:
@@ -462,6 +766,45 @@ components:
         composing BaseMessage, because its content is an object rather than a
 
         string.'
+    Approval:
+      properties:
+        run_id:
+          $ref: '#/components/schemas/Digest'
+        approval_id:
+          $ref: '#/components/schemas/Digest'
+        status:
+          type: string
+          enum:
+          - pending
+          - approved
+          - rejected
+          - expired
+          title: Status
+        decision_id:
+          anyOf:
+          - $ref: '#/components/schemas/Digest'
+          - type: 'null'
+        expires_at:
+          type: string
+          title: Expires At
+        task_id:
+          type: string
+          title: Task Id
+        operation:
+          type: string
+          const: enqueue-plan
+          title: Operation
+          default: enqueue-plan
+      additionalProperties: false
+      type: object
+      required:
+      - run_id
+      - approval_id
+      - status
+      - decision_id
+      - expires_at
+      - task_id
+      title: Approval
     ArtifactView:
       properties:
         kind:
@@ -565,6 +908,25 @@ components:
       - source
       title: AudioPart
       description: An audio part.
+    Confirmation:
+      properties:
+        approval_id:
+          $ref: '#/components/schemas/Digest'
+        confirm_plan:
+          $ref: '#/components/schemas/Digest'
+        decision:
+          type: string
+          enum:
+          - approve
+          - reject
+          title: Decision
+      additionalProperties: false
+      type: object
+      required:
+      - approval_id
+      - confirm_plan
+      - decision
+      title: Confirmation
     Context:
       properties:
         description:
@@ -658,6 +1020,35 @@ components:
       - mimeType
       title: DataSource
       description: Bytes carried inline.
+    DeferredPlan:
+      properties:
+        feature:
+          type: string
+          maxLength: 1024
+          minLength: 1
+          title: Feature
+        task_id:
+          type: string
+          pattern: ^T[0-9]{3,8}$
+          title: Task Id
+        risk:
+          $ref: '#/components/schemas/RiskLevel'
+          default: standard
+        approve_plan:
+          $ref: '#/components/schemas/Digest'
+        thread_id:
+          $ref: '#/components/schemas/WireId'
+        request_id:
+          $ref: '#/components/schemas/WireId'
+      additionalProperties: false
+      type: object
+      required:
+      - feature
+      - task_id
+      - approve_plan
+      - thread_id
+      - request_id
+      title: DeferredPlan
     DeveloperMessage:
       properties:
         subagentRunId:
@@ -745,9 +1136,14 @@ components:
     EnqueueRequest:
       properties:
         feature:
-          $ref: '#/components/schemas/FeaturePath'
+          type: string
+          maxLength: 1024
+          minLength: 1
+          title: Feature
         task_id:
-          $ref: '#/components/schemas/TaskId'
+          type: string
+          pattern: ^T[0-9]{3,8}$
+          title: Task Id
         risk:
           $ref: '#/components/schemas/RiskLevel'
           default: standard
@@ -933,12 +1329,35 @@ components:
       required:
       - items
       title: Page[TaskView]
+    Page_Union_Approval__Reference__:
+      properties:
+        items:
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/Approval'
+            - $ref: '#/components/schemas/Reference'
+          type: array
+          title: Items
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next Cursor
+      type: object
+      required:
+      - items
+      title: Page[Union[Approval, Reference]]
     PlanRequest:
       properties:
         feature:
-          $ref: '#/components/schemas/FeaturePath'
+          type: string
+          maxLength: 1024
+          minLength: 1
+          title: Feature
         task_id:
-          $ref: '#/components/schemas/TaskId'
+          type: string
+          pattern: ^T[0-9]{3,8}$
+          title: Task Id
         risk:
           $ref: '#/components/schemas/RiskLevel'
           default: standard
@@ -1061,6 +1480,32 @@ components:
         alone
 
         rather than composing BaseMessage, because it carries no name.'
+    Reference:
+      properties:
+        reference:
+          type: string
+          title: Reference
+        sequence:
+          type: integer
+          title: Sequence
+      additionalProperties: false
+      type: object
+      required:
+      - reference
+      - sequence
+      title: Reference
+    Resume:
+      properties:
+        approval_id:
+          $ref: '#/components/schemas/Digest'
+        decision_id:
+          $ref: '#/components/schemas/Digest'
+      additionalProperties: false
+      type: object
+      required:
+      - approval_id
+      - decision_id
+      title: Resume
     ResumeEntry:
       properties:
         interruptId:
@@ -1314,9 +1759,6 @@ components:
       - content
       title: SystemMessage
       description: Instructions from the system.
-    TaskId:
-      type: string
-      pattern: ^T[0-9]{3,8}$
     TaskView:
       properties:
         id:
@@ -1628,6 +2070,9 @@ components:
       - source
       title: VideoPart
       description: A video part.
+    WireId:
+      type: string
+      pattern: ^[A-Za-z0-9._:/-]{1,128}$
     WorkflowProfile:
       type: string
       enum:

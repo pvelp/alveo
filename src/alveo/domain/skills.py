@@ -5,7 +5,7 @@ from unicodedata import normalize
 
 from pydantic import AfterValidator, Field, StringConstraints, model_validator
 
-from alveo.config.models import ConfigModel, StableId
+from alveo.config.models import ConfigModel, ManifestModel, StableId
 
 from .roles import DefinitionRef, Items, PermissionRequest, SchemaV1, Text
 
@@ -28,7 +28,7 @@ type ComponentKind = Literal[
 ]
 
 
-class SkillMetadata(ConfigModel):
+class SkillMetadata(ManifestModel):
     name: SkillName
     description: Annotated[Description, Field(max_length=1024)]
     license: Text | None = None
@@ -51,7 +51,7 @@ class PowerResources(ConfigModel):
     max_parallel_agents: Annotated[int, Field(ge=1, le=64)] | None = None
 
 
-class PowerManifest(ConfigModel):
+class PowerManifest(ManifestModel):
     schema_version: SchemaV1
     plugin_api: SchemaV1
     identity: DefinitionRef

@@ -1,0 +1,54 @@
+{
+  "marketing-research": {
+    "task": "Identify Atlas trial buyers and a sampling constraint.",
+    "facts": {
+      "audience": ["Interview independent operators with fewer than five employees.", "November recruiting notes", "An earlier survey used an opt-in directory of national chains. Only a small fraction responded, mostly central purchasing departments. Regional managers redirected the invitation to store managers. Contact permissions expired after that survey, so the old directory is archived."],
+      "constraints": ["Exclude agencies and resellers from the panel.", "Procurement history", "The original outsourcing agreement specified thirty-minute interviews and allowed a follow-up phone call. Legal review removed that clause in September. The contractor returned the old consent forms and deleted recordings. The renewal moved scheduling to the research team."],
+      "research": ["Three of eight pilots needed offline access.", "Recruiting process", "A summer study compared postal invitations with a referral scheme. Referrals filled the first cohort within a week but produced duplicate households. Researchers replaced those responses before coding themes. The data dictionary and transcripts remain in restricted storage."]
+    }
+  },
+  "copywriting": {
+    "task": "Draft the Atlas newsletter headline using the approved promise.",
+    "facts": {
+      "brand": ["Use plain language and avoid superlatives.", "Archive of design explorations", "The first visual identity paired serif headings with illustrations of paper tools. A later proposal used photographs taken during warehouse visits. Neither design survived accessibility testing. The licensing records for the image collection were transferred to operations."],
+      "positioning": ["Focus on a predictable weekly handover.", "Past campaigns", "The autumn conference campaign concentrated on training supervisors. Merchandise and workshop materials were printed together and distributed through partner booths. Feedback concerned the length of the demonstrations and the location of the classroom."],
+      "claims": ["Do not promise financial savings.", "Retired approval process", "The previous editorial board met on Mondays and kept meeting notes on the intranet. Requests arrived by email with PDF attachments. Duplicate copies were common. A release coordinator reconciled the drafts before archiving the previous year's materials."],
+      "channel": ["Keep the subject below 45 characters.", "Delivery history", "Last quarter the operations desk changed routing after a regional outage. Invalid addresses were removed from the distribution database. A temporary relay served the holiday edition. That account was closed after the original supplier restored service."]
+    }
+  },
+  "pm-status": {
+    "task": "Summarize Atlas delivery readiness for management.",
+    "facts": {
+      "roadmap": ["Beta is planned for May.", "Prior milestones", "The January planning meeting grouped work into onboarding, packaging and documentation. Finance later transferred the printing budget. Facilities completed the office move before the training sessions began. The venue reservations have expired."],
+      "tasks": ["Four of seven cases have passed.", "Completed administrative work", "The team revised the support rota last month. Department leads approved new hours, and facilities printed the schedule. The old timetable was removed from reception and retained as an attachment to the administrative record."],
+      "blockers": ["Data retention review remains open.", "Resolved incidents", "A storage alert interrupted rehearsal in February. The maintenance crew moved unused logs to cold storage and tested recovery from a snapshot. A second rehearsal completed without alerts. The incident record is closed."],
+      "decisions": ["Rollout requires a named support owner.", "Superseded proposals", "An early option assigned rotating duty to each department for one week. The support desk rejected it because open tickets frequently spanned two shifts. The meeting minutes record a second option based on regional coverage."]
+    }
+  },
+  "feature-development": {
+    "task": "Implement Atlas draft naming within the approved scope.",
+    "facts": {
+      "constitution": ["Preserve all existing user files.", "Historical amendments", "The first charter described release frequency in calendar weeks. A vote replaced that language with a readiness rule. The minutes also record an unsuccessful proposal to require individual contributor certificates for internal documentation."],
+      "spec": ["Names must be unique within a folder.", "Rejected alternatives", "An earlier proposal covered nested folders and remote synchronization. Stakeholders postponed both after the cost estimate exceeded funding. The prototype was retired without moving user data. The original issue remains archived for historical reference."],
+      "plan": ["Use the repository transaction helper.", "Previous storage evaluation", "The first experiment used an append-only journal and a daily export. It required too many migration steps for the small desktop edition. A separate prototype tested an in-memory cache but discarded pending edits at shutdown."],
+      "tasks": ["T014 covers concurrent creation.", "Closed milestones", "The team completed the onboarding flow and archived the initial tutorial images. Documentation owners removed duplicate screenshots and published a new introduction. A follow-up survey asked maintainers about accessibility shortcuts."],
+      "code": ["The entry point is create_note.", "Module history", "The library once exported a bulk import adapter. Its implementation depended on a retired storage format and has since been removed. The migration guide still describes how to convert legacy records with the archived utility."]
+    }
+  },
+  "security-review": {
+    "task": "Review Atlas logging for privacy regressions.",
+    "facts": {
+      "scope": ["Only examine the supplied local fixture.", "Completed assessments", "The previous engagement covered workstation backups and equipment returns. The asset register contained three retired machines and several monitors awaiting disposal. Facilities acknowledged the inventory findings. Those records have a separate retention schedule."],
+      "architecture": ["The audit writer receives sanitized identifiers.", "Previous architecture", "An earlier desktop build stored tutorial completion in a shared preferences directory. That design was removed when the installer gained per-user settings. Compatibility tests still retain a historical preferences document for comparison."],
+      "diff": ["The proposed message adds an email address.", "Earlier maintenance", "The previous change renamed a display label and consolidated duplicate language files. Translators reviewed plural forms, corrected punctuation and removed obsolete notes. Release engineering verified the resource inventory before accepting that maintenance change."]
+    }
+  },
+  "technical-writing": {
+    "task": "Document Atlas export behavior and its limitation.",
+    "facts": {
+      "behavior": ["Empty collections produce a header row.", "Documentation history", "An early manual used examples from a training workshop. Participants requested larger screenshots and a glossary of common terms. The publishing team split installation steps into a separate booklet and removed the retired tutorial from circulation."],
+      "interfaces": ["The supported format is UTF-8 CSV.", "Past research", "A pilot compared spreadsheets with structured text for interoperability between departments. Operators found the spreadsheet interface familiar, but automated transfers required additional configuration. The team archived all trial files after the study."],
+      "docs": ["State that attachments are excluded.", "Retired style conventions", "The old guide required footnotes at the bottom of every printed page. Digital editions replaced them with a short bibliography. Editors also removed the appendix of office locations and refreshed the index of illustrations."]
+    }
+  }
+}

@@ -59,3 +59,24 @@ def serve_mcp(
         run_stdio(config, token_file)
     except (OSError, ValueError) as exc:
         fail(exc)
+
+
+@app.command()
+def console(
+    tenant: str,
+    project: str,
+    feature: Annotated[str, typer.Option("--feature")],
+    config: Annotated[Path, typer.Option("--config")],
+    token_file: Annotated[Path, typer.Option("--token-file")],
+) -> None:
+    """Inspect one registered project and review plans from the keyboard."""
+    import sqlite3
+
+    try:
+        from alveo.ui.terminal import Terminal
+    except ModuleNotFoundError:
+        fail(ValueError("Install ALVEO with the sidecar extra to use the terminal."))
+    try:
+        Terminal(config, token_file, tenant, project, feature).interact()
+    except (ValueError, OSError, sqlite3.Error):
+        fail(ValueError("Check the Sidecar grant, project, feature and private files."))

@@ -169,6 +169,10 @@ class LocalEventStore:
             path = self._directory / (_DATABASE_NAME + suffix)
             try:
                 details = path.lstat()
+                # Darwin can return the just-unlinked inode during SQLite's last close.
+                # Recheck the current sidecar once, then apply the same private-file rules.
+                if suffix and details.st_nlink == 0:
+                    details = path.lstat()
             except FileNotFoundError:
                 continue
             if (

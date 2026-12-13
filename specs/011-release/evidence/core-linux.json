@@ -1,0 +1,72 @@
+{
+  "profile": "core",
+  "requirement": "FR-011-010",
+  "task": "T010",
+  "date_local": "2026-12-13",
+  "timezone": "Europe/Moscow",
+  "base_commit": null,
+  "base_commit_redacted": true,
+  "candidate_sha256": "1aa710ae4bc033d659fda63e1fd254998f9f7f0863ad3f687f409e70f30518f1",
+  "spec_sha256": "e2051a8479ec570c05ae54f4fa99371cee4e96a2d16a1460452fd6be60ac8bbf",
+  "plan_sha256": "518754ee8bb6743a196ddbd7c16923d51101579e48338dae8fb7362aebd9c292",
+  "runner_sha256": "198b216c4162f22b7fda83983bbf0ef6b1dcfdf2ecd45245d9d40a54c6662fca",
+  "source_count": 285,
+  "source_content_sha256": "5933440db94f6f3d6c381952a4ee25a36d2f4d8a7157d3fd3ad196950fd2fb88",
+  "scope": "Local Linux installation evidence from a dirty checkout. Excludes hosted CI, optional integrations, signing and publication.",
+  "candidate_method": "alveo.quality.scenarios.candidate_digest before and after the runs",
+  "source_content_method": "SHA-256 of sorted file inventory. Each line contains a lowercase SHA-256, two spaces, a relative file path and LF. Debian archives use paths starting with debs/.",
+  "docker_engine": "28.5.1",
+  "image": "ghcr.io/astral-sh/uv:0.13.14-python3.13-trixie-slim@sha256:46bc0916a30aded96609f43290be9dd00e74ebc6e9a6cb70adc021205b17641a",
+  "isolation": "Local Docker Desktop, trusted ALVEO_LINUX_CACHE already populated, read-only mounts, --network=none, --pull=never, UV_OFFLINE=1, UV_PYTHON_DOWNLOADS=never",
+  "test_files": [
+    "tests/contract/test_core_distribution.py",
+    "tests/contract/test_distribution_checksums.py",
+    "tests/integration/test_installed_workspace.py"
+  ],
+  "platforms": [
+    {
+      "command": "sh scripts/verify_linux.sh arm64 --core",
+      "kernel": "Linux 6.10.14-linuxkit aarch64",
+      "emulation": false,
+      "git": "2.47.3",
+      "uv_cache_tar_sha256": "a1c93d23dfa71f4e24882e7280d126ed774cf50f778ad9428e7f5f3872227ea9",
+      "debs_inventory_sha256": "868982035fd3730f8a81a1aa237269cb08567c8415e7f599a9c8e389cc8923be",
+      "source_archive_sha256": "f4e96135bf9cc8afdd4998a8e015fc6ccf7740413a34fcf4e057628b4c84583d",
+      "tests": "11 passed in 7.09s",
+      "artifacts_sha256": {
+        "alveo_cli-0.1.0.dev0-py3-none-any.whl": "b2378c2a7e35660be5cdb0db1901e4e8db344b64ec0f214e0d293e8b7dd3f0e5",
+        "alveo_cli-0.1.0.dev0.tar.gz": "6fba8dd7ca92d084eb3fb6cbe2156532e2ae067b5ee0dd539c125d184409ebf1",
+        "constraints.txt": "daa6d7f39cc51b2534a1c50a032360fd10292cc794e942283b20ad2bf1a0505c",
+        "sbom.cdx.json": "a5505cdae4175ece7afa32d46526136334a6f822d2e4514c31b4efe432bd4aa9"
+      },
+      "manifest_sha256": "ff034a5f6a463c65ab4449a23a5e145bb816c5edb0dfce157b0fbd2716e1636e",
+      "host": "linux-arm64",
+      "installed_distributions": "core-linux.arm64.jsonl",
+      "installed_distributions_sha256": "aa0d1aef17c0a58c3d51cd69aae4ea7cf38999e8a8e8b4d07f08f189656fc928",
+      "verify_installations": "pass",
+      "post_smoke_manifest_and_source_check": "pass"
+    },
+    {
+      "command": "sh scripts/verify_linux.sh amd64 --core",
+      "kernel": "Linux 6.10.14-linuxkit x86_64",
+      "emulation": true,
+      "git": "2.47.3",
+      "uv_cache_tar_sha256": "1b251a5c6a21459b9c2a77659c266cfcfc02f8803d4f68b72d41ecc58f4f1dfa",
+      "debs_inventory_sha256": "44701b2225f90ffc72942cde1232fc035145493abf5c649a29d71644beb58b47",
+      "source_archive_sha256": "f4e96135bf9cc8afdd4998a8e015fc6ccf7740413a34fcf4e057628b4c84583d",
+      "tests": "11 passed in 18.15s",
+      "artifacts_sha256": {
+        "alveo_cli-0.1.0.dev0-py3-none-any.whl": "b2378c2a7e35660be5cdb0db1901e4e8db344b64ec0f214e0d293e8b7dd3f0e5",
+        "alveo_cli-0.1.0.dev0.tar.gz": "6fba8dd7ca92d084eb3fb6cbe2156532e2ae067b5ee0dd539c125d184409ebf1",
+        "constraints.txt": "daa6d7f39cc51b2534a1c50a032360fd10292cc794e942283b20ad2bf1a0505c",
+        "sbom.cdx.json": "e37f0c0ccbda3116cf5345ce019360cd5169d26758cd11575f7348551bfa53af"
+      },
+      "manifest_sha256": "45b297beee499c00c3cc9048a6ba5dd306e58bb08e9de4b4c7a37b6b4574a708",
+      "host": "linux-x86-64",
+      "installed_distributions": "core-linux.x86_64.jsonl",
+      "installed_distributions_sha256": "160f2e851a52a3a2c698f51c2a4633a62412981e189e279a75c4448cb0edcca2",
+      "verify_installations": "pass",
+      "post_smoke_manifest_and_source_check": "pass"
+    }
+  ]
+}

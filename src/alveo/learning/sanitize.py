@@ -8,6 +8,7 @@ from pydantic import Field, StringConstraints
 
 from alveo.config.models import ConfigModel, StableId
 from alveo.domain.roles import SchemaV1, Version
+from alveo.learning.evaluate import ComponentPin
 
 type Reason = Literal[
     "personal-data",
@@ -42,6 +43,7 @@ validation value values verified verify version when with within without work ac
 instructions policy portable general authors attribution team documentation skill power draft
 """.split()
 )
+_PROCEDURE_WORDS = _WORDS | {"docker", "multiarch", "manifest", "architecture", "architectures"}
 _CREDENTIAL = re.compile(
     r"(?i)(?:\b(?:sk[-_]|gh[pousr]_|github_pat_|xox[baprs]-|AKIA)[a-z0-9_-]{8,}"
     r"|-----BEGIN [^-\n]*PRIVATE KEY|\bbearer\s+\S+|\b(?:token|secret|password|api[-_ ]?key)"
@@ -99,6 +101,10 @@ class Procedure(ConfigModel):
     eval_proposals: Lines
     license: Text
     attribution: Text
+    required_skills: Annotated[
+        tuple[ComponentPin, ...],
+        Field(max_length=16, strict=False, exclude_if=lambda pins: not pins),
+    ] = ()
 
 
 class CandidateDraft(Procedure):
@@ -126,7 +132,7 @@ def _screen(text: str, private_terms: set[str], *, vocabulary: bool) -> set[Reas
     if vocabulary and (
         not re.fullmatch(r"[a-zA-Z .,;:!?-]+", normalized)
         or not _IDENT.findall(folded)
-        or any(word not in _WORDS for word in _IDENT.findall(folded))
+        or any(word not in _PROCEDURE_WORDS for word in _IDENT.findall(folded))
     ):
         found.add("unrecognized-text")
     return found
@@ -170,6 +176,12 @@ def screen(draft: CandidateDraft, private_terms: set[str]) -> tuple[set[Reason],
         reasons.update(_screen(value, private_terms, vocabulary=False))
     if not re.fullmatch(r"\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)(?:\.\d+)?)?", draft.version):
         reasons.add("unrecognized-text")
+    if draft.required_skills:
+        ids = [pin.id for pin in draft.required_skills]
+        if draft.kind != "power" or len(ids) != len(set(ids)):
+            reasons.add("executable-dependency")
+        for name in ids:
+            reasons.update(_screen(name, private_terms, vocabulary=True))
     if draft.dependencies:
         reasons.add("executable-dependency")
     return reasons, Procedure.model_validate(fields)

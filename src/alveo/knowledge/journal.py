@@ -97,6 +97,7 @@ class _QueueItem(ConfigModel):
     id: StableId
     changed_count: Annotated[int, Field(ge=0)]
     unavailable_count: Annotated[int, Field(ge=0)]
+    spec_changed: bool = Field(default=False, exclude_if=lambda value: not value)
 
     def to_dict(self, artifact: DerivedArtifact) -> dict[str, object]:
         return {
@@ -251,6 +252,7 @@ class KnowledgeJournal:
                 id=item.artifact.id,
                 changed_count=item.changed_count,
                 unavailable_count=item.unavailable_count,
+                spec_changed=item.spec_changed,
             )
             for item in stale
         )

@@ -12,6 +12,7 @@ from pydantic import Field, StringConstraints, ValidationError, model_validator
 
 from alveo.config.models import ConfigModel, StableId
 from alveo.domain.roles import SchemaV1
+from alveo.orchestration.hook_lifecycle import SOURCES, current_receipt, receipt
 from alveo.orchestration.scheduler import TaskEventKind, _Record
 from alveo.security.audit import _verified_stamp
 from alveo.security.authority import AuthorityRole, AuthorityRoster
@@ -34,6 +35,18 @@ _DENIED = "hooks.denied"
 _SYSTEM = "hook-journal"
 _MAX_PAGE = 64
 _TASK_KINDS = frozenset(get_args(TaskEventKind.__value__))
+
+
+_ALIASES = {
+    "approval.requested": ("team.proposal",),
+    "skill.proposed": ("learning.candidate-reviewed-for-intake",),
+    "skill.released": ("learning.private-promotion",),
+    "tool.before_call": ("effect.dispatch-claimed",),
+    "tool.after_call": ("effect.consumed", "effect.not-applied", "effect.dispatch-unknown"),
+    "artifact.stale": ("knowledge.stale-queued",),
+    "spec.changed": ("knowledge.stale-queued",),
+    "file.changed": ("knowledge.stale-queued",),
+}
 
 
 class HookError(ValueError):
@@ -243,6 +256,44 @@ class HookJournal:
                 continue
         raise HookError("The hook policy changed during configuration.")
 
+    def attach_project(self, scope: ProjectScope, registration_digest: str, revision: str) -> None:
+        """Attach the verified registration to its approved owner journal once."""
+        config = self._active(scope, require_bound=True)
+        if config is None or config.event.event_id != revision or self._registration is None:
+            raise HookError("The approved hook policy changed before attachment.")
+        event = receipt(scope, self._registration, "project.attached", registration_digest)
+        deadline = self._clock() + config.policy.timeout_ms / 1000
+        self._append_current(config, event, deadline)
+
+    def append_memory(self, source: StoredEvent, write: EventInput, head: int) -> None:
+        """Guard a single consent-checked experience write at the same journal head."""
+        if (
+            self._registration is None
+            or write.causation_id != source.event_id
+            or source.kind != "scheduler.task-state"
+            or write.actor_id != "learning-collector"
+            or write.kind not in ("experience.recorded", "experience.observation-recorded")
+        ):
+            raise HookError("A registered memory source is required.")
+        notice = receipt(
+            source.scope,
+            self._registration,
+            "memory.before_write",
+            _digest([write.event_id, write.kind, write.payload]),
+            source.event_id,
+        )
+        saved = self._journal.append(source.scope, notice, expected_sequence=head)
+        if saved.sequence > head + 1:
+            raise ConcurrentWrite("The memory source changed before validation.")
+        expected = max(head, saved.sequence)
+        guard = self.guard_effect(
+            saved, Action(capability="memory", operation="write"), expected_sequence=expected
+        )
+        if guard:
+            self._write(source.scope, write, guard.deadline, expected_sequence=expected)
+        else:
+            self._journal.append(source.scope, write, expected_sequence=expected)
+
     def guard_effect(
         self,
         source: StoredEvent,
@@ -331,18 +382,39 @@ class HookJournal:
         return tuple(
             sorted(
                 {
-                    "scheduler.task-state" if hook.kind in _TASK_KINDS else hook.kind
+                    source
                     for hook in policy.post
+                    for source in (
+                        ("scheduler.task-state",)
+                        if hook.kind in _TASK_KINDS
+                        else _ALIASES.get(hook.kind, (hook.kind,))
+                    )
                 }
             )
         )
 
     @staticmethod
-    def _transition(row: StoredEvent, policy: HookPolicy) -> str | None:
+    def _transitions(row: StoredEvent, policy: HookPolicy) -> tuple[str, ...]:
+        if row.kind == "knowledge.stale-queued":
+            from alveo.knowledge.journal import _Queued
+
+            queued = _Queued.model_validate_json(row.payload_json)
+            changes = ["artifact.stale"]
+            if any(item.changed_count for item in queued.items):
+                changes.append("file.changed")
+            if any(item.spec_changed for item in queued.items):
+                changes.append("spec.changed")
+            return tuple(changes)
+        if (
+            row.kind.startswith("effect.")
+            or row.kind == "team.proposal"
+            or row.kind.startswith("learning.")
+        ):
+            return tuple(name for name, kinds in _ALIASES.items() if row.kind in kinds)
         if row.kind != "scheduler.task-state" or not any(
             hook.kind in _TASK_KINDS for hook in policy.post
         ):
-            return None
+            return ()
         try:
             record = _Record.model_validate_json(row.payload_json)
         except ValidationError:
@@ -353,11 +425,35 @@ class HookJournal:
             or record.state.package.scope != row.scope
         ):
             raise HookError("The scheduler transition belongs to a different stream or scope.")
-        return record.transition
+        return (record.transition,) if record.transition else ()
 
     def _current_source(self, row: StoredEvent) -> bool:
         if self._registration is None:
-            return True
+            return row.kind not in SOURCES and row.kind not in (
+                "learning.candidate-reviewed-for-intake",
+                "learning.private-promotion",
+                "knowledge.stale-queued",
+            )
+        if row.kind == "knowledge.stale-queued":
+            from alveo.knowledge.journal import _ACTOR, _STREAM
+            from alveo.knowledge.journal import _digest as knowledge_digest
+
+            key = knowledge_digest(
+                [self._registration, row.sequence - 1, json.loads(row.payload_json)]
+            )
+            return (
+                row.actor_id == _ACTOR
+                and row.schema_version == 1
+                and row.correlation_id == _STREAM
+                and row.causation_id is None
+                and row.event_id == "knowledge-stale-" + key
+            )
+        if row.kind in ("learning.candidate-reviewed-for-intake", "learning.private-promotion"):
+            from alveo.orchestration.hook_lifecycle import skill_transition
+
+            return skill_transition(self._journal, self._registration, row) is not None
+        if row.kind in SOURCES:
+            return current_receipt(self._journal, self._registration, row)
         if row.kind in ("run.planned", "run.cancelled"):
             from alveo.orchestration.runs import _receipt
 
@@ -371,10 +467,15 @@ class HookJournal:
             receipt = _receipt(self._journal, plan)
             if row.kind == "run.cancelled" and receipt.get("cancellation_sequence") != row.sequence:
                 raise HookError("The committed cancellation differs from its plan.")
-            feature = receipt.get("feature_binding")
+            if receipt.get("provider") == "none":
+                binding = receipt.get("request_binding")
+            elif receipt.get("provider") == "spec-kit":
+                binding = receipt.get("feature_binding")
+            else:
+                return False
             return (
-                isinstance(feature, dict)
-                and feature.get("registration_instance") == self._registration
+                isinstance(binding, dict)
+                and binding.get("registration_instance") == self._registration
             )
         if row.kind == "scheduler.task-state":
             record = _Record.model_validate_json(row.payload_json)
@@ -492,10 +593,10 @@ class HookJournal:
             self._check_timeout(deadline)
             if not self._current_source(row):
                 continue
-            transition = self._transition(row, config.policy)
+            transitions = self._transitions(row, config.policy)
             bounded = self._causation_is_bounded(row, config.policy.max_causation, deadline)
             for hook in config.policy.post:
-                if hook.kind not in (row.kind, transition):
+                if hook.kind != row.kind and hook.kind not in transitions:
                     continue
                 self._append_current(
                     config,
@@ -505,7 +606,7 @@ class HookJournal:
                         _OBSERVED,
                         {
                             "hook": hook.id,
-                            **({"transition": hook.kind} if hook.kind == transition else {}),
+                            **({"transition": hook.kind} if hook.kind in transitions else {}),
                             "status": "observed" if bounded else "blocked-causation",
                         },
                     ),

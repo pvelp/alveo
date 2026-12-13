@@ -1,6 +1,7 @@
-"""Authenticated, read-only MCP 2026-07-28 over local stdio."""
+"""Authenticated MCP 2026-07-28 over local stdio."""
 
 import json
+import sqlite3
 import sys
 from contextvars import ContextVar
 from datetime import UTC, datetime
@@ -25,6 +26,7 @@ from alveo.providers.specs.speckit import read_speckit_context
 from .auth import (
     Authenticator,
     BoundProject,
+    Confirmation,
     Digest,
     ServiceError,
     TokenConfig,
@@ -32,6 +34,7 @@ from .auth import (
     bind_projects,
     load_sidecar_config,
 )
+from .reviews import Approval, Reviews
 
 _PROTOCOL: Final = "2026-07-28"
 _SDK: Final = "2.3.0"
@@ -58,6 +61,10 @@ class _PreviewInput(_ProjectInput):
     manifest: BootstrapManifest
 
 
+class _DecisionInput(_ProjectInput):
+    confirmation: Confirmation
+
+
 class _ProjectGrant(_ProjectInput):
     role: _Role
 
@@ -66,6 +73,7 @@ class _Profile(ConfigModel):
     protocol: Literal["2026-07-28"] = _PROTOCOL
     sdk_version: Literal["2.3.0"] = _SDK
     transport: Literal["stdio"] = "stdio"
+    run_plan_confirmation: bool
     effect_approvals: Literal["unsupported"] = "unsupported"
     projects: Annotated[tuple[_ProjectGrant, ...], Field(max_length=32)]
 
@@ -230,10 +238,11 @@ class _Tools:
     def _profile(self) -> _Profile:
         principal = self.principal.get()
         return _Profile(
+            run_plan_confirmation=principal.mcp_confirmation is not None,
             projects=tuple(
                 _ProjectGrant(tenant=principal.tenant, project=project, role=principal.role)
                 for project in sorted(set(principal.projects))
-            )
+            ),
         )
 
     def _context(self, request: _ContextInput) -> _ContextOutput:
@@ -276,6 +285,13 @@ class _Tools:
     ) -> types.ListToolsResult:
         if params is not None and params.cursor is not None:
             raise MCPError(code=types.INVALID_PARAMS, message="Unknown tool catalog cursor.")
+        catalog = _TOOL_MODELS.copy()
+        if self.principal.get().mcp_confirmation is not None:
+            catalog["decide_run_plan"] = (
+                _DecisionInput,
+                Approval,
+                "Record exactly the owner-confirmed review of one deferred plan. No execution.",
+            )
         return types.ListToolsResult(
             tools=[
                 types.Tool(
@@ -283,9 +299,9 @@ class _Tools:
                     description=description,
                     input_schema=input_model.model_json_schema(),
                     output_schema=output_model.model_json_schema(),
-                    annotations=types.ToolAnnotations(read_only_hint=True),
+                    annotations=types.ToolAnnotations(read_only_hint=name != "decide_run_plan"),
                 )
-                for name, (input_model, output_model, description) in _TOOL_MODELS.items()
+                for name, (input_model, output_model, description) in catalog.items()
             ]
         )
 
@@ -304,13 +320,23 @@ class _Tools:
                 case "bootstrap_preview":
                     preview = _PreviewInput.model_validate(arguments)
                     return _success(self._preview(preview))
+                case "decide_run_plan" if self.principal.get().mcp_confirmation is not None:
+                    decision = _DecisionInput.model_validate(arguments)
+                    principal = self.principal.get()
+                    bound = self._project(decision, operator=True)
+                    if decision.confirmation != principal.mcp_confirmation:
+                        return _failure("An exact owner confirmation is required.")
+                    reviews = Reviews(bound, principal, self.config, self._check_config)
+                    return _success(
+                        reviews.decide(decision.confirmation.confirm_plan, decision.confirmation)
+                    )
                 case _:
                     return _failure("Tool is unavailable.")
         except ServiceError as exc:
             return _failure(str(exc))
         except ValidationError:
             return _failure("Invalid MCP tool arguments or result.")
-        except (OSError, ValueError, RecursionError):
+        except (OSError, ValueError, RecursionError, sqlite3.Error):
             return _failure("The current project could not produce the requested result.")
 
 

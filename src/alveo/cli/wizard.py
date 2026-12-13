@@ -16,13 +16,20 @@ from alveo.config.registry_authoring import (
     preview_registry_authoring,
 )
 
-from ._output import ProjectRoot, emit, fail
+from ._output import JsonOutput, ProjectRoot, emit, fail
 
 agent_app = typer.Typer(no_args_is_help=True, help="Prepare reusable agent role definitions.")
 team_app = typer.Typer(no_args_is_help=True, help="Prepare reusable team definitions.")
 
 
 def collect_manifest(session: WizardSession, *, non_interactive: bool) -> BootstrapManifest:
+    if not non_interactive and not session.complete:
+        typer.echo(
+            "For a software project, type starter after naming it to use the packaged team "
+            "and keep any existing specification provider. To choose a provider yourself, "
+            "select it or choose none, then type defaults to fill unanswered options.",
+            err=True,
+        )
     return _collect(session, session.manifest, non_interactive=non_interactive)
 
 
@@ -71,6 +78,10 @@ def create_definition(
     ] = None,
     revise: Annotated[bool, typer.Option(help="Reopen the answers in a saved wizard.")] = False,
     non_interactive: Annotated[bool, typer.Option(help="Do not prompt.")] = False,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Explicit CI preview. Creation always previews.")
+    ] = False,
+    json_output: JsonOutput = False,
     catalog: Annotated[str | None, typer.Option(help="Separate owner-reviewed pin file.")] = None,
     capability: Annotated[
         list[str] | None, typer.Option(help="Declare an available capability for this preview.")

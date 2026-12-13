@@ -64,6 +64,11 @@ Run consistency analysis before implementation, then run verification and conver
 release. Schedule parallel work only when dependency, write scope and resource constraints permit it.
 Keep project code, schemas, CLI and public documentation in English.
 
+The full product retains all targets. An independently qualified Core release
+MUST verify macOS ARM64 and both Linux architectures. Name its scope in the
+reviewed plan and release record. Never inherit claims for omitted platforms,
+workers or services. Apply all mandatory controls for the selected scope.
+
 ## Governance
 
 The owner approves initial ratification, changes to requirements, substantial architecture and
@@ -74,4 +79,8 @@ An accepted task needs a current requirement reference and verified evidence. Co
 resolved in the artifact that owns the affected fact before work proceeds. Project policy can add
 restrictions and MUST preserve platform policy.
 
-**Version**: 1.1.1 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-11
+The owner approved independent Core qualification in ADR-027. Version 1.2.0
+adds scoped records without migrating existing inventories or closing full
+product obligations.
+
+**Version**: 1.2.0 | **Ratified**: 2026-12-11 | **Last Amended**: 2026-12-13

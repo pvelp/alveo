@@ -1,0 +1,827 @@
+{
+  "schema_version": 1,
+  "estimator": "utf8-bytes-div-four-ceil-v1",
+  "baseline": "all authorized full documents once, same budget",
+  "pairs": [
+    {
+      "preset": "marketing-research",
+      "budget": 4000,
+      "sha256": {
+        "policy": "abf410078dd296e1f96c31c038727a96fc24f9c6c218684942654966f60b955b",
+        "brief": "2c8196fba44075490f3e61888c9f885865e9c4140b0009a8f84f43f1b28d4124",
+        "task": "1ec40e8a17ffadd0f6f855a4a92ad849c5e3d0fe9b8f7aa4db6ab786e77825f8",
+        "audience": "fb707cfbdceac09d19d1a19ecaab6bb3a38c6570caa591668533e3bb0e71018a",
+        "constraints": "f98407c9b9b0d06c2024cf996fef8b3da492362c0df9d579b4252d44f0699f00",
+        "research": "0b734816d627a91dc408ccd2d42eec6fb0e519eb0788edeed6606c2980f4c8a6",
+        "role": "70181550b52bc36563899fbe7145d743e18980c98813825690585892a403e1b9"
+      },
+      "baseline": {
+        "estimated_tokens": 498,
+        "assembly_ns": 12326500,
+        "model_calls": 0,
+        "cost_usd_micros": null,
+        "observed_tokens": null,
+        "document_reads": 6,
+        "repeated_reads": 0,
+        "citations": [
+          [
+            "policy",
+            1,
+            1
+          ],
+          [
+            "brief",
+            1,
+            1
+          ],
+          [
+            "task",
+            1,
+            1
+          ],
+          [
+            "audience",
+            1,
+            5
+          ],
+          [
+            "constraints",
+            1,
+            5
+          ],
+          [
+            "research",
+            1,
+            5
+          ],
+          [
+            "role",
+            1,
+            1
+          ]
+        ],
+        "quality": {
+          "constraints": 7,
+          "missing": [],
+          "completeness": 1.0,
+          "invalid_citations": 0,
+          "source_accuracy": 1.0
+        }
+      },
+      "selected": {
+        "estimated_tokens": 273,
+        "assembly_ns": 5380417,
+        "model_calls": 0,
+        "cost_usd_micros": null,
+        "observed_tokens": null,
+        "document_reads": 6,
+        "repeated_reads": 0,
+        "citations": [
+          [
+            "policy",
+            1,
+            1
+          ],
+          [
+            "role",
+            1,
+            1
+          ],
+          [
+            "brief",
+            1,
+            1
+          ],
+          [
+            "task",
+            1,
+            1
+          ],
+          [
+            "audience",
+            1,
+            2
+          ],
+          [
+            "constraints",
+            1,
+            2
+          ],
+          [
+            "research",
+            1,
+            2
+          ]
+        ],
+        "quality": {
+          "constraints": 7,
+          "missing": [],
+          "completeness": 1.0,
+          "invalid_citations": 0,
+          "source_accuracy": 1.0
+        }
+      },
+      "reduction": 0.4518072289156626
+    },
+    {
+      "preset": "copywriting",
+      "budget": 4000,
+      "sha256": {
+        "policy": "abf410078dd296e1f96c31c038727a96fc24f9c6c218684942654966f60b955b",
+        "brief": "2c8196fba44075490f3e61888c9f885865e9c4140b0009a8f84f43f1b28d4124",
+        "task": "afe28e45a6b5f4753783b4f078b82daf1ca22fa13c8590207c03f25b07288bde",
+        "brand": "02ea4a71494762294528ad884404eb34ded78c2d12a215adadec7802d1ecebbb",
+        "positioning": "37ea6a08720848b0d7789272da52341a4f9cd5fa53c22fd62f61ef5130b8eba9",
+        "claims": "2c11766709ff8734f453a9d843365e680fd00d99bde077b7dfaa6ce9f984eb80",
+        "channel": "9650e8d7a9c89cc4143c86d4a4063d177376dfff15e2d70c56fc061d98a73e91",
+        "role": "70181550b52bc36563899fbe7145d743e18980c98813825690585892a403e1b9"
+      },
+      "baseline": {
+        "estimated_tokens": 562,
+        "assembly_ns": 14092958,
+        "model_calls": 0,
+        "cost_usd_micros": null,
+        "observed_tokens": null,
+        "document_reads": 7,
+        "repeated_reads": 0,
+        "citations": [
+          [
+            "policy",
+            1,
+            1
+          ],
+          [
+            "brief",
+            1,
+            1
+          ],
+          [
+            "task",
+            1,
+            1
+          ],
+          [
+            "brand",
+            1,
+            5
+          ],
+          [
+            "positioning",
+            1,
+            5
+          ],
+          [
+            "claims",
+            1,
+            5
+          ],
+          [
+            "channel",
+            1,
+            5
+          ],
+          [
+            "role",
+            1,
+            1
+          ]
+        ],
+        "quality": {
+          "constraints": 8,
+          "missing": [],
+          "completeness": 1.0,
+          "invalid_citations": 0,
+          "source_accuracy": 1.0
+        }
+      },
+      "selected": {
+        "estimated_tokens": 561,
+        "assembly_ns": 4880625,
+        "model_calls": 0,
+        "cost_usd_micros": null,
+        "observed_tokens": null,
+        "document_reads": 7,
+        "repeated_reads": 0,
+        "citations": [
+          [
+            "policy",
+            1,
+            1
+          ],
+          [
+            "role",
+            1,
+            1
+          ],
+          [
+            "brief",
+            1,
+            1
+          ],
+          [
+            "task",
+            1,
+            1
+          ],
+          [
+            "channel",
+            1,
+            2
+          ],
+          [
+            "claims",
+            1,
+            2
+          ],
+          [
+            "brand",
+            1,
+            2
+          ],
+          [
+            "positioning",
+            1,
+            2
+          ],
+          [
+            "brand",
+            4,
+            5
+          ],
+          [
+            "channel",
+            4,
+            5
+          ],
+          [
+            "claims",
+            4,
+            5
+          ],
+          [
+            "positioning",
+            4,
+            5
+          ]
+        ],
+        "quality": {
+          "constraints": 8,
+          "missing": [],
+          "completeness": 1.0,
+          "invalid_citations": 0,
+          "source_accuracy": 1.0
+        }
+      },
+      "reduction": 0.001779359430605032
+    },
+    {
+      "preset": "pm-status",
+      "budget": 4000,
+      "sha256": {
+        "policy": "abf410078dd296e1f96c31c038727a96fc24f9c6c218684942654966f60b955b",
+        "brief": "2c8196fba44075490f3e61888c9f885865e9c4140b0009a8f84f43f1b28d4124",
+        "task": "bd1bc9f83cb163ad3ea0ba918b049b27c65414f7cd50ffbc64081e27fd05b5bb",
+        "roadmap": "92c53be6504b73c1a3e17fffda1fcab83f225ec6be9a8ad79c0e85cdb55fe525",
+        "tasks": "48054cff7ba984d452829866d85668c37368a67e3979e5bd2326ecc880b61219",
+        "blockers": "ee05a818d53e5c86eaa92abd92107ca2c9221b19be2c9303d1cc026f0ad80fcb",
+        "decisions": "a3e48cddaa226559ef0f8e992d120fe96fd6351da16eb92d28b3736e0f470fc0",
+        "role": "70181550b52bc36563899fbe7145d743e18980c98813825690585892a403e1b9"
+      },
+      "baseline": {
+        "estimated_tokens": 522,
+        "assembly_ns": 14043000,
+        "model_calls": 0,
+        "cost_usd_micros": null,
+        "observed_tokens": null,
+        "document_reads": 7,
+        "repeated_reads": 0,
+        "citations": [
+          [
+            "policy",
+            1,
+            1
+          ],
+          [
+            "brief",
+            1,
+            1
+          ],
+          [
+            "task",
+            1,
+            1
+          ],
+          [
+            "roadmap",
+            1,
+            5
+          ],
+          [
+            "tasks",
+            1,
+            5
+          ],
+          [
+            "blockers",
+            1,
+            5
+          ],
+          [
+            "decisions",
+            1,
+            5
+          ],
+          [
+            "role",
+            1,
+            1
+          ]
+        ],
+        "quality": {
+          "constraints": 8,
+          "missing": [],
+          "completeness": 1.0,
+          "invalid_citations": 0,
+          "source_accuracy": 1.0
+        }
+      },
+      "selected": {
+        "estimated_tokens": 331,
+        "assembly_ns": 4651292,
+        "model_calls": 0,
+        "cost_usd_micros": null,
+        "observed_tokens": null,
+        "document_reads": 7,
+        "repeated_reads": 0,
+        "citations": [
+          [
+            "policy",
+            1,
+            1
+          ],
+          [
+            "role",
+            1,
+            1
+          ],
+          [
+            "brief",
+            1,
+            1
+          ],
+          [
+            "task",
+            1,
+            1
+          ],
+          [
+            "roadmap",
+            1,
+            2
+          ],
+          [
+            "blockers",
+            1,
+            2
+          ],
+          [
+            "decisions",
+            1,
+            2
+          ],
+          [
+            "tasks",
+            1,
+            2
+          ],
+          [
+            "decisions",
+            4,
+            5
+          ]
+        ],
+        "quality": {
+          "constraints": 8,
+          "missing": [],
+          "completeness": 1.0,
+          "invalid_citations": 0,
+          "source_accuracy": 1.0
+        }
+      },
+      "reduction": 0.36590038314176243
+    },
+    {
+      "preset": "feature-development",
+      "budget": 4000,
+      "sha256": {
+        "policy": "abf410078dd296e1f96c31c038727a96fc24f9c6c218684942654966f60b955b",
+        "brief": "2c8196fba44075490f3e61888c9f885865e9c4140b0009a8f84f43f1b28d4124",
+        "task": "28d77afc05e63f71e8fae0226d14d0dfcd0c09a97af1b54c08f442c8f1b1b58e",
+        "constitution": "e05934c98b0e6b2cf34e61b3427e8e1b3421fb5587842d93df6b2a3fead22342",
+        "spec": "66aacd252f97340629f97f8c24fcafadfbd7aa01adb28ffa3ceacfe89a9f70a2",
+        "plan": "ac3dc13f8ed88b442674bcbe207644a73527aa600468358d4216ec1010c1d638",
+        "tasks": "21bc7c6716a7b5bbc923a40d18739bf87345b9865405a4446f72511b7250278a",
+        "code": "da33eb6d0fcd1b73082951dc9811eb87a34ea33553c734f1572f8371c5bb0f6b",
+        "role": "70181550b52bc36563899fbe7145d743e18980c98813825690585892a403e1b9"
+      },
+      "baseline": {
+        "estimated_tokens": 609,
+        "assembly_ns": 16126500,
+        "model_calls": 0,
+        "cost_usd_micros": null,
+        "observed_tokens": null,
+        "document_reads": 8,
+        "repeated_reads": 0,
+        "citations": [
+          [
+            "policy",
+            1,
+            1
+          ],
+          [
+            "brief",
+            1,
+            1
+          ],
+          [
+            "task",
+            1,
+            1
+          ],
+          [
+            "constitution",
+            1,
+            5
+          ],
+          [
+            "spec",
+            1,
+            5
+          ],
+          [
+            "plan",
+            1,
+            5
+          ],
+          [
+            "tasks",
+            1,
+            5
+          ],
+          [
+            "code",
+            1,
+            5
+          ],
+          [
+            "role",
+            1,
+            1
+          ]
+        ],
+        "quality": {
+          "constraints": 9,
+          "missing": [],
+          "completeness": 1.0,
+          "invalid_citations": 0,
+          "source_accuracy": 1.0
+        }
+      },
+      "selected": {
+        "estimated_tokens": 609,
+        "assembly_ns": 5338209,
+        "model_calls": 0,
+        "cost_usd_micros": null,
+        "observed_tokens": null,
+        "document_reads": 8,
+        "repeated_reads": 0,
+        "citations": [
+          [
+            "policy",
+            1,
+            1
+          ],
+          [
+            "role",
+            1,
+            1
+          ],
+          [
+            "brief",
+            1,
+            1
+          ],
+          [
+            "task",
+            1,
+            1
+          ],
+          [
+            "code",
+            1,
+            2
+          ],
+          [
+            "plan",
+            1,
+            2
+          ],
+          [
+            "spec",
+            1,
+            2
+          ],
+          [
+            "constitution",
+            1,
+            2
+          ],
+          [
+            "tasks",
+            1,
+            2
+          ],
+          [
+            "code",
+            4,
+            5
+          ],
+          [
+            "constitution",
+            4,
+            5
+          ],
+          [
+            "plan",
+            4,
+            5
+          ],
+          [
+            "spec",
+            4,
+            5
+          ],
+          [
+            "tasks",
+            4,
+            5
+          ]
+        ],
+        "quality": {
+          "constraints": 9,
+          "missing": [],
+          "completeness": 1.0,
+          "invalid_citations": 0,
+          "source_accuracy": 1.0
+        }
+      },
+      "reduction": 0.0
+    },
+    {
+      "preset": "security-review",
+      "budget": 4000,
+      "sha256": {
+        "policy": "abf410078dd296e1f96c31c038727a96fc24f9c6c218684942654966f60b955b",
+        "brief": "2c8196fba44075490f3e61888c9f885865e9c4140b0009a8f84f43f1b28d4124",
+        "task": "264514fdf51d7cc897823b9615261cd2b63150e81d6a8c1369a658f277c9a260",
+        "scope": "c5f912372774ceb1ab751ec78245e715f0176b86f10283bc455791391850b24b",
+        "architecture": "ed7e2fe5d13af56d0b7f3f7075662f13380a3147b024718459dd1517491fd2f1",
+        "diff": "4b7ccf7f54e55e38ec35357889e473220b5e357ebcd8648f9f6d819c90f0ae98",
+        "role": "70181550b52bc36563899fbe7145d743e18980c98813825690585892a403e1b9"
+      },
+      "baseline": {
+        "estimated_tokens": 476,
+        "assembly_ns": 12117667,
+        "model_calls": 0,
+        "cost_usd_micros": null,
+        "observed_tokens": null,
+        "document_reads": 6,
+        "repeated_reads": 0,
+        "citations": [
+          [
+            "policy",
+            1,
+            1
+          ],
+          [
+            "brief",
+            1,
+            1
+          ],
+          [
+            "task",
+            1,
+            1
+          ],
+          [
+            "scope",
+            1,
+            5
+          ],
+          [
+            "architecture",
+            1,
+            5
+          ],
+          [
+            "diff",
+            1,
+            5
+          ],
+          [
+            "role",
+            1,
+            1
+          ]
+        ],
+        "quality": {
+          "constraints": 7,
+          "missing": [],
+          "completeness": 1.0,
+          "invalid_citations": 0,
+          "source_accuracy": 1.0
+        }
+      },
+      "selected": {
+        "estimated_tokens": 331,
+        "assembly_ns": 4325500,
+        "model_calls": 0,
+        "cost_usd_micros": null,
+        "observed_tokens": null,
+        "document_reads": 6,
+        "repeated_reads": 0,
+        "citations": [
+          [
+            "policy",
+            1,
+            1
+          ],
+          [
+            "role",
+            1,
+            1
+          ],
+          [
+            "brief",
+            1,
+            1
+          ],
+          [
+            "task",
+            1,
+            1
+          ],
+          [
+            "architecture",
+            1,
+            2
+          ],
+          [
+            "diff",
+            1,
+            2
+          ],
+          [
+            "scope",
+            1,
+            2
+          ],
+          [
+            "architecture",
+            4,
+            5
+          ]
+        ],
+        "quality": {
+          "constraints": 7,
+          "missing": [],
+          "completeness": 1.0,
+          "invalid_citations": 0,
+          "source_accuracy": 1.0
+        }
+      },
+      "reduction": 0.3046218487394958
+    },
+    {
+      "preset": "technical-writing",
+      "budget": 4000,
+      "sha256": {
+        "policy": "abf410078dd296e1f96c31c038727a96fc24f9c6c218684942654966f60b955b",
+        "brief": "2c8196fba44075490f3e61888c9f885865e9c4140b0009a8f84f43f1b28d4124",
+        "task": "aed044c11e551f0f9a756550bf007d7754d1ab2c4419ff97a3aed725eb51511b",
+        "behavior": "cb7c3734356ba6ec991bedfa4d9171307a6d357df63ce0687a577226bdc39176",
+        "interfaces": "c8fedbcd9238c4a6385690d8286b3d7316ceff83c4a397aba6e9e3535edc7879",
+        "docs": "1361d1cc189ba47026605323fdc43d8e2483b9a9ee451e32658a59c309a162ea",
+        "role": "70181550b52bc36563899fbe7145d743e18980c98813825690585892a403e1b9"
+      },
+      "baseline": {
+        "estimated_tokens": 461,
+        "assembly_ns": 12223917,
+        "model_calls": 0,
+        "cost_usd_micros": null,
+        "observed_tokens": null,
+        "document_reads": 6,
+        "repeated_reads": 0,
+        "citations": [
+          [
+            "policy",
+            1,
+            1
+          ],
+          [
+            "brief",
+            1,
+            1
+          ],
+          [
+            "task",
+            1,
+            1
+          ],
+          [
+            "behavior",
+            1,
+            5
+          ],
+          [
+            "interfaces",
+            1,
+            5
+          ],
+          [
+            "docs",
+            1,
+            5
+          ],
+          [
+            "role",
+            1,
+            1
+          ]
+        ],
+        "quality": {
+          "constraints": 7,
+          "missing": [],
+          "completeness": 1.0,
+          "invalid_citations": 0,
+          "source_accuracy": 1.0
+        }
+      },
+      "selected": {
+        "estimated_tokens": 261,
+        "assembly_ns": 4417041,
+        "model_calls": 0,
+        "cost_usd_micros": null,
+        "observed_tokens": null,
+        "document_reads": 6,
+        "repeated_reads": 0,
+        "citations": [
+          [
+            "policy",
+            1,
+            1
+          ],
+          [
+            "role",
+            1,
+            1
+          ],
+          [
+            "brief",
+            1,
+            1
+          ],
+          [
+            "task",
+            1,
+            1
+          ],
+          [
+            "behavior",
+            1,
+            2
+          ],
+          [
+            "docs",
+            1,
+            2
+          ],
+          [
+            "interfaces",
+            1,
+            2
+          ]
+        ],
+        "quality": {
+          "constraints": 7,
+          "missing": [],
+          "completeness": 1.0,
+          "invalid_citations": 0,
+          "source_accuracy": 1.0
+        }
+      },
+      "reduction": 0.4338394793926247
+    }
+  ],
+  "median_reduction": 0.33526111594062913
+}

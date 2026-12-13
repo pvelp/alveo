@@ -1,0 +1,241 @@
+"""Disposable Nightly Labs Local scripts listener. Never use an operator's credentials."""
+
+import json
+import os
+import plistlib
+import threading
+import time
+
+import pytest
+from runtime_clients import AGENT, DELIVERY, ROUTE, TOKEN
+from runtime_clients import app as app
+from runtime_clients import listener as listener
+
+from alveo.providers.runtimes import desktop
+
+
+def test_offline_probe_excludes_wrong_client_version_or_script(app, monkeypatch):
+    monkeypatch.setattr(desktop, "_home", lambda: pytest.fail("probe accessed native auth"))
+    assert desktop.probe() == {
+        "installed": True,
+        "supported": True,
+        "version": "0.88.0",
+        "cli_sha256": app.digest,
+    }
+    app.plist.write_bytes(plistlib.dumps({**app.metadata, "CFBundleShortVersionString": "0.89.0"}))
+    assert desktop.probe()["version"] == "0.89.0"
+    assert not desktop.probe()["supported"]
+    app.plist.write_bytes(plistlib.dumps(app.metadata))
+    app.cli.write_text("changed")
+    assert not desktop.probe()["supported"]
+    app.plist.write_bytes(b'<?xml version="1.0"?><plist><')
+    assert not desktop.probe()["supported"]
+    app.plist.unlink()
+    assert not desktop.probe()["installed"]
+
+
+def test_exact_agent_one_post_and_read_only_status(listener):
+    client = listener.client
+    assert client.agents() == [AGENT]
+    with pytest.raises(ValueError):
+        client.identity(AGENT["name"])
+    pins = client.identity("r_1")
+    assert pins["agent_id"] == "r_1" and pins["agent_name"] == AGENT["name"]
+    assert pins["endpoint"] == listener.endpoint
+    assert len(pins["session_sha256"]) == 64 and TOKEN not in repr(pins)
+    text = "Оценить макет.\n"
+    assert client.send("r_1", text.encode(), "k", pins, current=lambda: None) == {
+        "delivery_id": "d-42",
+        "status": "queued",
+    }
+    pending = listener.replies[ROUTE + "/pending"][1]
+    assert client.status("r_1", "d-42", pins)["status"] == "running"
+    for field in pending:
+        pending[field] = [{"private": "decision"}]
+        assert client.status("r_1", "d-42", pins) == {
+            "delivery_id": "d-42",
+            "status": "needs-person",
+        }
+        pending[field] = []
+    delivery = listener.replies[ROUTE + "/deliveries/d-42"][1]
+    delivery.update(status="completed", answer="Reviewed.", error="sensitive")
+    assert client.status("r_1", "d-42", pins) == {
+        "delivery_id": "d-42",
+        "status": "completed",
+        "answer": "Reviewed.",
+    }
+    assert listener.calls[-1][1] == ROUTE + "/deliveries/d-42"
+    assert [call for call in listener.calls if call[0] != "GET"] == [
+        ("POST", ROUTE + "/messages", {"text": text, "clientMessageId": "k"})
+    ]
+
+
+@pytest.mark.parametrize("change", ["name", "token", "cli", "duplicate", "midflight"])
+def test_changed_recipient_or_client_prevents_dispatch(listener, app, change):
+    pins = listener.client.identity("r_1")
+    if change == "name":
+        listener.replies["/v1/agents"] = (200, [{**AGENT, "name": "replacement"}])
+    if change == "duplicate":
+        listener.replies["/v1/agents"] = (200, [AGENT, AGENT])
+    if change == "cli":
+        app.cli.write_bytes(b"new")
+    if change == "token":
+        (app.directory / "token").write_text("B" * 42 + "A")
+    if change == "midflight":
+
+        def rotate():
+            (app.directory / "token").write_text("B" * 42 + "A")
+            return [AGENT]
+
+        listener.replies["/v1/agents"] = (200, rotate)
+    with pytest.raises(ValueError):
+        listener.client.send("r_1", b"Task", "k", pins, current=lambda: None)
+    assert all(call[0] == "GET" for call in listener.calls)
+    if change in ("cli", "token"):
+        assert len(listener.calls) == 1
+
+
+@pytest.mark.parametrize(
+    "change", ["permissions", "token", "url", "link", "hardlink", "parent", "writable_ancestor"]
+)
+def test_private_owner_only_unlinked_session_files(listener, change):
+    root = listener.directory
+    token = root / "token"
+    if change == "permissions":
+        root.chmod(0o755)
+    elif change in ("token", "url"):
+        (root / change).chmod(0o640)
+    elif change == "link":
+        token.rename(root / "elsewhere")
+        token.symlink_to(root / "elsewhere")
+    elif change == "hardlink":
+        os.link(token, root / "elsewhere")
+    elif change == "writable_ancestor":
+        root.parents[1].chmod(0o777)
+    else:
+        elsewhere = root.parent.rename(root.parent.with_name("elsewhere"))
+        root.parent.symlink_to(elsewhere)
+    with pytest.raises(ValueError):
+        listener.client.agents()
+    assert listener.calls == []
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://localhost:1234",
+        "http://127.0.0.1:1234/",
+        "https://127.0.0.1:1234",
+        "http://127.0.0.1:1234@example.org",
+        "http://127.0.0.1:0",
+        "http://127.0.0.1:65536",
+    ],
+)
+def test_reject_other_origins_before_connecting(listener, url, monkeypatch):
+    (listener.directory / "url").write_text(url)
+    monkeypatch.setattr(desktop, "HTTPConnection", lambda *a, **k: pytest.fail("connected"))
+    with pytest.raises(ValueError):
+        listener.client.agents()
+
+
+@pytest.mark.parametrize(
+    "code,value",
+    [
+        (0, None),
+        (307, {}),
+        (401, {"error": TOKEN}),
+        (500, {"error": "private"}),
+        (202, {"messageId": "m", "deliveries": [{**DELIVERY, "recipientAgentId": "other"}]}),
+        (202, {"messageId": "m", "deliveries": [{**DELIVERY, "messageId": "other"}]}),
+        (202, {"messageId": "m", "deliveries": [{**DELIVERY, "id": "sk-test123456789"}]}),
+        (202, {"messageId": "m", "deliveries": [DELIVERY, DELIVERY]}),
+        (202, {"messageId": "m", "deliveries": [{**DELIVERY, "id": "../x"}]}),
+        (202, {"messageId": "m", "deliveries": [{**DELIVERY, "status": "invented"}]}),
+        (
+            202,
+            b'{"messageId":"m","messageId":"n","deliveries":['
+            + json.dumps(DELIVERY).encode()
+            + b"]}",
+        ),
+        (202, b"[" * 2000),
+        (
+            202,
+            json.dumps({"messageId": "m", "deliveries": [DELIVERY], "extra": "x" * 70000}).encode(),
+        ),
+    ],
+    ids=lambda x: "bytes" if isinstance(x, bytes) else None,
+)
+def test_no_retry_redirect_or_raw_error(listener, code, value):
+    pins = listener.client.identity("r_1")
+    listener.replies[ROUTE + "/messages"] = (code, value)
+    with pytest.raises(ValueError) as error:
+        listener.client.send("r_1", b"Task", "k", pins, current=lambda: None)
+    assert TOKEN not in str(error.value) and "private" not in str(error.value)
+    assert [c[0] for c in listener.calls] == ["GET", "GET", "POST"]
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"id": "another"},
+        {"status": "unknown"},
+        {"recipientAgentId": "another"},
+        {"answer": "secret=abc"},
+        {"answer": TOKEN},
+        {"answer": "x" * 8193},
+    ],
+)
+def test_reject_foreign_or_unsafe_results(listener, changes):
+    pins = listener.client.identity("r_1")
+    listener.replies[ROUTE + "/deliveries/d-42"] = (
+        200,
+        {"id": "d-42", "status": "completed", **changes},
+    )
+    with pytest.raises(ValueError):
+        listener.client.status("r_1", "d-42", pins)
+
+
+def test_validate_exact_json_request_before_claim():
+    desktop.validate_prompt("Проверить".encode(), "abc")
+    for prompt in (b"\xff", b" ", b'xxxxx"' * 5000, b"x" * 32768):
+        with pytest.raises(ValueError):
+            desktop.validate_prompt(prompt, "abc")
+
+
+@pytest.mark.parametrize("status", ["failed", "cancelled", "interrupted"])
+def test_unsuccessful_terminal_status_omits_diagnostics_and_answer(listener, status):
+    pins = listener.client.identity("r_1")
+    listener.replies[ROUTE + "/deliveries/d-42"][1].update(
+        status=status, answer="partial", error="sensitive"
+    )
+    assert listener.client.status("r_1", "d-42", pins) == {
+        "delivery_id": "d-42",
+        "status": status,
+    }
+
+
+def test_stalled_listener_times_out_without_replaying_post(listener, monkeypatch):
+    pins = listener.client.identity("r_1")
+    start = time.monotonic()
+    release = threading.Event()
+    listener.replies[ROUTE + "/messages"] = (0, lambda: release.wait(2))
+    monkeypatch.setattr(desktop, "_TIMEOUT", 0.1)
+    try:
+        with pytest.raises(ValueError):
+            listener.client.send("r_1", b"Task", "k", pins, current=lambda: None)
+        assert [c[0] for c in listener.calls] == ["GET", "GET", "POST"]
+        assert time.monotonic() - start < 1
+    finally:
+        release.set()
+
+
+def test_revocation_after_agent_check_stops_disclosure(listener):
+    pins = listener.client.identity("r_1")
+
+    def revoked():
+        assert [c[0] for c in listener.calls] == ["GET", "GET"]
+        raise PermissionError("revoked")
+
+    with pytest.raises(PermissionError, match="revoked"):
+        listener.client.send("r_1", b"Task", "k", pins, current=revoked)
+    assert [c[0] for c in listener.calls] == ["GET", "GET"]

@@ -115,6 +115,7 @@ _SPEC_FILES = {"spec.md", "plan.md", "tasks.md", "research.md", "data-model.md",
 DEFAULT_NATIVE_MANIFEST = ".alveo/specification.json"
 LEGACY_NATIVE_MANIFEST = ".agentfactory/specification.json"
 _NATIVE_MANIFESTS = {DEFAULT_NATIVE_MANIFEST, LEGACY_NATIVE_MANIFEST}
+_PROVIDER_TREES = {".specify", "specs", "openspec", ".kiro"}
 _INDEX_EXTENSION = struct.Struct(">4sI")
 _GIT_READ_LIMIT = 4 * 1024 * 1024
 _MAX_STATUS_CHECKS = 64
@@ -242,7 +243,8 @@ def _directory(base: int | None, parts: tuple[str, ...]) -> Iterator[int]:
 def _root_path(root: Path) -> Path:
     absolute = root.absolute()
     if (
-        absolute in _PRIVATE_ROOTS
+        absolute.anchor != "/"
+        or absolute in _PRIVATE_ROOTS
         or absolute == Path.home()
         or ".." in absolute.parts
         or any(part.lower() in _SKIP_ROOT_PARTS for part in absolute.parts)
@@ -251,7 +253,23 @@ def _root_path(root: Path) -> Path:
     return absolute
 
 
-def _inventory(root_fd: int) -> tuple[dict[PurePosixPath, os.stat_result], set[str]]:
+@contextmanager
+def _discovery_root(root: Path) -> Iterator[int]:
+    with _directory(None, root.parts[1:]) as fd:
+        selected = os.fstat(fd)
+        for protected in _PRIVATE_ROOTS | {Path.home()}:
+            try:
+                protected_stat = protected.stat()
+            except FileNotFoundError:
+                continue
+            if os.path.samestat(selected, protected_stat):
+                raise ValueError("discovery requires an explicit project directory")
+        yield fd
+
+
+def _inventory(
+    root_fd: int, *, vaults_only: bool = False
+) -> tuple[dict[PurePosixPath, os.stat_result], set[str]]:
     files: dict[PurePosixPath, os.stat_result] = {}
     warnings: set[str] = set()
     pending: list[tuple[str, ...]] = [()]
@@ -259,14 +277,25 @@ def _inventory(root_fd: int) -> tuple[dict[PurePosixPath, os.stat_result], set[s
     while pending and remaining:
         parts = pending.pop()
         try:
-            with _directory(root_fd, parts) as fd, os.scandir(fd) as entries:
+            with _directory(root_fd, parts) as fd:
+                if vaults_only:
+                    try:
+                        marker = os.stat(".obsidian", dir_fd=fd, follow_symlinks=False)
+                    except FileNotFoundError:
+                        pass
+                    else:
+                        if stat.S_ISDIR(marker.st_mode):
+                            files[PurePosixPath(*parts, ".obsidian")] = marker
+                            continue
                 children = []
-                for entry in entries:
-                    remaining -= 1
-                    children.append(entry)
-                    if remaining == 0:
-                        warnings.add("Discovery entry limit reached.")
-                        break
+                with os.scandir(fd) as entries:
+                    for entry in entries:
+                        remaining -= 1
+                        if not vaults_only or not entry.name.startswith("."):
+                            children.append(entry)
+                        if remaining == 0:
+                            warnings.add("Discovery entry limit reached.")
+                            break
                 for entry in sorted(children, key=lambda item: item.name, reverse=True):
                     path = PurePosixPath(*parts, entry.name)
                     try:
@@ -282,7 +311,9 @@ def _inventory(root_fd: int) -> tuple[dict[PurePosixPath, os.stat_result], set[s
                                 pending.append(path.parts)
                             else:
                                 warnings.add("Discovery depth limit reached.")
-                    elif stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode):
+                    elif not vaults_only and (
+                        stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode)
+                    ):
                         files[path] = info
         except OSError:
             warnings.add(f"Could not inspect {PurePosixPath(*parts).as_posix()}.")
@@ -720,7 +751,7 @@ def discover_project(root: Path) -> DiscoveryReport:
     """Inventory the explicitly supplied root and infer organization from local evidence."""
     root = _root_path(root)
     try:
-        with _directory(None, root.parts[1:]) as root_fd:
+        with _discovery_root(root) as root_fd:
             files, inventory_warnings = _inventory(root_fd)
             diagnostics: set[str] = set()
             repositories = _repositories(root_fd, files, inventory_warnings, diagnostics)
@@ -739,6 +770,8 @@ def discover_project(root: Path) -> DiscoveryReport:
         if relative.as_posix() in _NATIVE_MANIFESTS and (
             not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
         ):
+            inventory_warnings.add(f"Could not safely inspect {path.as_posix()}.")
+        if stat.S_ISLNK(info.st_mode) and relative.parts[0] in _PROVIDER_TREES:
             inventory_warnings.add(f"Could not safely inspect {path.as_posix()}.")
         if not stat.S_ISREG(info.st_mode):
             continue
@@ -776,12 +809,39 @@ def discover_project(root: Path) -> DiscoveryReport:
     )
 
 
-def discover_roots(roots: list[Path]) -> dict[str, object]:
-    """Inspect an explicitly supplied set and retain relative paths per workspace."""
+def _selected_roots(roots: list[Path]) -> list[Path]:
     if not 1 <= len(roots) <= 64:
         raise ValueError("Select between one and 64 roots for discovery.")
-    selected = sorted({_root_path(root) for root in roots})
-    reports = [discover_project(root) for root in selected]
+    return sorted({_root_path(root) for root in roots})
+
+
+def discover_vaults(roots: list[Path]) -> dict[str, object]:
+    """List outermost Vault markers in selected scopes without opening their contents."""
+    scopes = []
+    for root in _selected_roots(roots):
+        if ".obsidian" in (part.lower() for part in root.parts):
+            raise ValueError("Select the directory containing the Vault settings.")
+        try:
+            with _discovery_root(root) as fd:
+                markers, warnings = _inventory(fd, vaults_only=True)
+        except OSError as exc:
+            raise ValueError(
+                "Vault scan requires an accessible directory without symlinks."
+            ) from exc
+        scopes.append(
+            {
+                "root": str(root),
+                "candidates": sorted(marker.parent.as_posix() for marker in markers),
+                "complete": not warnings,
+                "warnings": sorted(warnings),
+            }
+        )
+    return {"schema_version": 1, "roots": scopes}
+
+
+def discover_roots(roots: list[Path]) -> dict[str, object]:
+    """Inspect an explicitly supplied set and retain relative paths per workspace."""
+    reports = [discover_project(root) for root in _selected_roots(roots)]
     if len(reports) == 1:
         return reports[0].to_dict()
     return {

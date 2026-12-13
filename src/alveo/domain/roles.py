@@ -4,7 +4,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, BeforeValidator, Field, StringConstraints, model_validator
 
-from alveo.config.models import ConfigModel, RuntimeId, StableId, _check_version
+from alveo.config.models import ConfigModel, ManifestModel, RuntimeId, StableId, _check_version
 
 
 def _validate_prerelease(version: str) -> str:
@@ -60,7 +60,7 @@ class DefinitionProvenance(ConfigModel):
     sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 
 
-class AgentRole(ConfigModel):
+class AgentRole(ManifestModel):
     schema_version: SchemaV1
     identity: DefinitionRef
     mission: Text
@@ -76,7 +76,7 @@ class AgentRole(ConfigModel):
     examples: Items[Text] = ()
 
 
-class AgentInstance(ConfigModel):
+class AgentInstance(ManifestModel):
     schema_version: SchemaV1
     id: StableId
     scope: ProjectScope
@@ -104,7 +104,7 @@ class RoleSlot(ConfigModel):
     duty: Literal["lead", "worker", "reviewer", "support"]
 
 
-class TeamTemplate(ConfigModel):
+class TeamTemplate(ManifestModel):
     schema_version: SchemaV1
     identity: DefinitionRef
     mission: Text
@@ -141,7 +141,7 @@ class AgentAssignment(ConfigModel):
     agent: AgentInstance
 
 
-class TeamInstance(ConfigModel):
+class TeamInstance(ManifestModel):
     schema_version: SchemaV1
     id: StableId
     scope: ProjectScope

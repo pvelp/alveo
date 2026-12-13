@@ -4,6 +4,15 @@ name: Verify
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      core_only:
+        description: Collect ALVEO Core packages and installation receipts only
+        type: boolean
+        default: false
+      release_hosts:
+        description: Run offline qualification on protected WSL2 and OCI hosts
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,13 +37,33 @@ jobs:
       - name: Fetch the pinned verification environment
         env:
           VERIFY_PYTHON: ${{ matrix.python }}
-        run: |
-          uv python install "$VERIFY_PYTHON"
-          uv sync --locked --extra sidecar --extra mcp --managed-python --python "$VERIFY_PYTHON"
-      - name: Run offline tests and verify both installed distributions
-        run: sh scripts/check_distribution.sh dist
+        run: sh scripts/prepare_ci.sh ${{ inputs.core_only && '--core' || '' }}
+      - name: Run offline checks and verify wheel and sdist installs
+        run: sh scripts/check_distribution.sh dist ${{ inputs.core_only && '--core' || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: distribution-${{ matrix.runner }}-py${{ matrix.python }}
+          name: ${{ inputs.core_only && 'core' || 'distribution' }}-${{ matrix.runner }}-py${{ matrix.python }}
+          path: dist/
+          if-no-files-found: error
+
+  release-hosts:
+    if: github.event_name == 'workflow_dispatch' && inputs.release_hosts && !inputs.core_only && github.ref_protected
+    environment: release-verification
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [wsl2, sidecar]
+    runs-on: [self-hosted, linux, "${{ matrix.host }}"]
+    timeout-minutes: 30
+    env:
+      ALVEO_WHEELHOUSE: /opt/alveo/wheels
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: sh scripts/verify_release_host.sh "${{ matrix.host }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: distribution-${{ matrix.host }}
           path: dist/
           if-no-files-found: error

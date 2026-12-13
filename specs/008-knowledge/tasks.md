@@ -18,3 +18,11 @@ Write the referenced test before implementation and verify the expected failure,
 ## Dependency order
 
 Use the global feature dependencies in the project index. Within the feature, finish shared typed interfaces and deterministic controls before workflows or integration cases. Parallel tasks require disjoint write scopes and frozen inputs.
+
+## Workspace context and views
+
+- [x] T006 [US1] Extend the existing reader into a task context resolver with the six FR-008-010 presets and the mandatory core in FR-008-006. Depends on scoped workspace roots, project assignments and source authorization. Prove ambiguous selection refusal, mandatory-core overflow, conflict and missing-source reporting, duplicate-role exclusion, checked on-demand access and cited budget-limited passages across two synthetic workspaces. [Evidence](evidence/context-resolution.md#t006).
+- [x] T007 [US1] Extend the existing FTS5 path for FR-008-007 after T006 defines source selection. Test restricted text fallback, identical-content provenance, differing requirements, scoped incremental invalidation on document and permission edits, cold starts, verified session continuity and the absence of implicit model calls. [Evidence](evidence/context-resolution.md#t007).
+- [x] T008 [US2] Extend the draft generator for FR-008-008 once workspace bindings and audience-filtered employee, status and decision references exist. Verify ordinary Markdown links and frontmatter with no plugins, unknown status, byte-preserving refresh with changed user files, approved output ownership, and no private data on shared pages. [Evidence](evidence/dashboard-usage.md#t008).
+- [x] T009 [US1] Expose FR-008-009 metrics through the existing CLI after T006 and T007. Verify per-scope visibility, separate estimated and observed usage including real zero versus unknown, deduplication counts, estimator identity and unchanged results after local cache reuse. [Evidence](evidence/dashboard-usage.md#t009).
+- [x] T010 [US1] Benchmark FR-008-010 after T006, T007 and T009. Retain the six paired synthetic cases, agreed baseline, raw measurements, quality rubric and reproducible median. Disclose missing provider metrics and report any quality regression or missed target. [Evidence](evidence/dashboard-usage.md#t010).

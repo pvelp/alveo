@@ -47,6 +47,12 @@ Empty or non-Git directory, dirty tree, custom provider templates, duplicate YAM
 - **FR-001-007** — Apply MUST produce a scoped adoption report and exact dry-run/diff. Create a minimal .alveo manifest with ownership, references, locks, team and providers. Preserve canonical artifacts and user instructions by default, allow managed blocks after consent, and create change proposals for deficiencies. The compiler MUST be idempotent and reject a stale plan.
 - **FR-001-008** — The CLI MUST support validation, import/export, upgrade, detach and uninstall with backup, rollback and restart-safe ownership. Require integrity and compatibility checks before bundle import. Portable bundles omit credentials and private data by default. Detach must preserve user files, Git history and changes to previously managed files.
 
+### Workspace additions from change request 2.1
+
+- **FR-001-009** — An operator can inspect explicitly selected local directories for Obsidian Vault candidates. Report each observed directory marker relative to its selected root, without opening Vault contents, choosing a candidate or registering it. Report incomplete coverage and preserve user data.
+- **FR-001-010** — An operator can select one isolated Workspace with one or more knowledge roots and zero or more independent Git repositories per project. Support business, software and hybrid projects, organization and department references, and a reviewed catalog of canonical sources per artifact. Preserve standalone and existing registration formats. Resolve stable logical references through private, locally bound roots. Ambiguous selection requires an explicit choice.
+- **FR-001-011** — Inventory and migration of owner-selected data must account for projects, employees, instructions, links, plugins, attachments, classification and conflicting ownership. Report exclusions and uncertainty. Plan each change against exact paths and preimages. Owner-approved apply and rollback require verified local restoration, enough space, unchanged inputs and conflict-preserving recovery. Retain original paths where feasible.
+
 ### Key Entities
 
 Project, ProjectManifest, Component, ProviderCapabilities, ArtifactRef, BootstrapPlan, ApplyReceipt.
@@ -63,6 +69,10 @@ Project, ProjectManifest, Component, ProviderCapabilities, ArtifactRef, Bootstra
 - **SC-001-006** — The linked test suite proves that shipped assets and manual fallback produce manifests accepted by the shared validation pipeline.
 - **SC-001-007** — The linked test suite proves that dirty custom Spec Kit repository retains bytes for user-managed files across preview, apply, reapply and detach.
 - **SC-001-008** — The linked test suite proves that export/import preserves permitted configuration, interrupted mutations resume or roll back, and tampering, traversal and user edits cause explicit conflict.
+
+- **SC-001-009** — On synthetic local roots the installed CLI reports the outermost Vault candidates per root. Existing inspection and marker-only scans reject excluded directory identities. No Vault body or settings are opened.
+- **SC-001-010** — Owners can adopt two independent workspaces, including hybrid and repository-free business projects with colliding local IDs. Portable configuration binds new local paths after review. Existing single-project manifests still decode and run.
+- **SC-001-011** — Inventory distinguishes observed and unknown items. Synthetic migration tests prove successful backup restoration, explicit scope, idempotency, rollback conflicts and preservation of non-target and dirty bytes.
 
 ## Assumptions
 
