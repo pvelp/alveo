@@ -30,3 +30,36 @@ T013 covers the proposal only. The PR workflow cannot issue provenance.
 T014 requires a fresh attested main candidate after approval and merge.
 T015 requires destination-specific owner signatures, protected deployment
 approval and actual publishing receipts. This rehearsal is not a public release.
+
+## Attested Core candidate
+
+[PR 1](https://github.com/pvelp/alveo/pull/1) merged as
+`09519ed4c97efdf79e336349c53500c169a5af12`. The owner's GitHub review
+covers the proposal head above. The subsequent [PR 2](https://github.com/pvelp/alveo/pull/2)
+added only the native Codex report. Both trees have candidate fingerprint
+`d4bdfc440dadc8db5be05c9001057f37f5f2afc4c11acd16918ad6e5cca82d6a`.
+
+[Verify](https://github.com/pvelp/alveo/actions/runs/49139027320)
+passed the 11 required jobs. [Core candidate](https://github.com/pvelp/alveo/actions/runs/49139027399)
+built one inventory from the merge revision. The Linux suite reported
+2,508 passes and 13 complete journeys. All 15 exclusions were outside
+the Core profile. The macOS ARM64 and Linux ARM64 and x86-64 jobs each
+installed both distributions. Local verification of all six installation
+receipts and the suite report passed. The separately run security tests
+reported 285 passes. Kingfisher 2.22.0 passed on the downloaded inventory.
+Trivy 0.75.0 reported zero Python vulnerabilities in the supplied SBOM.
+
+| Attested file | SHA-256 |
+| --- | --- |
+| SHA256SUMS | `c9f63502e2d1bbc72eb1cfe8d24d0b7679179c6731f443c58729dd107d941bcc` |
+| alveo_cli-0.1.0a1-py3-none-any.whl | `1f3d308455750422cb050e7e37f0890adbd20e6eddfed5a86394d19f99d104a5` |
+| alveo_cli-0.1.0a1.tar.gz | `e2acefbb193175a8eab3f8aafda1133928c3204ae46219fddc608ee656b33545` |
+| constraints.txt | `daa6d7f39cc51b2534a1c50a032360fd10292cc794e942283b20ad2bf1a0505c` |
+| sbom.cdx.json | `0959c87f76d575784d365f25e50f55a7e129585ab7ee580280236996e31a5ac1` |
+
+GitHub CLI verified all five files against the Core workflow, the exact
+merge SHA and refs/heads/main with self-hosted runners denied. The
+independent T014 review found no discrepancy in the source, artifact
+pins, installation receipts, security reports or recorded attestations.
+The journal accepted the verification result for Core only. T015 remains
+separate and includes installation from PyPI.
