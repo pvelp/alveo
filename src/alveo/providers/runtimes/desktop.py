@@ -28,7 +28,7 @@ from ._wire import _finite_float, _invalid_constant, _unique_keys
 _MACOS = sys.platform == "darwin"
 _CONTENTS = Path("/Applications/OpenBot.app/Contents")
 _CLI_SHA256 = "fec0f6403a367a8fff43825ae52945b2cc657265dbd3313e79f2392d88298bc9"
-_VERSION = "0.88.0"
+_VERSIONS = ("0.88.0", "0.89.0")
 _TIMEOUT = 5.0
 _ACTIVE = ("queued", "running")
 _STATUSES = (*_ACTIVE, "completed", "failed", "interrupted", "cancelled")
@@ -58,7 +58,7 @@ def probe() -> dict[str, object]:
         result["cli_sha256"] = sha256(cli).hexdigest()
         executable = (_CONTENTS / "MacOS/OpenBot").lstat()
         result["supported"] = (
-            result["version"] == info.get("CFBundleVersion") == _VERSION
+            result["version"] == info.get("CFBundleVersion") in _VERSIONS
             and info.get("CFBundleExecutable") == "OpenBot"
             and stat.S_ISREG(executable.st_mode)
             and bool(executable.st_mode & 0o111)
@@ -93,8 +93,9 @@ def _private_file(directory: int, name: str) -> str:
 
 
 def _session() -> tuple[dict[str, str], str]:
-    if not probe()["supported"]:
-        raise ValueError("Install the supported OpenBot Desktop 0.88.0 client on macOS.")
+    installation = probe()
+    if not installation["supported"]:
+        raise ValueError("Install the supported OpenBot Desktop 0.88.0 or 0.89.0 client on macOS.")
     try:
         home = _home()
         with ExitStack() as stack:
@@ -109,7 +110,7 @@ def _session() -> tuple[dict[str, str], str]:
         if match and int(match[1]) <= 65535 and re.fullmatch(r"[A-Za-z0-9_-]{43}", token):
             fingerprint = sha256(f"openbot-v1\0{endpoint}\0{token}".encode()).hexdigest()
             return {
-                "version": _VERSION,
+                "version": str(installation["version"]),
                 "cli_sha256": _CLI_SHA256,
                 "endpoint": endpoint,
                 "session_sha256": fingerprint,
@@ -287,6 +288,16 @@ class Desktop:
         ):
             raise ValueError(_INVALID)
         return _delivery(items[0], agent)
+
+    def receipt(self, agent: str, delivery_id: str, expected: dict[str, str]) -> dict[str, str]:
+        """Verify only the state of a delivery whose contents must be discarded."""
+        _identifier(delivery_id)
+        session = _verified(agent, expected)
+        data = _request(session, f"/v1/agents/{agent}/deliveries/{delivery_id}")
+        result = _delivery(data, agent)
+        if result["delivery_id"] != delivery_id:
+            raise ValueError(_INVALID)
+        return result
 
     def status(self, agent: str, delivery_id: str, expected: dict[str, str]) -> dict[str, str]:
         return self._status(agent, delivery_id, expected, code_reply=False)

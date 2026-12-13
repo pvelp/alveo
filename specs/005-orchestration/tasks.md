@@ -33,3 +33,10 @@
 [Local routing, validation and run-planning evidence](evidence/local-run-planning.md).
 
 [Advisor and hook replay verification](../011-release/evidence/verified-wizards-and-journal.md#verified-foundations).
+
+## US2 · OpenBot task batches (FR-005-016)
+
+- [ ] T017 [P] Validate project role selection, dependency readiness, scopes and snapshot identity using canonical inputs.
+- [ ] T018 [P] Persist private bindings, dispatch reservations and verified result references with replay and concurrency protection.
+- [ ] T019 Connect CLI previews and bounded parallel Desktop execution, status, revalidation and rework. Depends on T017 and T018.
+- [ ] T020 Verify SC-005-016 with isolated loopback clients, document limitations and review integration. Depends on T019.

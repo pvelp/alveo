@@ -32,10 +32,10 @@ JOURNEYS: dict[int, tuple[str, ...]] = {
     2: _cases(
         "integration",
         "attach_ownership canonical_adoption feature_context_isolation "
-        "canonical_task_updates speckit_workflow_dispatch",
+        "canonical_task_updates speckit_workflow_dispatch brief_authoring",
     )
     + _cases("contracts", "speckit_provider speckit_extension_boundary")
-    + _cases("contract", "speckit_tasks speckit_context"),
+    + _cases("contract", "speckit_tasks speckit_context brief"),
     3: _cases(
         "integration",
         "sdd_lifecycle scoped_sdd_execution canonical_drift release_gates "
@@ -50,9 +50,10 @@ JOURNEYS: dict[int, tuple[str, ...]] = {
         "orchestration",
         "multi_repo_scopes schedule_budget team_decisions leases_and_cancel "
         "budget_accounting integrated_acceptance effect_crash_windows package_staleness "
-        "repair_exhaustion restore_and_ownership schedule_journal workflow_templates",
+        "repair_exhaustion restore_and_ownership schedule_journal workflow_templates "
+        "batch_selection batch_journal",
     )
-    + _cases("integration", "workspace_team"),
+    + _cases("integration", "workspace_team openbot_batch"),
     6: _cases("integration", "solo_mode finance_csv finance_schedule finance_reporting")
     + _cases("unit", "finance_ledger"),
     7: _cases(

@@ -28,3 +28,8 @@
 - [x] T016 [US3] Bind lifecycle stages to canonical refs and validate native workspace handoffs in `src/alveo/providers/specs/aidlc_bridge.py`. Prove unchanged custom Spec Kit files, no shadow task records, rejection of overlapping owners, and explicit handling of lossily exported stages and approval refs in `tests/integration/test_aidlc_spec_kit_authority.py`. FR-003-017. [Binding and native snapshot evidence](evidence/tooling-and-aidlc-binding.md#t016--ai-dlc-binding-and-native-state-preview). [Evidence](evidence/local-provider-dispatch.md#t016-native-workspace-parity).
 
 [Canonical task handoff verification](../011-release/evidence/verified-wizards-and-journal.md#verified-foundations).
+
+## US2 · Interactive project brief
+
+- [x] T017 FR-003-018 — Verify bounded clarification, structured multilingual output and untrusted input handling in `tests/contract/test_brief.py`. [Evidence](evidence/brief-authoring.md).
+- [x] T018 FR-003-018 — Integrate interactive authoring with both clients and safe file handling. Verify SC-003-006 in `tests/integration/test_brief_authoring.py`, installed CLI help and refusal paths. Depends on T017. [Evidence](evidence/brief-authoring.md).

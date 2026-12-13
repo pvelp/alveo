@@ -44,3 +44,5 @@
 - [x] T020 [P] [US4] Support bounded structured code replies on the pinned Codex and Desktop transports while preserving text delivery. [Evidence](evidence/code-delivery.md)
 - [x] T021 [P] [US4] Run the approved unittest profile offline with limits and verify real container outcomes. [Evidence](evidence/code-delivery.md)
 - [x] T022 [US4] Connect T019–T021 to the approved exchange and CLI, verify both client orders and stale or repeated actions, document operator usage. [Evidence](evidence/code-delivery.md)
+
+- [x] T023 [US4] FR-006-013 — Verify Desktop 0.89.0 alongside 0.88.0, including version drift and the installed offline probe. [Evidence](evidence/desktop-089.md).

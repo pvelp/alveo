@@ -22,9 +22,10 @@ recipient. Select one of the following options.
 
 ### OpenBot Desktop
 
-Use [Nightly Labs OpenBot 0.88.0](https://github.com/nightly-labs/openbot/tree/v0.88.0)
+Use [Nightly Labs OpenBot 0.89.0](https://github.com/nightly-labs/openbot/tree/v0.89.0)
+or [0.88.0](https://github.com/nightly-labs/openbot/tree/v0.88.0)
 in its standard Applications location. Review the
-[separate license](https://github.com/nightly-labs/openbot/blob/v0.88.0/LICENSE)
+[separate license](https://github.com/nightly-labs/openbot/blob/v0.89.0/LICENSE)
 before use. The [CopilotKit observer](openbot-integration.md) has its own setup.
 
 Check that the intended Desktop app controls the local listener on a trusted
@@ -65,6 +66,68 @@ verify those restrictions. The built-in positive and negative probes check
 schema access only. The client runs one ephemeral read-only turn with native
 tools disabled, bounded streams and a 75-second deadline. A local timeout
 cannot confirm remote cancellation or charges. Use a fresh home per transfer.
+
+## Send independent Spec Kit tasks to OpenBot
+
+Use the interactive batch command from a registered Spec Kit project with
+the packaged software team. Start with `alveo setup` and choose `starter`
+if the project already uses Spec Kit. Prepare isolated Desktop agents with
+Local scripts enabled. Each agent needs a separate conversation free of
+private context, unrelated turns and tools. Keep the same owner-only
+journal outside the project across all sessions.
+
+```sh
+mkdir -m 700 ../site-state
+alveo run batch --feature specs/001-site --store ../site-state
+```
+
+For example, the canonical `tasks.md` might contain these rows.
+
+```markdown
+- [x] T001 Agree on the article format
+- [ ] T002 [P] Propose keyboard navigation for src/navigation.ts
+- [ ] T003 [P] Propose a reduced motion test for tests/motion.py
+```
+
+Enter `T002=frontend,T003=qa` and choose one real agent per role by number.
+Review the two exact texts, recipients and call limit before confirming.
+The journal remembers these role bindings. To change one on a future
+batch, add `--bind frontend=AGENT_ID` using an ID from
+`alveo runtime clients --agents --json`. A binding grants no background
+access. Only the displayed task summaries and instructions are sent.
+This is text proposal mode. Use the separate [Python change
+workflow](#review-a-python-change) to exchange files, run tests and review patches.
+
+Select the first open sequential task or a subset of the first parallel
+group. Each parallel task needs a distinct role, agent and disjoint
+relative paths in its summary. The coordinator checks phase boundaries
+and explicit task references. Review implicit dependencies yourself.
+Specify `--parallel 1` to serialize a wave. The team limit applies otherwise.
+By default the batch shares two calls per selected task, including the
+initial sends. Set `--max-calls` to adjust the pool before authorizing.
+Project step ceilings still apply. Desktop cannot enforce per-task prices,
+token counts or execution deadlines. Hard limits it cannot honor block the
+batch. Check actual billing and tool permissions with your provider.
+
+```sh
+alveo run batch --feature specs/001-site --store ../site-state --assign T002=frontend --check
+alveo run batch --feature specs/001-site --store ../site-state --assign T002=frontend --rework
+```
+
+The first command verifies the source snapshot and stored response, or
+queries a pending delivery by receipt without sending a new message.
+The second asks for feedback and previews a correction for approval.
+Rework consumes the original budget. Inspect all proposals before changing
+the checklist. Suggested checks have not been executed. ALVEO never marks
+the tasks done or changes Desktop permissions.
+
+An unknown outcome blocks new sends in this journal. Resolve agent prompts
+in Desktop, then use `--check`. If inputs changed, use `--reconcile` instead
+of `--check` with the original assignment. Explicitly confirm withdrawal
+of an unsent reservation or discard a terminal result verified against the
+original session. A started request without a receipt, a changed session
+or a still-active delivery stays blocked. Never bypass it by switching
+journals or registering again. Never resubmit an uncertain request.
 
 ## Approve one delivery
 

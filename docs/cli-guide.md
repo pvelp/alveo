@@ -738,6 +738,46 @@ feature and note options. Shared pages contain only navigation and unknown
 values because no project data is cleared for external disclosure here.
 The command never shares or syncs a vault itself.
 
+## Turn an idea into a project brief
+
+This checkout adds interactive authoring after the first Core alpha.
+Start in a project directory, even an empty one. No registration, manifest,
+Git repository or Spec Kit installation is required.
+
+```sh
+alveo brief
+```
+
+1. Describe the project in one line. For example, try “A portfolio and
+   engineering blog where a scroll-driven timeline connects each project
+   to its technical write-up.” For multiline input, prepare a plain UTF-8
+   `brief.md` and approve reading it. Keep the idea under 16 KiB. Omit
+   secrets, private paths, links, contact details and control characters.
+2. Select `openbot` or `codex`. To skip the chooser, run
+   `alveo brief --runtime openbot`. Use an isolated [OpenBot Desktop
+   agent](client-delivery.md#openbot-desktop) with Local scripts enabled
+   and no project access. ALVEO cannot disable the agent's own tools.
+   [Codex](client-delivery.md#codex) requires the pinned executable, a
+   reviewed boundary and two separately provisioned private login homes,
+   one for each ephemeral turn. Enter their absolute paths when prompted.
+3. Check the recipient and full message before approving the first send.
+   Answer up to five questions in your language. Enter leaves a decision
+   open. Use at most 600 characters per answer. Review the second message
+   containing your idea, questions and answers before approving it.
+   Either send may incur provider charges and retention.
+4. Review the proposed scope, suggestions, unresolved questions and
+   acceptance criteria. Confirm creation of `brief.md` or, if the original
+   exists, `brief.proposed.md`. Nothing is overwritten. Declining a later
+   step cannot recall previously approved messages. Review and reconcile
+   the proposal yourself before using it for planning. No task is created.
+
+For an ambiguous delivery ALVEO stops without retrying and prints the path
+of an empty private `.pending` file under `~/.alveo-briefs`. Check the selected
+client's activity first. Keep the marker while the result is uncertain or
+another authoring session is active. Only after resolving the outcome, move
+that specific marker aside to permit a new session. No conversation is
+stored in the marker. A new session starts with the idea again.
+
 ## Plan work without a specification provider
 
 In a registered project without a specification provider, write the task in a local

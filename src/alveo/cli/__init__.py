@@ -11,6 +11,7 @@ from typer._completion_shared import get_completion_script
 from alveo.cli._output import JsonOutput, ProjectRoot, emit, fail
 from alveo.cli.audit import app as audit_app
 from alveo.cli.bootstrap import app as bootstrap_app
+from alveo.cli.brief import brief as brief_command
 from alveo.cli.diagnostics import environment_report, product_version
 from alveo.cli.hooks import app as hooks_app
 from alveo.cli.knowledge import app as knowledge_app
@@ -46,6 +47,7 @@ app.add_typer(run_app, name="run")
 app.add_typer(workspace_app, name="workspace", rich_help_panel=_PROJECT_CONFIGURATION)
 app.add_typer(config_app, name="config", rich_help_panel=_PROJECT_CONFIGURATION)
 app.add_typer(bootstrap_app, name="bootstrap", rich_help_panel=_PROJECT_CONFIGURATION)
+app.command(name="brief", rich_help_panel=_PROJECT_CONFIGURATION)(brief_command)
 app.add_typer(agent_app, name="agent", rich_help_panel=_AGENT_TOOLS)
 app.add_typer(team_app, name="team", rich_help_panel=_AGENT_TOOLS)
 app.add_typer(workflow_app, name="workflow", rich_help_panel=_AGENT_TOOLS)

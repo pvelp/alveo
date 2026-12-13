@@ -181,7 +181,7 @@ if schema.is_absolute():
         print(f"Failed to read output schema file {schema}: Operation not permitted (os error 1)",
               file=sys.stderr)
     sys.exit(1)
-assert home == root / "worker"
+assert home in (root / "worker", root / "draft-worker")
 assert json.loads(schema.read_bytes())["required"] == ["status","summary"]
 prompt = sys.stdin.read()
 assert prompt not in " ".join(args)
@@ -194,9 +194,10 @@ if prompt == "truncated":
     sys.exit(0)
 print(json.dumps({"type":"thread.started","thread_id":"ab129901-f873-4344-aa54-93902e69e0a1"}))
 proposal = {"summary":"answer", "status":prompt if prompt in {"blocked", "bad"} else "proposed"}
-if (root / "response").exists():
-    proposal["summary"] = (root / "response").read_bytes().decode()
-    (root / "prompt").write_text(prompt)
+prefix = "draft-" if home.name == "draft-worker" else ""
+if (root / (prefix + "response")).exists():
+    proposal["summary"] = (root / (prefix + "response")).read_bytes().decode()
+    (root / (prefix + "prompt")).write_text(prompt)
 print(json.dumps({"type":"item.completed","item":{"type":"agent_message",
       "text":json.dumps(proposal)}}))
 print(json.dumps({"type":"turn.completed","usage":{"input_tokens":11,"output_tokens":5,

@@ -121,7 +121,9 @@ integration surfaces described here. Keep this file as planning evidence rather 
 - **Nightly Labs Desktop**. Use the installed client's Local scripts protocol
   independently of the CopilotKit package format. Do not bundle the desktop client,
   its CLI or upstream code. Review commercial permissions independently.
-  [Upstream client](https://github.com/nightly-labs/openbot/tree/v0.88.0) ·
+  [0.89.0 Local scripts](https://github.com/nightly-labs/openbot/blob/v0.89.0/docs/automation.md) ·
+  [0.89.0 license](https://github.com/nightly-labs/openbot/blob/v0.89.0/LICENSE) ·
+  [0.88.0 client](https://github.com/nightly-labs/openbot/tree/v0.88.0) ·
   [License](https://github.com/nightly-labs/openbot/blob/v0.88.0/LICENSE)
 - **AG-UI and MCP**. Check request/response and event schemas on real HTTP/SSE round trips.
   AG-UI 1.0 interrupts use a finished event with interrupt outcome and a new resume request

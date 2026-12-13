@@ -793,3 +793,43 @@ private review data outside GitHub. Require an owner-signed intent bound
 to the reviewed candidate and a separate protected deployment for each
 destination. Never supply a PyPI password or reuse a publishing credential
 in a build job. Reject an existing release rather than replacing it.
+
+## ADR-033 — Interactive project brief authoring
+
+Owner-approved on 2026-12-13 for FR-003-018. Add an interactive `alveo brief` before registration
+or planning. The operator selects an isolated OpenBot Desktop recipient or a
+dedicated Codex profile. Treat this as a separate permission for authoring
+text. Never infer it from project or worker permissions. Use the existing
+pinned client transports. No repository discovery, tool use by ALVEO, run
+dispatch, automatic retry or acceptance of requirements. An external agent's
+own tools and account remain under operator control.
+
+Accept free text or explicitly selected `brief.md` in the current directory.
+Preview the exact recipient and message before each of at most two sends.
+Ask up to five project-specific questions, allow unknowns, then request a
+structured proposal in the author's language. Distinguish commitments,
+suggestions, unresolved questions and observable acceptance checks. Render
+the original description with the proposal locally. Review before writing.
+Create `brief.md` for new projects or a separate `brief.proposed.md` for
+an existing file. Never replace user files. Neither file becomes a Spec Kit
+specification or task list. Preserve ADR-028 for assigned work.
+
+## ADR-034 — Bounded OpenBot task batches
+
+Owner-directed on 2026-12-13 with permissive defaults. Extend ADR-028 only for a separately approved,
+finite batch of Spec Kit tasks. A local preview pins canonical task inputs,
+role-to-recipient bindings, the exact outbound messages, Desktop identity,
+concurrency and maximum dispatch count. One approval covers initial sends in
+that preview only. No standing consent, ambient repository access, agent
+configuration changes, automatic tool approvals or acceptance of tasks.
+Schedule only independent items marked parallel, with distinct recipients
+and non-overlapping scopes. Block dependencies pending canonical acceptance.
+Claim before disclosure. Retain private results for validation and human
+review. Bind rework to the same task and reviewed feedback with another
+confirmation, consuming the original budget. Do not retry unknown outcomes.
+
+Desktop 0.89.0 Local scripts reports delivery state, not billable usage or
+an enforceable per-turn cost ceiling. Enforce counts and concurrency locally.
+Refuse monetary or token ceilings that cannot be guaranteed. The owner
+configures the external agent's actual permissions and provider spending
+controls. No live dispatch or account changes are authorized by this ADR.
