@@ -72,3 +72,48 @@ f74070e26e6e7f0141fda906f336e3817700922740bd0b1e8738785692419274  src/alveo/prov
 58180d6f13fd149300d8faa145c5040f7b757a1d7c2db6d51afd330aa5a7848c  specs/006-runtimes/spec.md
 3e84c612a55f2eba1e034f3f1f8589ffc54b0759ca64d31256d79f932bd9100b  specs/006-runtimes/plan.md
 ```
+
+## Core alpha candidate recheck on 2026-12-13
+
+The [PR 1 source](https://github.com/pvelp/alveo/commit/b0c95e1fb746f391fdb76affdc344110c7968ac7)
+matched candidate SHA-256 `3698f59100dfcf713c88dc2f46b9c0847aedcb0919e1b68586ce46aae492b915`
+before and after the synthetic code checks. These additional observations
+used CPython 3.13.18, macOS ARM64 and the signed 0.175.0 executable identified
+above. No customer files or project source were included in the tasks.
+
+The native test passed in 9.40 seconds. The CLI refused the sibling schema
+with exit 1. Both structured artifacts matched the native response files.
+Resume preserved the session. Local termination after turn start returned
+exit 1. Remote cancellation remains unknown. The two offline Skill tests
+passed separately. Only the selected root saw the approved Skill and
+withdrawal removed it. A stale registry generation was rejected.
+
+For FR-006-014 a disposable harness exercised the actual change and review
+prompts, Codex wrapping, native adapter, code decoder, response validation
+and offline Docker test runner on two separate synthetic tasks. Each
+ephemeral turn used a fresh temporary profile referencing native login.
+The CLI denial check preceded each request. The runner used the pinned
+ARM64 image in Docker 28.5.1.
+
+1. The original `seat.py` rejected seat 12. Two unittest cases exercised
+   1, 6, 12, 0 and 13. The baseline failed. Codex changed the upper bound
+   from `< 12` to `<= 12` in the sole editable file. Both tests then passed.
+   The generated patch SHA-256 was
+   `64e3ec31b961ea718d12070fae914cc42ea7231f912f375799a5117293e555ef`.
+2. The supplied `age.py` proposal allowed free travel through age 6 for an
+   under-six policy. The existing test covering ages 5 and 9 passed.
+   Codex requested changes at line 2 and identified age 6. Adding that
+   assertion reproduced the failure. Changing the comparison to `< 6`
+   made the test pass.
+
+| Turn | Input | Output | JSONL SHA-256 |
+| --- | ---: | ---: | --- |
+| New | 11922 | 23 | `dcea513c728ad45a50c31041ca4534d1cd6e19bbd75e5c7db1fd02014b7c5296` |
+| Resume | 23894 | 46 | `fa5736e64a485fb26dc63a6185db08174c2251909890a9f37f8a19e241e09aa2` |
+| Change | 12048 | 58 | `7d3aaf37a50961af4df8728e9be47b2e9922a6243772a9cc4ad6d44da9a66ca3` |
+| Review | 12077 | 116 | `bb9e65c7952e22f445c94574d680c8537476af644c076890d5ae00df09b8fc80` |
+
+These are native observations only. The dedicated operator login, managed
+dispatch, egress confinement and independent signed campaign remain
+unverified. No live OpenBot request was sent. T018 remains open for a real
+product cycle through both authorized clients.
