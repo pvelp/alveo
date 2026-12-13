@@ -758,3 +758,15 @@ in private content-addressed storage. Each stage has its own policy grant,
 preview, claim and evidence. Keep human acceptance and application outside
 these grants. No new access is implied by installing a client or by a legacy
 policy. The operator verifies account separation and Desktop permissions.
+
+## ADR-030 — Offline secret checks for ALVEO development
+
+Use MongoDB Kingfisher 2.22.0 (Apache-2.0) in this repository's pre-commit
+hook, GitHub Actions and distribution checks. Keep the system installation
+unchanged. Check the Git index locally and reachable history in CI. Disable
+validation, update checks, inline suppressions and credential output. Treat a
+scanner error as a failed check. Permit one recorded fingerprint of a synthetic
+localhost fixture in historical scans only. Keep the hook installation local
+to ALVEO and preserve existing hooks. GitHub Secret Scanning and Push Protection
+provide additional repository controls. Do not install hooks in user projects
+during ALVEO setup.

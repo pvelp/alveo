@@ -2,11 +2,10 @@
 # The runner supplies reviewed scanner builds and a current offline database.
 set -eu
 output=${1:?Supply the reviewed distribution directory.}
-test "$(gitleaks version)" = '8.30.0'
 trivy --version | grep -Fx 'Version: 0.75.0'
 trivy --version
 result=0
-gitleaks dir --redact --no-banner --max-archive-depth=2 "$output" || result=1
+sh scripts/scan_secrets.sh distribution "$output" || result=1
 scan_offline() {
     trivy "$@" --offline-scan --skip-db-update --skip-java-db-update \
         --skip-version-check --disable-telemetry --exit-code 1

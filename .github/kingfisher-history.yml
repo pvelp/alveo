@@ -1,0 +1,11 @@
+version: 2
+fingerprint_algorithm: kingfisher-v1
+repositories:
+- id: git://github.com/pvelp/alveo
+  findings:
+  - path: tests/contract/runtimes/test_code_contract.py
+    fingerprint: '17844016011741919814'
+    rule_id: betterleaks.generic-credential-uri
+    line: 90
+    first_seen_at: 2026-12-13T15:33:45.548773+00:00
+    last_updated_at: 2026-12-13T15:33:45.548773+00:00

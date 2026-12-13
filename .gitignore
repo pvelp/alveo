@@ -44,3 +44,36 @@ __pycache__/
 !.agents/skills/speckit-*/
 .agents/skills/speckit-*/*
 !.agents/skills/speckit-*/SKILL.md
+
+# Local credentials and provider profiles
+.envrc
+*.env
+.aws/
+.ssh/
+.netrc
+.npmrc
+.pypirc
+.git-credentials
+auth.json
+credentials.json
+token.json
+tokens.json
+id_rsa
+id_ed25519
+id_ecdsa
+id_dsa
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Local workspaces, task replies and diagnostics
+.alveo-workspaces/
+alveo-state/
+client-replies/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.log
+*.log.*

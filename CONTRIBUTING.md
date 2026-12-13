@@ -32,3 +32,33 @@ already synced environment. [Check artifact identity and host requirements](docs
 Tests for provider protocols and offline commands run without provider accounts. Live
 integrations and release checks require their approved environments. See
 [release acceptance](specs/011-release/plan.md) for the proof boundaries.
+
+## Secret checks
+
+Install the [Kingfisher 2.22.0 release](https://github.com/mongodb/kingfisher/releases/tag/v2.22.0)
+for your platform. Verify the archive digest before using it. Put the executable
+on PATH as `kingfisher` or in the local Git directory as
+`alveo-tools/kingfisher-2.22.0`. Run these commands from the checkout.
+
+```sh
+sh scripts/install_secret_hook.sh
+sh scripts/scan_secrets.sh staged
+```
+
+This opt-in step installs a standalone copy in this repository only. Repeat
+it after cloning. If you already manage hooks, call `sh scripts/scan_secrets.sh staged`
+from your existing pre-commit hook. The installer refuses to overwrite a hook.
+Review the installed copy against the source before removing it to upgrade.
+Run `sh tests/contract/secret_hook.sh` with the pinned binary on PATH for a
+disposable Git test.
+
+The local hook checks staged changes, disables online validation and update
+checks, and blocks commits on a finding or scanner error. Review findings
+privately. Keep credentials, private journals and client responses outside
+the checkout. Only use placeholders in tracked environment examples.
+
+GitHub Actions scans the full history reachable from the checked-out commit
+before the build matrix. The historical baseline contains one fingerprint
+for the synthetic localhost credential in the original code-contract test.
+Staged changes and distribution scans never use that baseline. Keep GitHub
+Secret Scanning and Push Protection enabled as independent safeguards.

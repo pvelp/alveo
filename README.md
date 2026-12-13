@@ -86,17 +86,6 @@ On macOS, ask **Codex** or **OpenBot Desktop** to propose a Python patch. ALVEO 
 
 ![ALVEO asks for approval at each step. One agent proposes a patch, Docker runs tests, the other agent reviews the code and you decide what to apply.](docs/assets/readme/workflow.svg)
 
-**A bug that passed the test.** In the percentage example, the test checked `-3`, `50` and `150`. All three assertions passed. The OpenBot reviewer spotted that the function would return one when `n = 0`.
-
-```diff
--    return n or 1
-+    return n
-```
-
-We added checks for `0` and `100`. The test failed on the original code and passed with the fix.
-
-For this exercise we supplied the patch locally and ran Docker and OpenBot live. A full run with an authenticated Codex worker on a real project is still pending.
-
 [Set up the clients and permissions →](docs/client-delivery.md#review-a-python-change) · [See the test results](specs/006-runtimes/evidence/code-delivery.md)
 
 > **Before you run it** — This workflow needs a Workspace assignment, a Markdown request without a specification provider, configured clients and a cached Docker image. Model calls may incur charges. The patch stays in a separate file until you decide to apply it.

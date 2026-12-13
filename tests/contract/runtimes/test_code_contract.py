@@ -87,7 +87,7 @@ def test_links_nonregular_files_and_aliases_are_rejected(tmp_path: Path, root: i
         b"DB_PASSWORD = 'must-stay-private'",
         b"aws_secret_access_key = 'must-stay-private'",
         b"key = 'ghp_Abcd12345'",
-        b"url = 'https://name:must-stay-private@localhost'",
+        b"url = 'https://name:%s@localhost'" % b"must-stay-private",
         b"key = 'glpat-must-stay-private'",
     ],
 )

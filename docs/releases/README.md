@@ -117,7 +117,7 @@ runs without networking on a copy of the required inputs. Save the output
 and record emulation when the selected platform differs from the native host.
 
 For dependency and secret checks, run `sh scripts/scan_distribution.sh dist`
-with Gitleaks 8.30.0 and Trivy 0.75.0. Provision and review the local database
+with [Kingfisher 2.22.0](../../CONTRIBUTING.md#secret-checks) and Trivy 0.75.0. Provision and review the local database
 before the run. Retain the database timestamp and all scan results. A third-party
 SBOM may omit findings. The optional OCI check scans the image separately.
 

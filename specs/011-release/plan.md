@@ -122,3 +122,12 @@ observations only for profiles claiming live capabilities. Pin installation
 results for the same wheel and sdist and enforce the profile's platform and
 security checks. Test downgrade, replay and omission through the CLI. Keep
 the full default pipeline and test the base package independently in CI.
+
+## Contributor secret checks under ADR-030
+
+Under FR-011-005, test ignore patterns against local state and tracked inputs.
+Use a repository-local pre-commit hook and an independent GitHub Actions job
+with read-only access and full history. Check the pinned Kingfisher release
+before use. Test clean and synthetic staged content, including partially staged
+files. Keep dependency scanning separate. Verify host settings and record
+the status of hosted runs independently from local proof.

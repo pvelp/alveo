@@ -21,6 +21,8 @@ Write the referenced test before implementation and verify the expected failure,
 
 - [x] T010 [US2] Deliver FR-011-010 under ADR-027 in `src/alveo/quality/`, release scripts, CI and release documentation. Verify SC-011-010 with `pytest tests/integration/test_release_gates.py tests/contract/test_core_distribution.py tests/contract/test_core_scenarios.py` and isolated Core builds and installs. [Evidence](evidence/core.md).
 
+- [ ] T011 [US2] FR-011-005 — Protect contributor state and staged changes with offline Kingfisher, verify GitHub history scanning and repository protection settings, and replace the release secret check. Test clean and sensitive inputs and record separate hosted evidence. [Evidence](evidence/secret-checks.md)
+
 ## Dependency order
 
 Use the global feature dependencies in the project index. Within the feature, finish shared typed interfaces and deterministic controls before workflows or integration cases. Parallel tasks require disjoint write scopes and frozen inputs.
