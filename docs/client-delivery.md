@@ -22,9 +22,10 @@ recipient. Select one of the following options.
 
 ### OpenBot Desktop
 
-Use [Nightly Labs OpenBot 0.88.0](https://github.com/nightly-labs/openbot/tree/v0.88.0)
+Use [Nightly Labs OpenBot 0.89.0](https://github.com/nightly-labs/openbot/tree/v0.89.0)
+or [0.88.0](https://github.com/nightly-labs/openbot/tree/v0.88.0)
 in its standard Applications location. Review the
-[separate license](https://github.com/nightly-labs/openbot/blob/v0.88.0/LICENSE)
+[separate license](https://github.com/nightly-labs/openbot/blob/v0.89.0/LICENSE)
 before use. The [CopilotKit observer](openbot-integration.md) has its own setup.
 
 Check that the intended Desktop app controls the local listener on a trusted

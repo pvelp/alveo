@@ -88,3 +88,7 @@ Probe results expire after executable, configuration or boundary changes. A stre
 
 - **FR-006-014** Extend FR-006-013 with individually approved Python changes, offline tests and advisory review by the opposite client. Limit disclosure to named files and the objective. Produce a portable patch, preserve the project and require independent human acceptance.
 - **SC-006-006** Both client orders can propose changes and review the exact tested snapshot. Deny missing grants, stale files, extra edits, duplicate dispatch, command substitution and tampered evidence. Demonstrate passing and failing tests in a real isolated local container. Distinguish protocol fixtures from authenticated clients.
+
+FR-006-013 and SC-006-005 cover both Desktop 0.88.0 and 0.89.0 on macOS.
+Both require matching bundle metadata and a pinned Local scripts CLI.
+A version change invalidates even a session with an unchanged CLI digest.

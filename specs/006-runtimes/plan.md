@@ -198,3 +198,10 @@ Run tests in a disposable offline container, returning counts and status.
 Make a unified diff and read-only findings available for independent review.
 Test the two transport directions, changing sources, untrusted returns,
 interruption and replay. Retain T018 for the separate real-project campaign.
+
+## Desktop compatibility under ADR-028
+
+Check the installed 0.89.0 Local scripts client against its tagged source,
+license and server protocol. Pin both known versions to the checked digest,
+retain the actual version in each identity and reject changes before send.
+Keep unknown versions unavailable. Separate fixture evidence from file probes.

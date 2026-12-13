@@ -239,3 +239,27 @@ def test_revocation_after_agent_check_stops_disclosure(listener):
     with pytest.raises(PermissionError, match="revoked"):
         listener.client.send("r_1", b"Task", "k", pins, current=revoked)
     assert [c[0] for c in listener.calls] == ["GET", "GET"]
+
+
+def test_desktop_update_invalidates_approval_even_for_same_script(app, listener):
+    pins = listener.client.identity(AGENT["id"])
+
+    def update(version):
+        metadata = {
+            **app.metadata,
+            "CFBundleShortVersionString": version,
+            "CFBundleVersion": version,
+        }
+        app.plist.write_bytes(plistlib.dumps(metadata))
+
+    update("0.89.0")
+    assert desktop.probe()["supported"]
+    current = listener.client.identity(AGENT["id"])
+    assert current["version"] == "0.89.0" and pins["version"] == "0.88.0"
+    with pytest.raises(ValueError):
+        listener.client.send(AGENT["id"], b"Hello", "old", pins, current=lambda: None)
+    assert not any(method == "POST" for method, *_ in listener.calls)
+    listener.client.send(AGENT["id"], b"Hello", "new", current, current=lambda: None)
+    assert sum(method == "POST" for method, *_ in listener.calls) == 1
+    update("0.90.0")
+    assert not desktop.probe()["supported"]
