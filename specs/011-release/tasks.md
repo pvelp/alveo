@@ -26,7 +26,7 @@ Write the referenced test before implementation and verify the expected failure,
 - [x] T012 [US2] FR-011-005 — Run CodeQL for Python and Actions, Trivy for both dependency locks and the OpenBot example image on pushes and pull requests. Preserve offline release image verification. Verify coverage and failure handling in local tests and hosted runs. [Evidence](evidence/secret-checks.md)
 
 - [x] T013 [US2] FR-011-011 — Verify Release Please version mapping, lock consistency, changelog and first Core release PR. [Evidence](evidence/core-alpha.md)
-- [ ] T014 [US2] FR-011-011 — Exercise a single attested build, Core scenarios and installation of the same artifacts across all Core targets. [Rehearsal](evidence/core-alpha.md)
+- [x] T014 [US2] FR-011-011 — Exercise a single attested build, Core scenarios and installation of the same artifacts across all Core targets. [Verified inventory](evidence/core-alpha.md#attested-core-candidate)
 - [ ] T015 [US2] FR-011-007, FR-011-011 — Test publication boundaries and verify the owner-approved GitHub prerelease and PyPI installation against the signed inventory.
 
 ## Dependency order
