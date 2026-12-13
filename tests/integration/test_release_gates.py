@@ -630,3 +630,42 @@ def test_full_requires_separate_protected_host_evidence():
     ):
         with pytest.raises(ValueError):
             verify({**report, **fields})
+
+
+def test_dispatch_ticket_rechecks_private_ledger_and_inventory(
+    core_plan, candidate, reviewed, monkeypatch
+):
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "scripts"))
+    import core_publication as release
+
+    policy, run, root = core_plan
+    digest = sha((root / "SHA256SUMS").read_bytes())
+    fields = ("github", policy["version"], REV, digest, "1234")
+    subject = release.subject(*fields)
+    policy["destination_sha256"] = sha(subject.encode())
+    report = run(profile="core")
+    intent = sign(candidate[1], "publish", report["record_sha256"], subject, "reviewed")
+    plan = root.parent / "plan.json"
+    args = SimpleNamespace(
+        plan=plan,
+        store=reviewed[3].location[0],
+        policy_sha256=sha(plan.read_bytes()),
+        intent=root.parent / "intent.json",
+    )
+    args.intent.write_text(json.dumps(intent))
+    dispatch = release.ticket(root, args, fields)
+    assert dispatch == dict(
+        destination="github",
+        candidate_run="1234",
+        record_sha256=report["record_sha256"],
+        reason="reviewed",
+        signature=intent["signature"],
+    )
+    with pytest.raises(ValueError):
+        release.ticket(root, args, (*fields[:-1], "1235"))
+    (root / "SHA256SUMS").write_bytes(b"changed")
+    with pytest.raises(ValueError):
+        release.ticket(root, args, fields)

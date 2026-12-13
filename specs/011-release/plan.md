@@ -138,3 +138,15 @@ Run Python and Actions CodeQL analysis and separate dependency and image
 scans alongside the installation matrix. Exercise missing coverage and
 blocking findings in tests. Verify the hosted checks against the pushed
 revision. Keep the offline release image scan on its provisioned host.
+
+## Core publication
+
+Follow ADR-032. Propose a version and changelog in a reviewable PR.
+Check the manifest against both Python version fields and the tag. Build
+Core once, run the Core scenario suite and base-package scans, then use
+the exact same inventory for the three host checks and provenance.
+Require the existing owner-reviewed release record, the exact candidate
+revision, a successful Verify run and an independent destination approval.
+Recheck the downloaded inventory before each external action. Preserve
+completed destinations when another destination fails. First target
+`v0.1.0-alpha.1` (`alveo-cli==0.1.0a1`).

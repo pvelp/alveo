@@ -1,0 +1,239 @@
+name: Publish reviewed Core
+
+'on':
+  workflow_dispatch:
+    inputs:
+      candidate_run:
+        description: Successful Core candidate run on a reviewed main revision
+        required: true
+        type: string
+      destination:
+        description: Approved destination
+        type: choice
+        options: [github, pypi]
+        required: true
+      record_sha256:
+        description: Digest of the prepared private Core record
+        required: true
+        type: string
+      reason:
+        description: Owner decision reason ID
+        required: true
+        type: string
+      signature:
+        description: Detached publication intent signature (hex)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-core
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'pvelp/alveo' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      attestations: read
+    outputs:
+      tag: ${{ steps.intent.outputs.tag }}
+      digest: ${{ steps.intent.outputs.digest }}
+      package: ${{ steps.intent.outputs.package }}
+      pr: ${{ steps.check.outputs.pr }}
+      revision: ${{ steps.check.outputs.revision }}
+    steps:
+      - name: Require this exact reviewed revision and both successful workflows
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.candidate_run }}
+        run: |
+          [[ $RUN =~ ^[1-9][0-9]*$ ]]
+          repo="repos/$GITHUB_REPOSITORY"
+          revision=$(gh api "$repo/actions/runs/$RUN" | jq -er 'select(
+            .path == ".github/workflows/core-candidate.yml" and .head_branch == "main" and
+            .conclusion == "success" and
+            (.event == "push" or .event == "workflow_dispatch")) | .head_sha')
+          [[ $revision =~ ^[a-f0-9]{40}$ ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          gh api "$repo/actions/workflows/verify.yml/runs?head_sha=$revision&event=push" |
+            jq -e '.workflow_runs[0] | .head_branch == "main" and .conclusion == "success"'
+          proposal=$(gh api "$repo/commits/$revision/pulls" | jq -ec --arg sha "$revision" '
+            [.[] | select(.merged_at and .base.ref == "main" and .merge_commit_sha == $sha and
+              .head.repo.full_name == "pvelp/alveo" and .user.login == "github-actions[bot]" and
+              .head.ref == "release-please--branches--main")] | select(length == 1) | .[0]')
+          pr=$(jq -er .number <<<"$proposal")
+          head=$(jq -er .head.sha <<<"$proposal")
+          gh api --paginate --slurp "$repo/pulls/$pr/reviews" | jq -e --arg head "$head" '
+            [add[] | select(.user.login == "pvelp" and .state != "COMMENTED")] |
+            last | .state == "APPROVED" and .commit_id == $head'
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          mkdir "$RUNNER_TEMP/metadata"
+          for name in .release-please-manifest.json pyproject.toml uv.lock; do
+            gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/$name?ref=$revision" > "$RUNNER_TEMP/metadata/$name"
+          done
+          parent=$(gh api "$repo/commits/$revision" --jq .parents[0].sha)
+          previous=$(gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/.release-please-manifest.json?ref=$parent" | jq -r '.["."]')
+          if [[ $previous == 0.0.0 ]]; then
+            jq -e '.["."] == "0.1.0-alpha.1"' "$RUNNER_TEMP/metadata/.release-please-manifest.json"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: core
+          path: core
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.candidate_run }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.13.14'
+          enable-cache: false
+      - name: Verify the owner intent, exact inventory and attestations
+        id: intent
+        env:
+          RUN: ${{ inputs.candidate_run }}
+          DEST: ${{ inputs.destination }}
+          RECORD_SHA256: ${{ inputs.record_sha256 }}
+          REASON: ${{ inputs.reason }}
+          SIGNATURE: ${{ inputs.signature }}
+          OWNER_KEY: ${{ vars.RELEASE_OWNER_PUBLIC_KEY }}
+          REVISION: ${{ steps.check.outputs.revision }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          uv run --locked --extra registry --python 3.13.18 python scripts/core_publication.py verify \
+            --root "$RUNNER_TEMP/metadata" --destination "$DEST" --run "$RUN" --revision "$REVISION" >> "$GITHUB_OUTPUT"
+          for file in core/*; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --deny-self-hosted-runners \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/core-candidate.yml" \
+              --source-digest "$REVISION" --source-ref refs/heads/main
+          done
+          sha256sum core/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: reviewed-core
+          path: core/
+          if-no-files-found: error
+
+  github:
+    needs: [verify]
+    if: inputs.destination == 'github'
+    environment: github
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: reviewed-core
+          path: core
+      - name: Create a new GitHub release from the reviewed bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify.outputs.tag }}
+          DIGEST: ${{ needs.verify.outputs.digest }}
+          PACKAGE: ${{ needs.verify.outputs.package }}
+          REVISION: ${{ needs.verify.outputs.revision }}
+        run: |
+          cd core
+          echo "$DIGEST  SHA256SUMS" | sha256sum --check
+          sha256sum --check --strict SHA256SUMS
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" |
+            jq -e --arg tag "refs/tags/$TAG" 'all(.[]; .ref != $tag)'
+          options=()
+          if [[ $TAG == *-* ]]; then options+=(--prerelease --latest=false); fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$REVISION" \
+            --title "ALVEO Core $TAG" --generate-notes "${options[@]}" \
+            --notes "Core for macOS ARM64 and Linux ARM64 / x86-64. Python version $PACKAGE. Live runtimes and WSL2 are outside this scope." \
+            SHA256SUMS constraints.txt sbom.cdx.json "alveo_cli-$PACKAGE-py3-none-any.whl" "alveo_cli-$PACKAGE.tar.gz"
+
+  finalize:
+    needs: [verify, github]
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Retire the merged Release Please proposal
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.verify.outputs.pr }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/autorelease%3A%20pending" --silent
+
+  pypi:
+    needs: [verify]
+    if: inputs.destination == 'pypi'
+    environment: pypi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: reviewed-core
+          path: core
+      - name: Require the matching published GitHub inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify.outputs.tag }}
+          DIGEST: ${{ needs.verify.outputs.digest }}
+          PACKAGE: ${{ needs.verify.outputs.package }}
+          REVISION: ${{ needs.verify.outputs.revision }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$REVISION"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" | jq -e --arg tag "$TAG" '
+            .draft == false and .tag_name == $tag and .prerelease == ($tag | contains("-"))'
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir published
+          diff -qr core published
+          mkdir dist
+          for directory in core published; do
+            (cd "$directory" && echo "$DIGEST  SHA256SUMS" | sha256sum --check && sha256sum --check --strict SHA256SUMS)
+          done
+          cp "core/alveo_cli-$PACKAGE-py3-none-any.whl" "core/alveo_cli-$PACKAGE.tar.gz" dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/
+          attestations: true
+
+  confirm:
+    needs: [verify, pypi]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: reviewed-core
+          path: core
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.13.14'
+          enable-cache: false
+      - name: Compare both PyPI digests and install the pinned release
+        env:
+          PACKAGE: ${{ needs.verify.outputs.package }}
+          UV_TOOL_DIR: ${{ runner.temp }}/tools
+          UV_TOOL_BIN_DIR: ${{ runner.temp }}/bin
+        run: |
+          cd core
+          for attempt in {1..18}; do
+            if curl -fsS --max-time 10 "https://pypi.org/pypi/alveo-cli/$PACKAGE/json" |
+              jq -er '.urls[] | .digests.sha256 + "  " + .filename' | sort > ../published &&
+              grep '  alveo_cli-' SHA256SUMS | sort | cmp - ../published; then
+              uv tool install --no-cache --python 3.13.18 --constraints constraints.txt "alveo-cli==$PACKAGE"
+              test "$("$UV_TOOL_BIN_DIR/alveo" --version)" = "alveo $PACKAGE"
+              cat ../published >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1

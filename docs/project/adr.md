@@ -781,3 +781,15 @@ Reject missing coverage and high or critical findings with available
 fixes in Trivy. Report unfixed findings for review. Keep the release
 Sidecar OCI scan and its stricter offline acceptance policy unchanged.
 Reconsider Semgrep when a project-specific rule needs a second engine.
+
+## ADR-032 — Reviewed Core releases
+
+Keep ALVEO's scoped release assembler and separate publication authority.
+Use Release Please for PRs and changelogs only. Use SemVer tags and PEP 440
+Python package versions. The first alpha targets Core under ADR-027.
+An ordinary push cannot publish a distribution. Build once, qualify those
+bytes on the three Core targets and attest the immutable inventory. Keep
+private review data outside GitHub. Require an owner-signed intent bound
+to the reviewed candidate and a separate protected deployment for each
+destination. Never supply a PyPI password or reuse a publishing credential
+in a build job. Reject an existing release rather than replacing it.

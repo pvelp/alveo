@@ -1,0 +1,15 @@
+{
+  "bootstrap-sha": "8455c4b5ba994c16b19ffd043462bf477ae6670a",
+  "draft-pull-request": true,
+  "include-component-in-tag": false,
+  "packages": {
+    ".": {
+      "release-type": "python",
+      "versioning": "prerelease",
+      "prerelease": true,
+      "prerelease-type": "alpha.1",
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": true
+    }
+  }
+}

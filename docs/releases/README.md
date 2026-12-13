@@ -1,5 +1,7 @@
 # Verify a release candidate offline
 
+[Core release PRs, approval and publication](publishing.md)
+
 Use `alveo audit release` to prepare a private record for one reviewed inventory.
 The command reads an existing registered checkout, its coordinator journal and
 validator results. It never executes a command from a report or publishes files.

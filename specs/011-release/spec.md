@@ -40,6 +40,7 @@ Wrong revision or wheel, unresolved ADR, skipped live check, outdated documentat
 - **FR-011-008** — Verify software delivery against the pinned AI-DLC lifecycle and Evolution in a Spec Kit project, including upstream asset integrity, phase-to-artifact mapping, sole ownership, checked native Sensor evidence and transfer of an independently evaluated Skill or Power. Test a blocked migration with an omitted gate and separate native live capability receipts from source audit results.
 - **FR-011-009** — Verify the workspace changes from CR v2.1 against the pre-change product journeys on the same candidate. Cover an existing and a new project, a shared employee in two assignments, isolated workspaces, optional Obsidian, external Git repositories, file-based Work/Codex handoff, current specification and release references, conflict-safe migration and rollback. Use synthetic data in automation. Record client-dependent checks separately, including the actual operating mode and unavailable capabilities.
 - **FR-011-010** — Allow independent qualification of the base CLI on macOS ARM64 and Linux ARM64 and x86_64. Bind each named scope to the candidate, distribution, platform results and mandatory checks. Preserve full qualification and require additional signed evidence for managed Codex.
+- **FR-011-011** — Use Conventional Commits and Release Please for a reviewed Core version and changelog PR. Map SemVer prereleases to canonical Python versions in both package metadata and the uv lock. Verify one immutable build across the Core hosts, attest its provenance and support separately approved GitHub Releases and PyPI Trusted Publishing without long-lived publishing tokens.
 
 ### Key Entities
 
@@ -59,6 +60,7 @@ Evidence, CheckResult, ReleaseRecord, Waiver, PlatformReceipt, SBOM, ArtifactAtt
 - **SC-011-008** — A current Spec Kit delivery fixture reaches Evolution with a scoped receipt, leaves only one canonical spec/plan/backlog, and records the actual upstream component versions and qualification gaps.
 - **SC-011-009** — A reviewer can reproduce the baseline compatibility, isolation and handoff journeys in the release plan on the same revision, inspect exact-byte preservation and see a measured six-preset context comparison. An unavailable client, missing mandatory constraint, stale result or unverified restore prevents acceptance of the affected journey.
 - **SC-011-010** — Build and install the base wheel and source distribution, run local journeys without vendor credentials and prove that missing gates, skipped checks, changed candidates and profile substitutions cannot prepare a scoped record. Preserve unscoped review and separate publication approval.
+- **SC-011-011** — Prove version and inventory consistency, reject unreviewed changes and mismatched approvals, and check the same wheel and sdist on all three platforms. Record hosted preparation, approval, GitHub assets and installation from the PyPI release as distinct outcomes. Never publish from a pull request or on an ordinary push.
 
 ## Assumptions
 

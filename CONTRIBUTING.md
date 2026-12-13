@@ -73,3 +73,16 @@ within seven days. Missing package inventories and fixable high or critical
 findings fail these jobs. Review the remaining findings before release.
 The [release host](docs/releases/README.md#verify-built-artifacts) separately
 scans the actual offline Sidecar image. The hosted jobs publish no image.
+
+## Release PRs
+
+Use [Conventional Commits](https://www.conventionalcommits.org/) for merge
+titles. Use `feat:` for new capabilities, `fix:` for corrections and
+`feat!:` or a `BREAKING CHANGE:` footer for incompatible changes. Use
+`docs:`, `test:` and `chore:` for supporting work. Keep secrets and
+private paths out of titles, descriptions and generated changelogs.
+
+[Release Please](https://github.com/googleapis/release-please) prepares
+the version and changelog in a draft PR. Review the final automated commit
+after the Python and lock versions agree. The owner approves the exact PR
+head before merging. See [Core publication](docs/releases/publishing.md).

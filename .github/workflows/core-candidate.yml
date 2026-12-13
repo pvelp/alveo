@@ -1,0 +1,135 @@
+name: Core candidate
+
+'on':
+  push:
+    branches: [main]
+    paths: [.release-please-manifest.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'pvelp/alveo'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      ready: ${{ steps.version.outputs.ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Require consistent release metadata
+        id: version
+        run: |
+          if [ "$(jq -r '.["."]' .release-please-manifest.json)" = "0.0.0" ]; then
+            echo "Waiting for the first release PR."
+            exit 0
+          fi
+          version=$(python3 scripts/core_publication.py version)
+          grep -F "$version" CHANGELOG.md
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        if: steps.version.outputs.ready == 'true'
+        with:
+          version: '0.13.14'
+          enable-cache: false
+      - name: Build once and scan the exact Core inventory
+        if: steps.version.outputs.ready == 'true'
+        env:
+          VERIFY_PYTHON: 3.13.18
+        run: |
+          sh scripts/prepare_ci.sh --core
+          sh scripts/build_distribution.sh core --core
+          (
+            cd "$RUNNER_TEMP"
+            curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 --max-time 120 \
+              https://github.com/mongodb/kingfisher/releases/download/v2.22.0/kingfisher-linux-x64.tgz -o kingfisher.tgz
+            echo 'a2cbdddbff5d5e779ede609af477ddc517632f7cbc8dd9269b4bb4475f60e0f0  kingfisher.tgz' | sha256sum --check
+            tar -xzf kingfisher.tgz kingfisher
+            curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 --max-time 120 \
+              https://github.com/aquasecurity/trivy/releases/download/v0.75.0/trivy_0.75.0_Linux-64bit.tar.gz -o trivy.tgz
+            echo 'c6e65abddb348e25f10549df887045629cf28cc72453cd1c63acb717316b3f3f  trivy.tgz' | sha256sum --check
+            tar -xzf trivy.tgz trivy
+            ./trivy sbom --download-db-only --disable-telemetry --skip-version-check
+          )
+          PATH="$RUNNER_TEMP:$PATH" sh scripts/scan_distribution.sh core
+          sha256sum core/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.version.outputs.ready == 'true'
+        with:
+          name: core
+          path: core/
+          if-no-files-found: error
+
+  scenarios:
+    needs: build
+    if: needs.build.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.13.14'
+          enable-cache: false
+      - run: VERIFY_PYTHON=3.13.18 sh scripts/prepare_ci.sh
+      - run: uv run --offline --no-sync python scripts/verify_scenarios.py "$RUNNER_TEMP/core.json" --profile core
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: core-scenarios
+          path: ${{ runner.temp }}/core.json
+          if-no-files-found: error
+
+  install:
+    needs: build
+    if: needs.build.outputs.ready == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [ubuntu-24.04, ubuntu-24.04-arm, macos-15]
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.13.14'
+          enable-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: core
+          path: core
+      - run: VERIFY_PYTHON=3.13.18 sh scripts/prepare_ci.sh --core
+      - run: |
+          uv run --offline --no-sync python scripts/verify_distribution.py smoke core --core \
+            --constraints core/constraints.txt --require-wal > installation.jsonl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: installation-${{ matrix.host }}
+          path: installation.jsonl
+          if-no-files-found: error
+
+  provenance:
+    needs: [scenarios, install]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: core
+          path: core
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: 'core/*'
+          create-storage-record: false

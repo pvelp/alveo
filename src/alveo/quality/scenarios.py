@@ -137,6 +137,9 @@ def candidate_digest(root: Path) -> str:
         "CONTRIBUTING.md",
         "SECURITY.md",
     }
+    for metadata in ("CHANGELOG.md", ".release-please-manifest.json", "release-please-config.json"):
+        if (root / metadata).exists() or (root / metadata).is_symlink():
+            files.add(metadata)
     for folder in (
         "src/alveo",
         "tests",
