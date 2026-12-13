@@ -41,3 +41,5 @@ Use the global feature dependencies in the project index. Within the feature, fi
 
 The T006 documentation checks also cover consistent, readable diagram colors
 in both README files. [Diagram evidence](evidence/readme-colors.md).
+
+- [ ] T016 [US2] FR-011-011 — Verify and independently review the second GitHub Core alpha candidate, obtain the owner's release decision, and check installation of the published CLI with brief and batch help.

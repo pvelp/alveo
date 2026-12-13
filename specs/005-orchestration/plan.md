@@ -150,3 +150,14 @@ host dispatches the native resume command. Leave native checkpoint writes with
 the harness. Re-read the observed state before recording the parent receipt.
 Reject another owner, changed input, ambiguous outcome or terminal restart.
 [Qualification evidence](evidence/aidlc-upstream-contract.md)
+
+## US2 · OpenBot task batches
+
+Use ADR-034 with the existing Spec Kit parser, registered project and team,
+pinned Local scripts transport, private storage and explicit review. Select
+one independent wave, preview its exact texts, and durably reserve the wave
+before sending. Keep a role binding separate from task authority. Pin each
+source, recipient and result, retain uncertainty through restart, and
+revalidate before a bounded, owner-confirmed rework. Treat results as
+proposals. No direct source access or change to the canonical checklist.
+Test using disposable clients, never provider accounts.

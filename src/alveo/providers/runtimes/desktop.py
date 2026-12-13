@@ -289,6 +289,16 @@ class Desktop:
             raise ValueError(_INVALID)
         return _delivery(items[0], agent)
 
+    def receipt(self, agent: str, delivery_id: str, expected: dict[str, str]) -> dict[str, str]:
+        """Verify only the state of a delivery whose contents must be discarded."""
+        _identifier(delivery_id)
+        session = _verified(agent, expected)
+        data = _request(session, f"/v1/agents/{agent}/deliveries/{delivery_id}")
+        result = _delivery(data, agent)
+        if result["delivery_id"] != delivery_id:
+            raise ValueError(_INVALID)
+        return result
+
     def status(self, agent: str, delivery_id: str, expected: dict[str, str]) -> dict[str, str]:
         return self._status(agent, delivery_id, expected, code_reply=False)
 

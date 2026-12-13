@@ -75,3 +75,8 @@ Every valid fixture run reaches its documented terminal or waiting state. Every 
 A default software profile resolves the five pinned AI-DLC phases plus Evolution. Custom stage bindings and native subflows retain their recorded owners on restart. A failed, unavailable or malformed Sensor verdict cannot close a required gate.
 
 [Implementation plan](plan.md) · [Tasks](tasks.md)
+
+## US2 · OpenBot task batches
+
+- **FR-005-016** Under ADR-034, bind ALVEO team roles to specific visible OpenBot Desktop agents. Preview a finite batch of current Spec Kit tasks. Permit one explicit authorization for the displayed initial sends. Limit concurrency by project, available agents and the operator. Reserve initial calls plus one correction per task by default. Reject unenforceable hard token or price guarantees.
+- **SC-005-016** Dispatch independent parallel tasks concurrently, deny blocked or stale tasks, preserve every original file, collect and recheck structured text proposals, permit confirmed feedback within budget, and show results after restart. Never auto-approve, accept, grant tools, send files, or replay uncertain effects.

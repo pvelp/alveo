@@ -150,3 +150,11 @@ revision, a successful Verify run and an independent destination approval.
 Recheck the downloaded inventory before each external action. Preserve
 completed destinations when another destination fails. First target
 `v0.1.0-alpha.1` (`alveo-cli==0.1.0a1`).
+
+## Second GitHub Core alpha
+
+Qualify the interactive brief and OpenBot changes for GitHub only under
+ADR-032 with a fresh Release PR, owner review, pinned package inventory
+and destination-specific decision. Retain all three Core platforms, scans,
+attestations and independent review. This delivery does not certify external
+worker accounts, publish to PyPI or reuse the first publication decision.

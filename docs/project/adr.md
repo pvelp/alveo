@@ -813,3 +813,23 @@ the original description with the proposal locally. Review before writing.
 Create `brief.md` for new projects or a separate `brief.proposed.md` for
 an existing file. Never replace user files. Neither file becomes a Spec Kit
 specification or task list. Preserve ADR-028 for assigned work.
+
+## ADR-034 — Bounded OpenBot task batches
+
+Owner-directed on 2026-12-13 with permissive defaults. Extend ADR-028 only for a separately approved,
+finite batch of Spec Kit tasks. A local preview pins canonical task inputs,
+role-to-recipient bindings, the exact outbound messages, Desktop identity,
+concurrency and maximum dispatch count. One approval covers initial sends in
+that preview only. No standing consent, ambient repository access, agent
+configuration changes, automatic tool approvals or acceptance of tasks.
+Schedule only independent items marked parallel, with distinct recipients
+and non-overlapping scopes. Block dependencies pending canonical acceptance.
+Claim before disclosure. Retain private results for validation and human
+review. Bind rework to the same task and reviewed feedback with another
+confirmation, consuming the original budget. Do not retry unknown outcomes.
+
+Desktop 0.89.0 Local scripts reports delivery state, not billable usage or
+an enforceable per-turn cost ceiling. Enforce counts and concurrency locally.
+Refuse monetary or token ceilings that cannot be guaranteed. The owner
+configures the external agent's actual permissions and provider spending
+controls. No live dispatch or account changes are authorized by this ADR.

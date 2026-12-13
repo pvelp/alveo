@@ -9,6 +9,7 @@ from typing import Annotated
 import typer
 
 from alveo.cli._output import JsonOutput, ProjectRoot, emit, fail
+from alveo.cli.batch import batch
 from alveo.cli.workspace import (
     SelectedEmployee,
     SelectedWorkspace,
@@ -33,6 +34,7 @@ from alveo.orchestration.runs import (
 from alveo.orchestration.scheduler import WorkPackage
 
 app = typer.Typer(no_args_is_help=True, help="Prepare and inspect local run plans.")
+app.command(name="batch")(batch)
 Feature = Annotated[str, typer.Option("--feature", help="Spec Kit feature directory.")]
 Task = Annotated[str, typer.Option("--task", help="Canonical Spec Kit task ID.")]
 Request = Annotated[str | None, typer.Option("--request", help="Local Markdown or text task file.")]
