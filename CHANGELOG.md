@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-alpha.3](https://github.com/pvelp/alveo/compare/v0.1.0-alpha.2...v0.1.0-alpha.3) (2026-12-15)
+
+
+### Features
+
+* coordinate persistent project teams and detect context drift ([#7](https://github.com/pvelp/alveo/issues/7)) ([1ab4719](https://github.com/pvelp/alveo/commit/1ab4719073fae4e1af27ec15e39e96d23935a608))
+
 ## [0.1.0-alpha.2](https://github.com/pvelp/alveo/compare/v0.1.0-alpha.1...v0.1.0-alpha.2) (2026-12-13)
 
 
