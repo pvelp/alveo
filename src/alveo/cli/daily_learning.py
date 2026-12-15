@@ -23,12 +23,25 @@ def improve(
     authority_sha256: Pin,
     root: ProjectRoot = Path("."),
     evidence: Packet = None,
+    discover: Annotated[
+        bool,
+        typer.Option("--discover", help="Include related accepted tasks with reviewed rights."),
+    ] = False,
+    delivery: Annotated[
+        str | None,
+        typer.Option("--delivery", help="Suggest lessons for one verified scheduler acceptance."),
+    ] = None,
 ) -> None:
     """Propose a patch version from private feedback. Compare exact grader runs if supplied."""
     try:
         feed = ExperienceJournal(root, store)
         report = propose(
-            feed, _service(feed, authority_sha256), _read_file(baseline, 65536), _evidence(evidence)
+            feed,
+            _service(feed, authority_sha256),
+            _read_file(baseline, 65536),
+            _evidence(evidence),
+            discover=discover,
+            delivery=delivery,
         )
     except _ERRORS:
         fail(ValueError("Check baseline rights, feedback on reviewed sources and evaluation pins."))

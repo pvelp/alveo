@@ -45,7 +45,13 @@ def skill_connection(root: Path, approval: str | None) -> dict[str, object]:
                 raise BootstrapError("The existing Skill directory contains other files.")
             existing, _ = _read_managed_file(parent, _FILE)
             if existing is not None and existing != content:
-                raise BootstrapError("The existing ALVEO Skill differs. The file was preserved.")
+                raise BootstrapError(
+                    "The existing ALVEO Skill differs. The file was preserved. "
+                    "Compare .agents/skills/alveo/SKILL.md with alveo start --guide. "
+                    "To continue with an existing chat team, use the original project and "
+                    "private journal with alveo team resume --root ROOT --store STORE --json. "
+                    "For Spec Kit, add --feature FEATURE for the selected feature."
+                )
         plan = {
             "root": str(root),
             "path": "/".join((*_DIRECTORIES, _FILE)),

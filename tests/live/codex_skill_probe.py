@@ -5,13 +5,10 @@ import json
 import os
 import selectors
 import subprocess
+import sys
+import sysconfig
 import time
 from pathlib import Path
-
-from alveo.bootstrap.project import apply_plan, compile_plan
-from alveo.config import BootstrapManifest
-from alveo.registry.lifecycle import BundleInputs, RegistryLifecycle, RegistryLifecycleError
-from alveo.registry.superpowers import superpowers_bundle
 
 BINARY = "6cfdeff82cf52e5495ccb87d4a319c212f8e1f547c80eb085fba5845598a28b8"
 NAME = "verification-before-completion"
@@ -42,6 +39,15 @@ def _request(process, message):
 def probe(base: Path, binary: Path):
     if not __debug__:
         raise RuntimeError("Probe requires enabled assertions.")
+    import alveo
+    from alveo.bootstrap.project import apply_plan, compile_plan
+    from alveo.config import BootstrapManifest
+    from alveo.registry.lifecycle import BundleInputs, RegistryLifecycle, RegistryLifecycleError
+    from alveo.registry.superpowers import superpowers_bundle
+
+    assert sys.flags.isolated
+    package = Path(sysconfig.get_path("purelib")) / "alveo"
+    assert Path(alveo.__file__).resolve().parent == package
     if (
         not binary.is_absolute()
         or binary.resolve(strict=True) != binary
@@ -139,6 +145,14 @@ def probe(base: Path, binary: Path):
             (pin,) = binding.skills
             data = registry._skill_bytes(binding.generation, pin.identity, None)
             assert hashlib.sha256(data).hexdigest() == pin.sha256
+
+            def stale_refused():
+                try:
+                    registry._skill_bytes(binding.generation, pin.identity, None)
+                except RegistryLifecycleError:
+                    return True
+                return False
+
             skill.parent.mkdir(parents=True)
             with skill.open("xb") as target:
                 target.write(data)
@@ -149,18 +163,22 @@ def probe(base: Path, binary: Path):
             assert skill.read_bytes() == data
             skill.unlink()
             visible.append(inventory(3))
-            try:
-                registry._skill_bytes(binding.generation, pin.identity, None)
-            except RegistryLifecycleError:
-                stale = True
-            else:
-                stale = False
+            stale = stale_refused()
+
+            # The same bytes must require a fresh generation even after a rollback.
+            rollback = registry.plan_rollback(binding.generation.revision)
+            registry.apply(rollback, rollback.digest)
+            restored = registry.run_binding()
+            assert restored.skills == binding.skills and restored.generation != binding.generation
+            assert registry._skill_bytes(restored.generation, pin.identity, None) == data
+            visible.append(inventory(4))
             return {
                 "version": version.decode().strip(),
                 "skill": pin.sha256,
                 "lock": digest,
                 "visible": visible,
                 "stale_refused": stale,
+                "stale_after_rollback": stale_refused(),
                 "model_invoked": False,
             }
         finally:
@@ -170,3 +188,7 @@ def probe(base: Path, binary: Path):
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait(timeout=5)
+
+
+if __name__ == "__main__":
+    print(json.dumps(probe(Path.cwd(), Path(sys.argv[1]))))

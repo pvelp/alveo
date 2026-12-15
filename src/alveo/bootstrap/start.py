@@ -2,17 +2,19 @@
 
 import hashlib
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from alveo.bootstrap.chat_skill import skill_connection
 from alveo.bootstrap.connect import _configuration
 from alveo.bootstrap.discovery import _root_path
 from alveo.bootstrap.project import _json_bytes, apply_plan, compile_plan, registration_status
 from alveo.bootstrap.recommendations import Focus
+from alveo.bootstrap.stack import advice
 from alveo.bootstrap.start_documents import Draft, documents
 from alveo.bootstrap.start_environment import Profile, default_store, environment
+from alveo.bootstrap.start_idea import Answers, Line, propose, suggest_focus
 from alveo.bootstrap.start_team import select_team
 from alveo.config.models import ConfigModel, QualityConfig, SpecProviderId, StableId
 from alveo.orchestration.chat_protocol import HostId, ProjectId, Roster, Status
@@ -34,7 +36,17 @@ class StartRequest(ConfigModel):
     draft: Draft | None = None
     host: Host | None = None
     provider: SpecProviderId | None = None
-    profile: Profile | None = None
+    profile: Profile | Literal["auto"] | None = None
+    idea: Line | None = None
+    answers: Answers | None = None
+
+    @model_validator(mode="after")
+    def one_source(self) -> Self:
+        if self.idea is not None and self.draft is not None:
+            raise ValueError("Choose one idea or a prepared draft.")
+        if self.answers is not None and self.idea is None:
+            raise ValueError("Include the original idea with answers.")
+        return self
 
 
 def _intent(root: Path, store: Path, roster: Roster, existing: bool) -> dict[str, Any]:
@@ -87,6 +99,22 @@ def _reserve(root: Path, store: Path, roster: Roster, intent: dict[str, Any]) ->
     return coordinate(root, store, roster, str(live["digest"]))
 
 
+def _follow_up(provider: str, docs: dict[str, Any], hosted: bool) -> str:
+    if hosted:
+        prefix = "Verify the employee chats before assigning work. "
+    else:
+        prefix = "Open this folder in Codex and ask ALVEO to "
+    if provider == "spec-kit":
+        action = "review the next ready Spec Kit task"
+    elif provider != "none":
+        action = "review the next item in the existing backlog"
+    elif any(item["path"] == "request.md" for item in docs["files"]):
+        action = "review request.md and propose the first task"
+    else:
+        action = "review existing work and propose the first task"
+    return prefix + (action[0].upper() + action[1:] if hosted else action) + "."
+
+
 def start(
     root: Path, store: Path | None, request: StartRequest, approval: str | None = None
 ) -> dict[str, Any]:
@@ -115,7 +143,22 @@ def start(
         ),
         max_repairs=manifest.quality.max_repair_attempts if manifest.quality else 1,
     )
-    env = environment(root, journal, request.profile)
+    stack = advice(root)
+    notice = None
+    profile: Profile | None
+    if request.profile == "auto":
+        candidate = stack["profile"]
+        if stack["state"] == "detected" and candidate in ("unittest", "web", "react", "next"):
+            profile = candidate
+        else:
+            profile = None
+            notice = (
+                "No automatic test environment matches this project. "
+                "Continue without tools and review the checks separately."
+            )
+    else:
+        profile = request.profile
+    env = environment(root, journal, profile)
     extra = None
     effective = manifest
     if request.host and not manifest.team.template:
@@ -125,7 +168,18 @@ def start(
             )
         extra = binding(root, journal, request.roles)
         effective = with_starter(manifest)
-    team = select_team(effective, request.focus, request.roles, request.size)
+    focus = request.focus
+    if "focus" not in request.model_fields_set:
+        if request.idea:
+            focus = suggest_focus(request.idea)
+        if focus == "general" and stack["state"] == "detected":
+            focus = stack["focus"]
+    draft = request.draft
+    proposal = None
+    if request.idea:
+        proposal = propose(request.idea, request.answers or Answers(), focus)
+        draft = proposal.draft
+    team = select_team(effective, focus, request.roles, request.size)
     cmd = None
     roster: dict[str, Any] = {"state": "local", "calls": []}
     if request.host:
@@ -143,11 +197,11 @@ def start(
                 "action": "roster",
                 **request.host.model_dump(),
                 "roles": team["roles"],
-                "focus": request.focus,
+                "focus": focus,
             }
         )
         roster = _intent(root, journal, cmd, existing and env["identity"] is not None)
-    docs = documents(root, plan.provider, request.draft)
+    docs = documents(root, plan.provider, draft)
     skill = skill_connection(root, None)
     preview: dict[str, Any] = dict(
         mode=request.mode,
@@ -155,11 +209,16 @@ def start(
         documents=docs,
         skill=skill,
         environment=env,
+        environment_notice=notice,
+        stack=stack,
+        next_action=_follow_up(plan.provider, docs, cmd is not None),
         team=team,
         binding=extra,
         roster=roster,
         task_sent=False,
     )
+    if proposal:
+        preview["onboarding"] = proposal.handoff(plan.provider, plan.lifecycle, docs["files"])
     digest = hashlib.sha256(_json_bytes([request.model_dump(mode="json"), preview])).hexdigest()
     if approval is None:
         return {**preview, "digest": digest, "state": "preview", "changed": False}
@@ -167,11 +226,13 @@ def start(
         raise ValueError("Startup changed. Review a new plan before approval.")
     completed = []
     try:
-        prepared = environment(root, journal, request.profile, str(env["digest"]))
+        prepared = environment(root, journal, profile, str(env["digest"]))
         completed.append("environment")
+        if advice(root) != stack:
+            raise ValueError("Project markers changed during preparation.")
         registered = apply_plan(plan, str(registration["digest"]))
         completed.append("registration")
-        saved = documents(root, plan.provider, request.draft, str(docs["digest"]))
+        saved = documents(root, plan.provider, draft, str(docs["digest"]))
         completed.append("documents")
         installed = skill_connection(root, str(skill["digest"]))
         completed.append("Skill")
@@ -185,6 +246,8 @@ def start(
             binding(root, journal, request.roles, extra["digest"])
             completed.append("chat binding")
         if cmd:
+            if advice(root) != stack:
+                raise ValueError("Project markers changed before chat setup.")
             roster = _reserve(root, journal, cmd, roster)
     except (ValueError, OSError) as exc:
         raise ValueError(

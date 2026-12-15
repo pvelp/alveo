@@ -19,13 +19,47 @@ _HINTS = {
     "technical-writer": {"docs", "document", "documentation", "readme", "документация"},
     "appsec": {"appsec", "security", "threat", "безопасность"},
     "quality-reviewer": {"review", "reviewer", "ревью"},
-    "qa": {"qa", "test", "tests", "testing", "verification", "тесты", "тестирование"},
+    "qa": {
+        "qa",
+        "test",
+        "tests",
+        "testing",
+        "verification",
+        "тесты",
+        "тестирование",
+        "тест",
+        "тестов",
+        "тестирования",
+    },
     "lead": {"lead", "coordinate", "координация"},
     "devops": {"devops", "ci", "deploy", "deployment", "pipeline", "docker", "деплой"},
     "analyst": {"analyst", "requirements", "требования"},
-    "architect": {"architect", "architecture", "adr", "архитектура"},
-    "frontend": {"frontend", "ui", "web", "website", "view", "css", "html", "tsx", "сайт"},
-    "backend": {"backend", "api", "endpoint", "database", "service", "server", "сервер"},
+    "architect": {"architect", "architecture", "adr", "архитектура", "архитектуру", "архитектуры"},
+    "frontend": {
+        "frontend",
+        "ui",
+        "web",
+        "website",
+        "view",
+        "css",
+        "html",
+        "tsx",
+        "сайт",
+        "интерфейс",
+        "вёрстка",
+        "верстка",
+    },
+    "backend": {
+        "backend",
+        "api",
+        "endpoint",
+        "database",
+        "service",
+        "server",
+        "сервер",
+        "бэкенд",
+        "бэкенда",
+    },
 }
 
 
@@ -37,18 +71,31 @@ class Assignment:
     digest: str
 
 
+def specialties(brief: str) -> list[str]:
+    words = set(re.findall(r"[^\W_]+", brief.casefold()))
+    return [role for role, hints in _HINTS.items() if words & hints]
+
+
 def _match(briefs: dict[str, str], roles: tuple[str, ...]) -> dict[str, str]:
-    available = dict.fromkeys(roles)
-    preferred = {}
-    for task, brief in briefs.items():
-        words = set(re.findall(r"[^\W_]+", brief.casefold()))
-        for role, hints in _HINTS.items():
-            if role in available and hints & words:
-                preferred[task] = role
-                del available[role]
-                break
-    # Reserve specialists before giving unmatched work to the remaining roster.
-    fallback = iter(available)
+    """Maximize specialist matches before assigning unclassified work by roster order."""
+    options = {task: [r for r in specialties(text) if r in roles] for task, text in briefs.items()}
+    owners: dict[str, str] = {}
+
+    def place(task: str, seen: set[str]) -> bool:
+        # Prefer an idle match over displacing an earlier assignment.
+        for role in sorted(options[task], key=owners.__contains__):
+            if role in seen:
+                continue
+            seen.add(role)
+            if role not in owners or place(owners[role], seen):
+                owners[role] = task
+                return True
+        return False
+
+    for task in sorted(briefs, key=lambda key: len(options[key])):
+        place(task, set())
+    preferred = {task: role for role, task in owners.items()}
+    fallback = iter(role for role in roles if role not in owners)
     return {task: preferred[task] if task in preferred else next(fallback) for task in briefs}
 
 
@@ -56,23 +103,31 @@ def _wave(root: Path, feature: str, limit: int, skip: frozenset[str]) -> dict[st
     context, text = _read_task_context(root, feature)
     if context.feature != feature:
         raise ValueError("Use the canonical project-relative feature directory.")
+    return independent(
+        {k: row.summary for k, row in _ready(text, occupied=skip).items()}, limit, skip
+    )
+
+
+def independent(
+    candidates: dict[str, str], limit: int, skip: frozenset[str] = frozenset()
+) -> dict[str, str]:
     briefs: dict[str, str] = {}
     claimed: set[str] = set()
-    for task in _ready(text).values():
+    for task, summary in candidates.items():
         if len(briefs) >= limit:
             break
-        if task.id in skip:
+        if task in skip:
             continue
         try:
-            paths = _paths(task.summary)
+            paths = _paths(summary)
         except ValueError:
             # An unclear scope can only go out on its own.
             if not briefs:
-                return {task.id: task.summary}
+                return {task: summary}
             continue
         if any(_paths_overlap(a, b) for a in paths for b in claimed):
             continue
-        briefs[task.id] = task.summary
+        briefs[task] = summary
         claimed.update(paths)
     return briefs
 
@@ -137,7 +192,7 @@ def route(
     choices = assigned or _match(briefs, roles)
     if not choices:
         return []
-    selected = select(root, feature, store, choices, chat=True)
+    selected = select(root, feature, store, choices, chat=True, occupied=skip)
     if any(len(row.summary.encode()) > CHAT_REQUEST_LIMIT for row in selected):
         raise ValueError(f"Shorten task text to {CHAT_REQUEST_LIMIT} UTF-8 bytes.")
     if not assigned and any(row.summary != briefs[row.task_id] for row in selected):

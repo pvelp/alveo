@@ -163,3 +163,25 @@ def test_tool_download_alone_is_reported_as_a_change(tmp_path, monkeypatch):
         result = start(root, store, args, plan["digest"])
         assert result["changed"] is changed
         assert pulls == [testbox._IMAGE]
+
+
+def test_skill_conflict_guides_return_without_replacing_owner_files(tmp_path):
+    root, store = legacy(tmp_path)
+    request = {"focus": "web", "host": HOST, "roles": ["frontend"]}
+    cli = CliRunner()
+    command = ["start", "--root", str(root), "--store", str(store)]
+    preview = cli.invoke(app, command, input=json.dumps(request))
+    digest = json.loads(preview.stdout)["digest"]
+    skill = root / ".agents/skills/alveo/SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_bytes(b"PRIVATE project instructions")
+    before = (root / ".alveo/project.json").read_bytes()
+    for suffix in ([], ["--approve-plan", digest]):
+        blocked = cli.invoke(app, [*command, *suffix], input=json.dumps(request))
+        assert blocked.exit_code == 2
+        assert "alveo start --guide" in blocked.output
+        assert "alveo team resume --root ROOT --store STORE --json" in blocked.output
+        assert "--feature" in blocked.output and "PRIVATE" not in blocked.output
+        assert skill.read_bytes() == b"PRIVATE project instructions"
+        assert not list(store.iterdir())
+        assert (root / ".alveo/project.json").read_bytes() == before

@@ -9,7 +9,7 @@
 main,header>div{max-width:1560px;margin:auto;padding:0 4vw}
 .flex,header>div,.bar,.member,.entry,.tools{display:flex;align-items:center;gap:12px}
 header{border-bottom:1px solid var(--line);background:#15161e}
-header>div{height:68px;font-weight:600}
+header>div{min-height:68px;padding-block:10px;flex-wrap:wrap;font-weight:600}
 .brand{font-size:19px;letter-spacing:3px;font-weight:800}
 .mark{width:26px;height:26px;background:var(--mint);clip-path:polygon(0 100%,0 60%,15% 60%,15% 30%,30% 30%,30% 0,70% 0,70% 30%,85% 30%,85% 60%,100% 60%,100% 100%,70% 100%,70% 70%,30% 70%,30% 100%)}
 .sep{margin:0 7px;color:#686a80}
@@ -20,9 +20,9 @@ header>div{height:68px;font-weight:600}
 h1,h2,p{margin:0}h1{font-size:clamp(27px,2.4vw,36px);letter-spacing:-.04em}h2{font-size:17px}
 p,small{font-size:13px;color:var(--muted)}p{margin-top:4px}
 button{color:inherit;background:transparent;cursor:pointer;font:inherit;border:0;text-align:left;padding:0}
-.tools{gap:7px}.tools button,.pages button{border-radius:8px;padding:9px 13px;font-size:13px;font-weight:550;background:#20212c;border:1px solid #373846}
+.tools{gap:7px;flex-wrap:wrap}.tools button,.pages button,#planner button{border-radius:8px;padding:9px 13px;font-size:13px;font-weight:550;background:#20212c;border:1px solid #373846}
 button:hover,.tools button:hover,.pages button:hover{background:#2b2c3b}
-button:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
 button:disabled{opacity:.42;cursor:default}
 .tools button[aria-pressed=true]{color:var(--mint)}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,24vw,365px);gap:18px;align-items:start}
@@ -42,11 +42,34 @@ canvas{display:block;image-rendering:pixelated;width:100%}
 #staff{padding:6px}.member[aria-pressed=true]{background:#263139;box-shadow:inset 3px 0 var(--mint)}
 .member canvas{width:41px;border-radius:10px}
 .member b,.member small{display:block;overflow-wrap:anywhere}
+.member>span,.entry strong,#focus,#planner{min-width:0;overflow-wrap:anywhere}
+.member canvas{flex-shrink:0}
 .member b{font-size:14px}.member small{margin-top:3px}
 .task{margin-left:auto;color:#cdcaef;background:#303040;border-radius:5px;padding:3px 6px}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px}
-#focus{margin:0 10px 10px;background:#11131d;padding:16px;border-radius:10px}
-#focus b{display:block;margin:7px 0 5px}#focus p{line-height:1.55}
+.profile{margin:10px;background:#10121e;padding:15px;border-radius:10px}
+#focus b{display:block;font-size:17px;margin:5px 0}#focus p{line-height:1.55}
+.health{display:block;margin:6px 0;color:#b9bdd6;font-size:13px}
+.health.attention,.warning,#error{color:#ffbe83}.health.clear{color:var(--mint)}
+.warning{margin-left:5px}
+.skills{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;align-items:center}
+.skills code{color:#d5c7fc;background:#2c2641;padding:2px 6px;border-radius:4px;overflow-wrap:anywhere;letter-spacing:0}
+.history{font-size:13px;color:#c0c6de;padding:4px 0}
+.history summary{cursor:pointer;color:#bcc5fe;padding:4px 0}
+.history div{max-height:127px;overflow:auto}
+#planner{margin-top:10px}
+#planner button{width:100%;text-align:center;background:#273247;color:#adf6e1;border-color:#446071}
+#planner button:hover{background:#324456}
+#planner label{display:block;font-size:13px;margin:9px 0 4px}
+#draft input,#draft select,#planner textarea{width:100%;background:#191c2d;color:white;border:1px solid #4f5372;border-radius:6px;font:14px/1.5 ui-monospace,Menlo,monospace;padding:7px}
+#draft select{color-scheme:dark;cursor:pointer}
+#recommendation{color:var(--mint);margin-top:8px}
+#planner textarea{resize:vertical;min-height:110px}
+#planner #chat{margin-top:8px;background:transparent}
+#draft input[aria-invalid=true]{border-color:#ffbe83}
+#planner small{display:block;margin-top:8px}
+.pages{padding:0;gap:8px}.pages button{padding:5px 10px}
+#error{margin:10px 0}#roomNumber{white-space:nowrap;color:#c1b4ef}
 .log{margin:18px 0 32px}.entry{padding:11px 20px;border-radius:0;font-size:14px;gap:16px}
 .entry+.entry{border-top:1px solid #272836}.entry strong{min-width:145px}.entry code{color:var(--muted)}
 #events{max-height:216px;overflow:auto}#events p,#staff p{padding:14px}
@@ -56,7 +79,7 @@ canvas{display:block;image-rendering:pixelated;width:100%}
 
 @media(max-width:980px){
   .grid>div{display:contents}.scene{isolation:isolate}.log{order:3;margin-top:0}
-  aside{display:flex;flex-direction:column}#focus{order:-1;margin-top:10px}
+  .profile{margin-top:6px}
   .pin span{max-width:23vw;text-overflow:ellipsis;overflow:hidden;flex-shrink:0}
 }
 @media(max-width:600px){
@@ -83,29 +106,101 @@ header{background:#121421}.panel{background:#191b29;border-color:#32344a}
 .ticket+.ticket{margin-top:8px}.ticket b,.ticket small{display:block}.ticket code{float:right;color:var(--accent)}
 @media(max-width:600px){
   .pin span::before{display:none}.tools{gap:4px}.tools button{padding:8px;font-size:12px}
+  header>div{height:auto;min-height:58px}
+  .bar{gap:9px}.heading{padding:12px}.pages{gap:6px}
+  #draft input,#draft select{font-size:16px}.pin span{max-width:18vw}
   .lane{min-height:114px;padding:8px}.ticket{padding:8px}.ticket code{float:none}
   #lanes:not([hidden]){gap:6px;padding:6px}
 }
 #cat{position:absolute;left:46%;top:85%;width:8%;height:10%;border-radius:8px}
 #cat:hover{background:#ffbc661c;box-shadow:inset 0 0 0 1px #ffde9e9c}
+
+.scene.iso{background:#11132b}
+.iso #cat{left:12%;top:73%;width:10%;height:13%}
+.iso .pin{height:16%;width:12%;align-items:flex-end;transform:translate(-50%,-68%)}
+.iso .pin span{max-width:16vw;overflow:hidden;text-overflow:ellipsis}
+.pin.attention span::after{content:" !";font-weight:900;color:#ffb559}
+.pin.attention[aria-pressed=true] span::after{color:#8f3406}
+.studioTools{display:flex;align-items:center;gap:12px;padding:10px 15px;justify-content:space-between}
+.studioTools button,#mine{font-size:13px;font-weight:600;padding:7px 12px;border-radius:7px;color:var(--muted)}
+#mine[aria-pressed=true]{background:#263e3f;color:var(--mint)}
+#tray{padding:13px 15px;margin-bottom:12px}
+#instruction{font-size:13px;color:#c7c9de}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:5px 3px 6px;margin-top:5px}
+#chips button{border:1px solid #474b66;border-radius:8px;background:#282c43;padding:7px 12px;cursor:grab;display:flex;gap:8px;align-items:center;white-space:nowrap;max-width:100%;flex-shrink:0}
+#chips code{color:#9df3cf}
+#chips small{overflow:hidden;text-overflow:ellipsis}
+#chips button::before{content:"⠿";color:#8c91ab}
+#chips button[aria-pressed=true]{border-color:var(--mint);background:#263e3f}
+.placing .member.eligible,.placing .pin.eligible span{box-shadow:inset 0 0 0 2px var(--mint)}
+.placing .member.eligible:hover,.placing .member.over,.placing .pin.eligible:hover span,.placing .pin.over span{background:#274e51;color:white}
+@media(max-width:600px){
+  .studioTools{padding:8px;gap:4px}.studioTools button,#mine{padding:7px;font-size:12px}
+  .studioTools .eyebrow{font-size:10px}.iso .pin span{font-size:9px;padding:2px;max-width:15vw}
+  .iso .pin{width:16%}.iso #cat{width:12%;left:11%}
+  #logtitle{display:none}.tools #pause{font-size:11px;padding-inline:5px}
+}
 </style>
-<header><div><i class="mark"></i><span class="brand">ALVEO</span><span class="sep">/</span>Team office<span class="tag" id="source"></span><span id="mode">Offline</span></div></header>
+<header><div><i class="mark"></i><span class="brand">ALVEO</span><span class="sep">/</span>Team office<span class="tag" id="source" role="status"></span><span id="mode">Offline</span>
+<div class="tools">
+  <button id="return" hidden>Back to original</button>
+  <button id="switch" title="Open a local .office.json snapshot">Switch project</button>
+  <input id="snapshot" type="file" accept=".office.json" hidden>
+  <button hidden id="follow">Follow</button>
+</div></div></header>
 <main>
+<p id="error" role="alert" hidden></p>
 <div class="bar"><div><h1 id="heading">Studio floor</h1><p id="summary"></p></div>
 <div class="tools"><div class="switch" role="group" aria-label="View"><button id="map" aria-pressed="true">Office</button><button id="tasks" aria-pressed="false">Tasks</button></div>
-<button id="lighting" aria-label="Night lighting" aria-pressed="true">☾  Night</button><button hidden id="follow">Follow</button><button id="names" aria-pressed="true">Aa　Labels</button><button id="pause">Ⅱ　Pause</button></div></div>
+<button id="lighting" aria-label="Night lighting" aria-pressed="true">☾  Night</button><button id="names" aria-pressed="true">Aa　Labels</button><button id="pause">Ⅱ　Pause</button></div></div>
 <div class="grid">
 <div>
+<section class="panel" id="tray" aria-label="Ready tasks" hidden>
+<span class="eyebrow">Ready to plan</span>
+<div id="chips"></div>
+<p id="instruction" role="status"></p>
+</section>
 <div class="panel" id="lanes" hidden></div>
 <section class="panel" id="studio">
-<div class="scene"><canvas width="480" height="320" id="floor" aria-label="Illustrated office. Select a team member for their recorded work."></canvas><div id="pins"></div><button id="cat" aria-label="Pet the office cat" aria-pressed="false" title="Pet the office cat"></button></div>
-<div class="footer"><span>Movement is illustrative. <span id="fresh">Status stays fixed until a new snapshot.</span></span><code id="roomNumber">01 / STUDIO</code></div>
+<div class="studioTools"><span class="eyebrow">Floor plan</span>
+<div class="switch" role="group" aria-label="Floor plan"><button id="isometric" aria-pressed="true">Isometric</button><button id="classic" aria-pressed="false">Classic</button></div></div>
+<div class="scene iso"><canvas width="480" height="320" id="floor" aria-label="Illustrated office. Select a team member for their recorded work."></canvas><div id="pins"></div><button id="cat" aria-label="Pet the office cat" aria-pressed="false" title="Pet the office cat"></button></div>
+<div class="footer"><span>Movement and handoffs are illustrative. <span id="fresh">Status stays fixed until a new snapshot.</span></span><code id="roomNumber"></code></div>
 </section>
-<section class="panel log"><div class="heading"><h2>Activity</h2><span class="eyebrow" id="logtitle"></span></div><div id="events"></div></section>
+<section class="panel log"><div class="heading"><h2>Activity</h2><button id="mine" aria-pressed="false">Selected only</button><span class="eyebrow" id="logtitle"></span></div><div id="events"></div></section>
 </div>
-<aside class="panel"><div class="heading"><h2>Team</h2><span class="eyebrow" id="count"></span></div>
-<div id="staff"></div><div class="pages" hidden><button id="prev">←</button><small id="room"></small><button id="next">→</button></div>
-<div id="focus" aria-live="polite"></div></aside>
+<aside class="panel"><div class="heading"><h2>Team</h2><span class="eyebrow" id="count"></span>
+<div class="pages" hidden><button id="prev" aria-label="Previous floor">←</button><small id="room" aria-live="polite"></small><button id="next" aria-label="Next floor">→</button></div></div>
+<div class="profile">
+  <div id="focus" aria-live="polite"></div>
+  <div id="planner" hidden>
+    <button id="plan" aria-expanded="false" aria-controls="draft">Plan a task</button>
+    <div id="draft" hidden>
+      <div id="manual">
+        <label for="task">Task ID</label>
+        <input id="task" placeholder="T018" autocomplete="off" spellcheck="false" aria-describedby="hint">
+        <p id="hint">Use T and 3–8 digits. Check the project and feature before copying.</p>
+      </div>
+      <div id="queued" hidden>
+        <label for="ready">Ready task</label>
+        <select id="ready" aria-describedby="recommendation"></select>
+        <p id="recommendation" aria-live="polite"></p>
+        <p>To change the assignee, select another team member. Copy the draft to the original project coordinator for review.</p>
+      </div>
+      <label id="previewLabel" for="prompt">Preview</label>
+      <textarea id="prompt" readonly rows="4"></textarea>
+      <button id="select" disabled>Select prompt</button>
+    </div>
+    <button id="chat" aria-expanded="false" aria-controls="chatDraft" aria-describedby="chatHint" disabled>Open chat</button>
+    <small id="chatHint"></small>
+    <div id="chatDraft" hidden>
+      <label for="chatPrompt">Chat request</label>
+      <textarea id="chatPrompt" aria-describedby="chatHint" readonly rows="6"></textarea>
+    </div>
+    <small id="boundary"></small>
+  </div>
+</div>
+<div id="staff"></div></aside>
 </div>
 </main>
 <script>

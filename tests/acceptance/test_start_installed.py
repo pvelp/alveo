@@ -241,31 +241,36 @@ class Squares(unittest.TestCase):
     grant = invoke(assignment, invoke(assignment)["digest"])
     group = grant["group"]
 
-    def advance(op, step, turn=None):
-        threads = [thread(dev, turn), thread(reviewer)] if turn else []
+    def advance(turn=None):
+        status = json.loads(
+            installed_command(wheel_cli, "team", "chat", "--store", store, "--status")
+        )
         return invoke(
             {
-                "action": "next",
-                "step": step,
-                "token": op["token"],
+                "action": "advance",
+                "cursor": status["groups"][group]["cursor"],
                 "group": group,
-                "threads": threads,
+                "threads": [thread(dev, turn), thread(reviewer)] if turn else [],
             }
         )
 
     (work,) = grant["calls"]
     assert work["args"]["threadId"] == dev
     observe(work, dev, first, proposal("n+n"))
-    assert advance(work, "test")["state"] == "failed"
-    (repair,) = advance(work, "repair", first)["calls"]
+    assert advance()["step"] == "repair"
+    (repair,) = advance(first)["calls"]
     assert repair["args"]["threadId"] == dev
     observe(repair, dev, second, proposal("n*n"))
-    assert advance(repair, "test")["state"] == "passed"
-    (review,) = advance(repair, "review", second)["calls"]
+    assert advance()["step"] == "review"
+    (review,) = advance(second)["calls"]
     assert review["args"]["threadId"] == reviewer
     observe(review, reviewer, third, {"verdict": "approve", "findings": []})
-    patch = invoke({"action": "integrate", "tokens": [repair["token"]], "group": group})
+    patch = advance()
     assert patch["state"] == "passed" and not patch["accepted"] and patch["tests"] == 1
+    decision = json.loads(
+        installed_command(wheel_cli, "team", "resume", "--store", store, "--json", "--decisions")
+    )
+    assert decision["owner_required"] and decision["patches"] == [patch["patch_sha256"]]
     assert "n*n" in Path(patch["artifact"]).read_text()
     assert (root / "app.py").read_text() == original
 
@@ -283,7 +288,8 @@ def test_installed_auto_plan_from_canonical_row(wheel_cli, installed_command, tm
         (feature / name).write_text(name)
     tasks = feature / "tasks.md"
     tasks.write_text(
-        "- [ ] T006 Add src/feed.ts and tests/feed.test.ts for sorting.\n"
+        "- [ ] T006 [P] Add src/feed.ts and tests/feed.test.ts for sorting.\n"
+        "- [ ] T007 [P] QA checks parsing in parser.ts and parser.test.ts.\n"
         "- [ ] T001 After T006 run astro build.\n"
     )
     project, coord, dev, reviewer, turn = [str(UUID(int=n)) for n in range(1, 6)]
@@ -297,7 +303,11 @@ def test_installed_auto_plan_from_canonical_row(wheel_cli, installed_command, tm
     def apply(command, body):
         return run(command, body, run(command, body)["digest"])
 
-    start = apply(["start"], {"focus": "web", "roles": ["frontend", "quality-reviewer"]})
+    start = apply(["start"], {"focus": "web", "roles": ["frontend", "quality-reviewer", "qa"]})
+    assert (
+        '"code":"auto-group"' in start["skill"]["content"]
+        and "advance" in start["skill"]["content"]
+    )
     assert '"code":"auto"' in start["skill"]["content"]
 
     def thread(ident):
@@ -310,7 +320,11 @@ def test_installed_auto_plan_from_canonical_row(wheel_cli, installed_command, tm
             "hostId": "local",
         }
 
-    members = {"frontend": thread(dev), "quality-reviewer": thread(reviewer)}
+    members = {
+        "frontend": thread(dev),
+        "quality-reviewer": thread(reviewer),
+        "qa": thread(str(UUID(int=6))),
+    }
     chat = ["team", "chat"]
     apply(
         chat,
@@ -337,4 +351,9 @@ def test_installed_auto_plan_from_canonical_row(wheel_cli, installed_command, tm
     assert plan["operation"]["grant"]["reviewer"] == reviewer
     assert '"test":"web"' in op["args"]["prompt"]
     assert not (root / "src").exists()
+    parallel = run(chat, {**req, "code": "auto-group"})
+    assert [(row["task"], row["role"]) for row in parallel["calls"]] == [
+        ("T006", "frontend"),
+        ("T007", "qa"),
+    ]
     assert run(chat, req, plan["digest"])["state"] == "reserved"

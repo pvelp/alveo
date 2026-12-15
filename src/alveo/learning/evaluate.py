@@ -435,3 +435,81 @@ def compare(plan: EvaluationPlan, observations: Iterable[RunObservation]) -> Eva
         delta,
         tuple(issues),
     )
+
+
+def _outcomes(pairs: list[tuple[bool, bool]]) -> dict[str, int]:
+    return {
+        "pairs": len(pairs),
+        "baseline_pass": sum(old for old, _ in pairs),
+        "candidate_pass": sum(new for _, new in pairs),
+        "regressions": sum(old and not new for old, new in pairs),
+        "recoveries": sum(new and not old for old, new in pairs),
+    }
+
+
+def _qualified_run(row: RunObservation) -> bool:
+    return row.outcome == "pass" and all(item.outcome == "pass" for item in row.assertions)
+
+
+def paired_summary(plan: EvaluationPlan, record: EvaluationRecord) -> dict[str, object] | None:
+    """Summarize complete held-out observations from compare, including failed candidates."""
+    reportable = {
+        "insufficient-quality-gain",
+        "candidate-run-failed",
+        "candidate-behavior-failure",
+        "candidate-security-failure",
+        "candidate-permission-failure",
+    }
+    metrics = record.unseen_metrics
+    if (
+        record.plan_sha256 != plan.sha256
+        or metrics is None
+        or any(issue.code not in reportable for issue in record.issues)
+    ):
+        return None
+    long_check = "long-context-correctness"
+    long_fixtures = {
+        fixture.id
+        for fixture in plan.fixtures
+        if any(a.id == long_check and a.category == "behavior" for a in fixture.assertions)
+    }
+    slots = {row.slot: row for row in record.observations}
+    projects: dict[ProjectScope, list[int]] = defaultdict(list)
+    runs = []
+    context = []
+    deltas = []
+    for old in record.observations:
+        if old.side != "baseline" or old.project not in record.unseen_projects:
+            continue
+        new = slots[old.fixture_id, old.repetition, "candidate"]
+        assert old.quality is not None and new.quality is not None
+        delta = new.quality - old.quality
+        projects[old.project].append(delta)
+        deltas.append(delta)
+        runs.append((_qualified_run(old), _qualified_run(new)))
+        if old.fixture_id in long_fixtures:
+            before, after = (
+                next(item.outcome for item in row.assertions if item.id == long_check)
+                for row in (old, new)
+            )
+            context.append((before == "pass", after == "pass"))
+    means = [sum(values) / len(values) for values in projects.values()]
+    return {
+        "synthetic": True,
+        "projects": len(means),
+        "pairs": len(runs),
+        "runs": _outcomes(runs),
+        "long_context": _outcomes(context) if context else None,
+        "quality": {
+            "wins": sum(value > 0 for value in deltas),
+            "ties": deltas.count(0),
+            "losses": sum(value < 0 for value in deltas),
+            "mean_delta": float(metrics.quality_gain),
+            "project_mean_min": min(means),
+            "project_mean_max": max(means),
+        },
+        "reported_tokens": {
+            "baseline": metrics.baseline.tokens_total,
+            "candidate": metrics.candidate.tokens_total,
+        },
+    }

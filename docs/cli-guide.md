@@ -6,7 +6,7 @@ the registry and local services. [Product overview](../README.md)
 ## Start from a project chat
 
 Use the [development build](#install-from-a-local-checkout) for this
-workflow. The published alpha.2 uses `alveo bootstrap guide --runtime codex`.
+workflow. Earlier builds support `alveo bootstrap guide --runtime codex`.
 If the global `alveo` lacks `start`, give Codex the absolute path of your
 trusted development executable. Use that same path for all ALVEO commands
 in the chat, including status checks and continuations.
@@ -18,6 +18,38 @@ in the current chat. No project Skill or hand-written manifest is required.
 > date. Draft the brief, architecture and first task. Prepare web tests
 > and separate chats for a frontend developer and a quality reviewer.
 > Show me the plan before changing anything.
+
+**From a terminal**, run `alveo start` in the project folder. Enter a goal
+when prompted or run `alveo start "Add a portfolio to my blog" --size 3`.
+The size includes the coordinator. Balanced is the default.
+Use `--guided` for step-by-step control or `--focus review` for a review team.
+
+Review the summary and proposed documents. Type `edit` when offered to
+answer optional questions, then review the revised plan. Type `yes` to
+apply or press Enter to cancel. Redirected plain-text output is preview
+only. A local start registers the folder and installs the project Skill.
+It sends no tasks. Ask Codex to set up separate chats when you want them.
+Return with `alveo team resume`. Keep using `--store` for a custom journal.
+
+By default the terminal does not prepare tools. Add `--prepare` to include
+compatible tools and their downloads in your review. Mixed, incomplete,
+unrecognized or unsupported projects can continue without tool setup.
+A suggested native command is never executed by discovery.
+See [project checks](project-checks.md) for running other test suites.
+
+For a first preview, the coordinator can pass a single sentence locally.
+For example, try this from an empty project directory.
+
+```sh
+printf '%s\n' '{"idea":"Build a technical blog with a portfolio and reduced motion."}' | alveo start
+```
+
+Look at `onboarding` for questions, artifact ownership and the next step.
+Repeat the same idea with optional `answers.audience`, `answers.outcome` or
+`answers.constraints`. English and Russian keywords suggest the focus.
+You can override the team and focus before confirming. The local draft
+requires no model call. Use `alveo brief` for a separately approved AI
+conversation. Existing Spec Kit projects keep their architecture and backlog.
 
 For an existing repository, try a narrower request.
 
@@ -96,7 +128,9 @@ These instructions grant no tool permissions.
   preserve user files. Omit `draft` to skip document creation.
 - Add `profile` for pinned tools only when requested. Use `unittest` for
   Python, `web` for plain sites, `react` or `next` for the supported
-  browser checks. Inspect images, archive URLs and hashes before approval.
+  browser checks. Use `auto` to resolve a supported profile from unambiguous
+  local evidence. Review `environment_notice` if no automatic setup applies.
+  Inspect images, archive URLs and hashes before approval.
 - For requested new chats, add `host` with verified local `projectId`
   and `coordinator` IDs. Review the greeting templates including where
   the one-time token will go. In an existing non-solo project without a
@@ -229,7 +263,9 @@ backend and unittest. Standalone web files with a Node test select frontend
 and the web runner. This plans one task at a time. Review the proposed
 paths and exact messages. Existing files, mixed profiles and manual
 assignments need explicit scopes. The planner checks literal paths and
-common Astro build references. It cannot infer every framework requirement.
+common Astro build references. For article visibility use one
+[explicit Balanced Astro scope](astro.md#work-on-an-astro-task-in-balanced).
+The planner cannot infer every framework requirement.
 Keep a framework build and an independent module in separate tasks when
 the selected runner can only check the module.
 
@@ -529,6 +565,10 @@ owner-provisioned journals are stored separately and remain yours to back up.
 
 ### Reversible package maintenance
 
+To stage a reviewed wheel and switch in one approved operation, use
+[offline local updates](local-update.md). For two prepared installations
+use the steps below.
+
 For a reversible switch, use **two dedicated uv tool installations** with
 private physical absolute base directories on the same host. Keep a separate working
 ALVEO command for recovery. For each installation set `BASE` to a new private
@@ -541,8 +581,20 @@ UV_TOOL_DIR="$BASE/tools" UV_TOOL_BIN_DIR="$BASE/bin" \
 "$BASE/bin/alveo" --version
 ```
 
-Set `OLD` and `NEW` to the two base directories. Run the independent recovery
-command from outside both installations.
+Set `OLD` and `NEW` to the two base directories. If your original
+launcher supports `update`, preview the switch and then pass the exact
+reviewed digest. Use the same path for both calls.
+
+```sh
+"$OLD/bin/alveo" update "$NEW"
+"$OLD/bin/alveo" update "$NEW" --approve-plan "$FORWARD_DIGEST"
+```
+
+This shortcut switches two already installed releases offline. It returns
+a `rollback_preview` argument list. Keep the two installations and their
+parent directories intact. For a managed shell launcher that cannot
+infer its base, pass `--installation "$OLD"`. For independent recovery,
+run the equivalent command from outside both installations.
 
 ```sh
 alveo bootstrap package upgrade --installation "$OLD" --replacement "$NEW"

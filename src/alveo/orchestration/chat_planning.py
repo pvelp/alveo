@@ -1,10 +1,10 @@
-"""Plan one new module and its tests from the first ready Spec Kit row."""
+"""Plan new modules and tests from the first ready Spec Kit wave."""
 
 import re
 from pathlib import Path, PurePosixPath
 
 from alveo.orchestration.batch_selection import _paths
-from alveo.orchestration.chat_routing import _wave
+from alveo.orchestration.chat_routing import _wave, specialties
 from alveo.providers.runtimes.chat_code import Scope
 from alveo.providers.runtimes.code_contract import _EXTENSIONS
 
@@ -29,10 +29,18 @@ def _path_text(summary: str) -> str:
 
 
 def check_objective(summary: str, scope: Scope | None = None) -> None:
+    if scope and scope.profile == "astro":
+        if re.search(r"(?i)\bastro(?:\s+(?:check|sync|dev|preview)\b|\.config\.)", summary):
+            raise ValueError("Only static Astro collection builds are supported.")
+        names = set(_SOURCE.findall(_path_text(summary)))
+        names.update(re.findall(r"(?<![\w./-])(?:[\w-]+/)*[\w.-]+\.(?:astro|md)\b", summary))
+        if names - set(scope.targets) - set(scope.context):
+            raise ValueError("Check all named Astro files against the selected scope.")
+        return
     if _ASTRO.search(_DEFERRED.sub("", summary)):
         raise ValueError(
-            "The offline code profiles cannot build Astro or load its collections. "
-            "Plan a standalone module with tests and a separate Astro integration task."
+            "Select one explicit Balanced Astro scope for collection checks. "
+            "For a static snapshot, review alveo team astro --collections separately."
         )
     if scope and scope.profile == "web":
         selected = set(scope.targets) | set(scope.context)
@@ -65,15 +73,40 @@ def _new_files(summary: str) -> Scope:
     )
 
 
-def plan_new_files(root: Path, feature: str, free: tuple[str, ...]) -> tuple[str, str, str, Scope]:
-    """Resolve untrusted names only. The existing snapshot checks absence without reading."""
-    wave = _wave(root, feature, 1, frozenset())
+def plan_new_files(
+    root: Path, feature: str, free: tuple[str, ...], limit: int
+) -> tuple[dict[str, str], dict[str, str], dict[str, Scope]]:
+    """Only add same-profile peers with a matching idle author in this wave."""
+    capacity = min(limit, len(free))
+    # Filter a bounded set before counting authors. Never cross a wave barrier.
+    wave = _wave(root, feature, 32 if capacity > 1 else capacity, frozenset())
     if not wave:
-        raise ValueError("No ready Spec Kit task. Check the current dependencies.")
-    task, summary = next(iter(wave.items()))
+        raise ValueError("No ready Spec Kit task or free employee. Check current dependencies.")
+    tasks = iter(wave.items())
+    task, summary = next(tasks)
     check_objective(summary)
     scope = _new_files(summary)
     role = "backend" if scope.profile == "unittest" else "frontend"
     if role not in free:
         raise ValueError(f"Wait for an idle {role} or choose an explicit author and code scope.")
-    return task, summary, role, scope
+    briefs = {task: summary}
+    assigned = {task: role}
+    scopes = {task: scope}
+    for peer, text in tasks:
+        if len(assigned) >= capacity:
+            break
+        # Files such as tests/site.test.ts do not by themselves request QA.
+        hints = specialties(_SOURCE.sub(" ", text))
+        author = next((r for r in hints if r in free and r not in assigned.values()), None)
+        if not author:
+            continue
+        try:
+            check_objective(text)
+            other = _new_files(text)
+        except ValueError:
+            continue
+        if other.profile == scope.profile:
+            briefs[peer] = text
+            assigned[peer] = author
+            scopes[peer] = other
+    return briefs, assigned, scopes

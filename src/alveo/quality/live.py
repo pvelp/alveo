@@ -2,10 +2,12 @@
 
 import hashlib
 import json
+import re
 import time
 from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated, Self
+from typing import Annotated, Self, TypedDict
 
 from pydantic import Field, model_validator
 
@@ -231,13 +233,137 @@ def read_observation(directory: Path, plan: Campaign, case: str) -> Observation:
     return result
 
 
-def campaign_receipts(directory: Path, plan: Campaign, *, profile: str = "full") -> dict[str, str]:
-    """Collect all signed cases or reject the campaign as a whole."""
-    required = live_profiles(profile)
+@dataclass(frozen=True)
+class CampaignReview:
+    states: dict[str, str]
+    observations: dict[str, Observation]
+
+    @property
+    def expires_at(self) -> int | None:
+        return min((item.expires_at for item in self.observations.values()), default=None)
+
+    def receipts(self) -> dict[str, str]:
+        if "reused" in self.states.values():
+            raise ValueError("Every live check requires a distinct output separate from metadata.")
+        if not self.observations or self.observations.keys() != self.states.keys():
+            raise ValueError("Incomplete, changed or invalid live evidence.")
+        now = time.time()
+        if any(
+            not item.observed_at <= now < item.expires_at for item in self.observations.values()
+        ):
+            raise ValueError("The live campaign expired during review.")
+        return {
+            case: hashlib.sha256(item.message()).hexdigest()
+            for case, item in self.observations.items()
+        }
+
+
+def review_observations(
+    directory: Path, plan: Campaign, profile: str, *, pin_sha256: str | None = None
+) -> CampaignReview:
+    """Check individual evidence, then recheck the set before reporting any successes."""
+    required = sorted(live_profiles(profile))
     if not required:
         raise ValueError("The selected profile has no live campaign.")
-    observations = {case: read_observation(directory, plan, case) for case in sorted(required)}
-    _require_distinct_outputs(pin for item in observations.values() for pin in item.checks.values())
-    if min(item.expires_at for item in observations.values()) <= time.time():
-        raise ValueError("The live campaign expired during review.")
-    return {case: hashlib.sha256(item.message()).hexdigest() for case, item in observations.items()}
+    states: dict[str, str] = {}
+    observations: dict[str, Observation] = {}
+    for case in required:
+        try:
+            observations[case] = read_observation(directory, plan, case)
+        except FileNotFoundError:
+            states[case] = "absent"
+        except OSError:
+            states[case] = "unreadable"
+        except (ValueError, RecursionError):
+            states[case] = "invalid"
+
+    # Attribute reuse to every participating profile, independent of input order.
+    owners: dict[tuple[str, str], str] = {}
+    for case, item in observations.items():
+        for pin in item.checks.values():
+            for key in (("path", pin.path.casefold()), ("digest", pin.sha256)):
+                previous = owners.setdefault(key, case)
+                if previous != case:
+                    states[case] = states[previous] = "reused"
+        try:
+            if read_observation(directory, plan, case) != item:
+                states[case] = "changed"
+        except (ValueError, OSError, RecursionError):
+            states[case] = "changed"
+    if pin_sha256 is not None and load_campaign(directory, pin_sha256, plan.candidate) != plan:
+        raise ValueError("The reviewed campaign changed.")
+    now = time.time()
+    for case, item in observations.items():
+        if not item.observed_at <= now < item.expires_at:
+            states[case] = "expired"
+        states.setdefault(case, "verified")
+    return CampaignReview(
+        states, {k: v for k, v in observations.items() if states[k] == "verified"}
+    )
+
+
+def campaign_receipts(directory: Path, plan: Campaign, *, profile: str = "full") -> dict[str, str]:
+    """Collect all signed cases or reject the campaign as a whole."""
+    return review_observations(directory, plan, profile).receipts()
+
+
+class EvidenceRow(TypedDict):
+    version: str
+    checks: list[str]
+    evidence: str
+
+
+class EvidenceReport(TypedDict):
+    schema_version: int
+    profile: str
+    evidence_status: str
+    release_authorized: bool
+    verified: int
+    expires_at: int | None
+    observations: dict[str, EvidenceRow]
+
+
+def evidence_readiness(
+    profile: str, directory: Path | None, pin: str | None, candidate: str | None
+) -> EvidenceReport:
+    """Inspect explicit inputs only. Never return operator or output identifiers."""
+    required = sorted(live_profiles(profile))
+    states = dict.fromkeys(required, "not-run")
+    status = "checklist" if required else "not-required"
+    review = CampaignReview(states, {})
+    if directory is not None or pin is not None or candidate is not None:
+        if (
+            not required
+            or not directory
+            or not directory.is_absolute()
+            or not pin
+            or not re.fullmatch("[0-9a-f]{64}", pin)
+            or not candidate
+            or not re.fullmatch("[0-9a-f]{64}", candidate)
+        ):
+            raise ValueError(
+                "Select core-codex or full with an absolute campaign directory, "
+                "campaign SHA-256 and candidate SHA-256."
+            )
+        try:
+            plan = load_campaign(directory, pin, candidate)
+            review = review_observations(directory, plan, profile, pin_sha256=pin)
+        except (ValueError, OSError, RecursionError):
+            review = CampaignReview(dict.fromkeys(required, "untrusted-campaign"), {})
+        status = "verified" if len(review.observations) == len(required) else "incomplete"
+    return {
+        "schema_version": 1,
+        "profile": profile,
+        "evidence_status": status,
+        "release_authorized": False,
+        "verified": len(review.observations),
+        "expires_at": review.expires_at,
+        "observations": {
+            name: {
+                "version": REQUIRED[name][0],
+                "checks": sorted(REQUIRED[name][1]),
+                "evidence": review.states[name],
+            }
+            for name in required
+        },
+    }

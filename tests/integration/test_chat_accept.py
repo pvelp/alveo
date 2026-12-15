@@ -212,3 +212,304 @@ def test_lost_receipt_never_replays_even_after_restart(tmp_path, monkeypatch):
     assert (paths[0] / "app.py").read_text() == SOURCE.replace("0", "1")
     assert invoke(paths)["state"] == "reconcile"
     invoke(paths, approval=plan["digest"], deny=True)
+
+
+def combined(paths, *extra, deny=False):
+    args = command(paths, "T001") + ["--complete", *extra]
+    output = CliRunner().invoke(app, args)
+    if deny:
+        assert output.exit_code == 2 and "No such option" not in output.output
+        return None
+    assert output.exit_code == 0, (output.output, output.exception)
+    return json.loads(output.stdout)
+
+
+def reviewed_pair(tmp_path, monkeypatch):
+    paths = setup_team(tmp_path, spec=True)
+    file = paths[0] / FEATURE / "tasks.md"
+    file.write_bytes(b"\xef\xbb\xbf" + file.read_bytes().replace(b"\n", b"\r\n") + b"\r\nProse\r\n")
+    runner(monkeypatch, "passed", "passed", "passed")
+    approve(paths, integrate(*pair(paths)))
+    return paths, file
+
+
+def test_completion_is_an_exact_indivisible_proposal(tmp_path, monkeypatch):
+    import hashlib
+
+    paths, file = reviewed_pair(tmp_path, monkeypatch)
+    before = file.read_bytes()
+    plain = invoke(paths, "T001")
+    preview = combined(paths)
+    assert preview["patch"] == plain["patch"]
+    assert preview["digest"] != plain["digest"]
+    assert preview["completion"] == {
+        "path": f"{FEATURE}/tasks.md",
+        "tasks": ["T001", "T002"],
+        "before": hashlib.sha256(before).hexdigest(),
+        "after": hashlib.sha256(before.replace(b"[ ]", b"[x]", 2)).hexdigest(),
+    }
+    assert preview["after_completion"]["waves"] == [["T003"]]
+    assert preview["after_completion"]["advisory"] is True
+    combined(paths, "--approve-plan", plain["digest"], deny=True)
+    invoke(paths, "T001", preview["digest"], deny=True)
+    assert file.read_bytes() == before and (paths[0] / "app.py").read_text() == SOURCE
+    receipt = combined(paths, "--approve-plan", preview["digest"])
+    assert receipt["state"] == "applied"
+    assert receipt["checklist_sha256"] == preview["completion"]["after"]
+    assert invoke(paths, "T002") == receipt
+    combined(paths, "--approve-plan", preview["digest"], deny=True)
+    assert file.read_bytes() == before.replace(b"[ ]", b"[x]", 2)
+    assert (Path(receipt["backup"]) / FEATURE / "tasks.md").read_bytes() == before
+    for name in ("app.py", "other.py"):
+        assert (paths[0] / name).read_text() == SOURCE.replace("0", "1")
+    from test_coordinator import view
+
+    assert view(paths, "--feature", FEATURE)["ready"] == ["T003"]
+
+
+def test_plain_request_has_no_spec_kit_completion(tmp_path, monkeypatch):
+    paths, _ = ready(tmp_path, monkeypatch)
+    result = CliRunner().invoke(app, command(paths) + ["--complete"])
+    assert result.exit_code == 2 and "Spec Kit" in result.output
+
+
+@pytest.mark.parametrize("when", ["during", "after"])
+def test_completion_rejects_replaced_checklist(tmp_path, monkeypatch, when):
+    from alveo.providers.specs import task_updates
+
+    paths, file = reviewed_pair(tmp_path, monkeypatch)
+    original = task_updates._read_tasks
+    before = file.read_bytes()
+
+    def read(*args):
+        if when == "during":
+            file.write_bytes(before + b"Changed during read\n")
+        data = original(*args)
+        if when == "after":
+            file.write_bytes(before + b"Changed after read\n")
+        return data
+
+    monkeypatch.setattr(task_updates, "_read_tasks", read)
+    combined(paths, deny=True)
+    assert (paths[0] / "app.py").read_text() == SOURCE
+    assert b"[x]" not in file.read_bytes()
+
+
+def test_forecast_after_completion_respects_registered_capacity(tmp_path, monkeypatch):
+    paths = setup_team(tmp_path, spec=True)
+    file = paths[0] / FEATURE / "tasks.md"
+    file.write_text(
+        file.read_text()
+        + "".join(f"- [ ] T{i:03} [P] Create src/file{i}.py\n" for i in range(4, 10))
+    )
+    runner(monkeypatch, "passed", "passed", "passed")
+    approve(paths, integrate(*pair(paths)))
+    waves = combined(paths)["after_completion"]["waves"]
+    assert waves[0] == ["T003"]
+    assert sum(map(len, waves)) == 7
+    assert max(map(len, waves)) <= 3
+
+
+def test_text_dispatch_cannot_duplicate_code_with_pending_acceptance(tmp_path, monkeypatch):
+    from test_chat_delivery import call, roster
+
+    paths, _ = reviewed_pair(tmp_path, monkeypatch)
+    call(
+        paths,
+        {
+            "action": "assign",
+            "feature": FEATURE,
+            "threads": roster(paths),
+            "assigned": {"T001": "backend"},
+        },
+        deny=True,
+    )
+
+
+def test_code_dispatch_respects_a_current_text_review(tmp_path):
+    from test_chat_delivery import SCOPE, call, roster
+
+    paths = setup_team(tmp_path, spec=True)
+    job = {
+        "action": "assign",
+        "feature": FEATURE,
+        "threads": roster(paths),
+        "assigned": {"T001": "backend"},
+    }
+    (op,) = approve(paths, job)["calls"]
+    assert result(paths, op, "Review me")["state"] == "review"
+    call(paths, {**job, "threads": roster(paths), "code": {"T001": SCOPE}}, deny=True)
+
+
+def test_revised_markdown_request_can_start_fresh_after_application(tmp_path, monkeypatch):
+    from test_chat_delivery import call, roster
+
+    paths, _ = ready(tmp_path, monkeypatch)
+    invoke(paths, approval=invoke(paths)["digest"])
+    job = {"action": "assign", "request": REQUEST, "threads": roster(paths)}
+    assert not call(paths, job)["calls"]
+    (paths[0] / REQUEST).write_text("Explain another requirement.")
+    assert call(paths, job)["calls"]
+
+
+def reviewed_create(tmp_path, monkeypatch, *, omitted=False):
+    from test_chat_delivery import LATER, roster
+
+    paths = setup_team(tmp_path, spec=True)
+    task = paths[0] / FEATURE / "tasks.md"
+    task.write_bytes(b"- [ ] T001 Implement z.py\n" + b"Comment\n" * 3200)
+    task.chmod(0o640)
+    runner(monkeypatch, "passed", "passed")
+    job = {
+        "action": "assign",
+        "feature": FEATURE,
+        "assigned": {"T001": "backend"},
+        "threads": roster(paths),
+        "code": {
+            "T001": {
+                "create": ["z.py", "unused.py"] if omitted else ["z.py"],
+                "context": ["test_app.py"],
+            }
+        },
+    }
+    (op,) = approve(paths, job)["calls"]
+    result(paths, op, change(path="z.py"))
+    approve(paths, step(paths, op))
+    (review,) = approve(paths, step(paths, op))["calls"]
+    result(paths, review, {"verdict": "approve", "findings": []}, LATER)
+    approve(paths, integrate(op))
+    return paths, task
+
+
+def test_installed_completion_preserves_large_checklist(
+    tmp_path, monkeypatch, wheel_cli, installed_command
+):
+    guide = installed_command(wheel_cli, "start", "--guide")
+    assert "--complete --approve-plan DIGEST" in guide
+    assert "Integration alone" in guide and "checklist_sha256" in guide
+    paths, task = reviewed_create(tmp_path, monkeypatch)
+    before = task.read_bytes()
+    args = command(paths, "T001") + ["--feature", FEATURE, "--complete"]
+    preview = json.loads(installed_command(wheel_cli, *args))
+    assert preview["create"] == ["z.py"] and task.read_bytes() == before
+    applied = json.loads(installed_command(wheel_cli, *args, "--approve-plan", preview["digest"]))
+    assert applied["state"] == "applied"
+    assert json.loads(installed_command(wheel_cli, *args)) == applied
+    assert (paths[0] / "z.py").read_text() == SOURCE.replace("0", "1")
+    assert task.read_bytes() == before.replace(b"[ ]", b"[x]")
+    assert (task.stat().st_mode & 0o777) == 0o640
+    assert (Path(applied["backup"]) / FEATURE / "tasks.md").read_bytes() == before
+
+
+@pytest.mark.parametrize("damage", ["code", "context", "plan", "checklist", "interrupt"])
+def test_completion_is_last_and_never_replays_after_conflict(tmp_path, monkeypatch, damage):
+    from alveo.orchestration import chat_accept
+
+    paths, task = reviewed_create(tmp_path, monkeypatch)
+    before = task.read_bytes()
+    preview = combined(paths)
+    original = chat_accept.rename_no_replace
+
+    def race(*args):
+        if args[3] == "z.py":
+            assert task.read_bytes() == before
+        original(*args)
+        if args[3] == "z.py":
+            if damage == "interrupt":
+                raise OSError("interrupted")
+            target = {
+                "code": "z.py",
+                "context": "test_app.py",
+                "plan": FEATURE + "/plan.md",
+                "checklist": FEATURE + "/tasks.md",
+            }[damage]
+            (paths[0] / target).write_text("Owner edit")
+
+    monkeypatch.setattr(chat_accept, "rename_no_replace", race)
+    combined(paths, "--approve-plan", preview["digest"], deny=True)
+    assert combined(paths)["state"] == "reconcile"
+    assert task.read_bytes() == (b"Owner edit" if damage == "checklist" else before)
+    combined(paths, "--approve-plan", preview["digest"], deny=True)
+    assert not (Path(preview["backup"]) / FEATURE / "tasks.md").exists()
+
+
+@pytest.mark.parametrize("damage", ["late-plan", "omitted", "late-source"])
+def test_completion_restores_checklist_on_late_drift(tmp_path, monkeypatch, damage):
+    from alveo.orchestration import chat_accept
+
+    paths, task = reviewed_create(tmp_path, monkeypatch, omitted=damage == "omitted")
+    before = task.read_bytes()
+    preview = combined(paths)
+    original = chat_accept.rename_no_replace
+
+    def race(*args):
+        original(*args)
+        if args[1] == args[3] == "tasks.md" and not task.exists():
+            name = {
+                "late-plan": FEATURE + "/plan.md",
+                "omitted": "unused.py",
+                "late-source": "z.py",
+            }[damage]
+            (paths[0] / name).write_text("Owner edit")
+
+    monkeypatch.setattr(chat_accept, "rename_no_replace", race)
+    combined(paths, "--approve-plan", preview["digest"], deny=True)
+    assert combined(paths)["state"] == "reconcile"
+    assert task.read_bytes() == before
+
+
+def test_reassign_stale_integrated_peer_after_separate_completion(tmp_path, monkeypatch):
+    from test_chat_delivery import LATER, call, roster
+
+    paths = setup_team(tmp_path, spec=True)
+    runner(monkeypatch, *["passed"] * 6)
+    first, other = pair(paths)
+    approve(paths, integrate(first))
+    approve(paths, integrate(other))
+    combined(paths, "--approve-plan", combined(paths)["digest"])
+    invoke(paths, "T002", deny=True)
+    job = {
+        "action": "assign",
+        "feature": FEATURE,
+        "threads": roster(paths),
+        "assigned": {"T002": "architect"},
+        "code": {"T002": {"editable": ["other.py"], "context": ["test_other.py"]}},
+    }
+    preview = call(paths, job)
+    assert list(preview["operation"]["supersedes"]) == [other["token"]]
+    (new,) = call(paths, job, preview["digest"])["calls"]
+    result(paths, new, change(path="other.py"), LATER)
+    approve(paths, step(paths, new))
+    (review,) = approve(paths, step(paths, new))["calls"]
+    result(paths, review, {"verdict": "approve", "findings": []}, LATER)
+    approve(paths, integrate(new))
+    assert invoke(paths, "T002")["tasks"] == ["T002"]
+    assert invoke(paths, "T001")["state"] == "applied"
+
+
+def test_reassignment_cannot_hide_claim_after_interruption(tmp_path, monkeypatch):
+    from test_chat_delivery import call, roster
+
+    from alveo.orchestration import chat_accept
+
+    paths, task = reviewed_create(tmp_path, monkeypatch)
+    plan = combined(paths)
+
+    def stop(*args):
+        raise OSError("interrupted")
+
+    monkeypatch.setattr(chat_accept, "_apply", stop)
+    combined(paths, "--approve-plan", plan["digest"], deny=True)
+    task.write_text("- [ ] T001 Updated requirement for z.py\n")
+    call(
+        paths,
+        {
+            "action": "assign",
+            "feature": FEATURE,
+            "threads": roster(paths),
+            "assigned": {"T001": "backend"},
+            "code": {"T001": {"create": ["z.py"], "context": ["test_app.py"]}},
+        },
+        deny=True,
+    )
+    assert combined(paths)["state"] == "reconcile"

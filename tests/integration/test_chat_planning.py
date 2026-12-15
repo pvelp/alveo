@@ -198,3 +198,75 @@ def test_delimited_runtime_like_names_remain_exact_files(tmp_path):
     assert scope["create"] == ["app.ts", "node.js", "tests/node.js.test.ts"]
     body["code"] = {"T006": {"profile": "web", "create": ["app.ts", "tests/node.js.test.ts"]}}
     call(p, body, deny=True)
+
+
+def batch(tmp_path, other="Architect creates model.py and test_model.py"):
+    from test_chat_delivery import ROLES
+
+    p = site(tmp_path, spec=True)
+    attach = {role: thread(p, ident) for role, ident in {**ROLES, "qa": QA}.items()}
+    approve(p, {**ROSTER, "roles": list(attach), "attach": attach})
+    (p[0] / FEATURE / "tasks.md").write_text(
+        "- [ ] T001 [P] Create api.py and test_api.py\n"
+        f"- [ ] T002 [P] {other}\n"
+        "- [ ] T003 After T001 create next.py and test_next.py\n"
+    )
+    return p, {**AUTO, "threads": list(attach.values()), "code": "auto-group"}
+
+
+def test_group_is_a_single_exact_preview_and_the_old_auto_stays_single(tmp_path):
+    p, body = batch(tmp_path)
+    assert len(call(p, {**body, "code": "auto"})["calls"]) == 1
+    before = call(p)
+    plan = call(p, body)
+    assert call(p) == before and plan["state"] == "preview"
+    assert [(item["task"], item["role"]) for item in plan["calls"]] == [
+        ("T001", "backend"),
+        ("T002", "architect"),
+    ]
+    first, second = plan["calls"]
+    assert "model.py" not in first["args"]["prompt"] and "api.py" not in second["args"]["prompt"]
+    assert call(p, body, plan["digest"])["state"] == "reserved"
+    call(p, body, plan["digest"], deny=True)
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        "Architect creates api.py and test_api.py",
+        "Architect creates x.ts and x.test.ts",
+        "Architect creates next.py",
+        "Build another service in other.py and tests/test_other.py",
+        "Architect after T001 in other.py and test_other.py",
+    ],
+)
+def test_group_excludes_incompatible_rows(tmp_path, other):
+    p, body = batch(tmp_path, other)
+    assert [op["task"] for op in call(p, body)["calls"]] == ["T001"]
+
+
+@pytest.mark.parametrize("damage", ["busy", "override", "existing", "guided", "changed"])
+def test_group_reservation_checks_every_selected_row(tmp_path, damage):
+    p, body = batch(tmp_path)
+    plan = call(p, body)
+    if damage == "busy":
+        next(t for t in body["threads"] if t["id"] == ARCH)["status"] = "active"
+    elif damage == "override":
+        body["assigned"] = {"T001": "backend"}
+    elif damage == "existing":
+        (p[0] / "model.py").write_text("private")
+    elif damage == "guided":
+        body["mode"] = "guided"
+    else:
+        path = p[0] / FEATURE / "tasks.md"
+        path.write_text(path.read_text().replace("model.py", "new.py"))
+    call(p, body, plan["digest"], deny=True)
+    assert not call(p)["pending"]
+
+
+def test_group_can_fill_free_slot_after_incompatible_independent_row(tmp_path):
+    p, body = batch(tmp_path, "QA creates x.ts and tests/x.test.ts")
+    next(t for t in body["threads"] if t["id"] == QA)["status"] = "active"
+    path = p[0] / FEATURE / "tasks.md"
+    path.write_text(path.read_text().replace("After T001 create", "[P] Architect creates"))
+    assert [op["task"] for op in call(p, body)["calls"]] == ["T001", "T003"]

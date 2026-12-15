@@ -114,3 +114,58 @@ authenticated service or publication was verified in this run.
 The [WSL2 collection instructions](clean-install.md#wsl2-evidence-collection)
 and [outstanding Sidecar scan](../../011-release/evidence/installed-distributions.md#runtime-image)
 still apply. Keep 001 T001 and 011 T005 open.
+
+## ADR-049 installation rerun on 2026-12-15
+
+The [readiness package pair](../../011-release/evidence/readiness.md#shared-development-build)
+passed the same full-inventory smoke commands and host checks as above.
+The three host reports are separate from the earlier build. All 328 files
+under `src/alveo` excluding bytecode matched the wheel and source archive
+byte for byte. Both archive digests also matched the independent Core
+test session's build. The candidate for that session was
+`a4eb343c4a7e771877de285dfa6f487be2ad01f48afe53fb23304ce9183b7f65`.
+
+| Receipt | uv wheel | uv source archive | pipx wheel |
+|---|---|---|---|
+| [macOS ARM64](readiness-macos-arm64.jsonl) | Pass | Pass | Not run |
+| [Linux ARM64](readiness-linux-arm64.jsonl) | Pass | Pass | Pass |
+| [Linux x86_64 under emulation](readiness-linux-x86-64.jsonl) | Pass | Pass | Pass |
+
+Each receipt pair passed `verify_installations` with its exact host and both
+package hashes. All six installations reported SQLite 3.54.1 and passed
+the WAL check. Both Linux dependency sets matched 24 locked wheel hashes
+each. The pipx runs included three shell completion formats, doctor,
+dependency consistency and uninstall. Host versions and limitations of
+the earlier run still apply, including the missing WSL2 host and Linux
+Git installation. No protected build or publication was performed.
+
+## ADR-050 daily delivery installation on 2026-12-15
+
+The integrated P0, P1 and P2 snapshot over the same base reported
+`0.1.0a1`. Its candidate SHA-256 was
+`dcfa4320e4df38e4ed8913d162d30624d757c829a08b7f330ae4ec73225f2f0f`.
+This version identifies a local development snapshot only.
+
+```text
+466fe1f8f1b9d238507d901fc5e86fbd537231efba483ec71f14e2c866d4bcd9  alveo_cli-0.1.0a1-py3-none-any.whl
+1bd282cb07f2b51e287c2c447df83f35bade28a2ce0d2c3c22e34f101821db0c  alveo_cli-0.1.0a1.tar.gz
+b694bd4930b770fa99960e1d7f6d3258f728496fb01490043071e365f664f843  SHA256SUMS
+```
+
+All 332 files under src/alveo excluding bytecode matched both archives.
+All three pairs passed the existing installation verifier for these hashes
+and their respective host IDs using the offline commands above.
+
+| Receipt | uv wheel | uv source archive | pipx wheel |
+|---|---|---|---|
+| [macOS ARM64](daily-macos-arm64.jsonl) | Pass | Pass | Not run |
+| [Linux ARM64](daily-linux-arm64.jsonl) | Pass | Pass | Pass |
+| [Linux x86_64 under emulation](daily-linux-x86-64.jsonl) | Pass | Pass | Pass |
+
+Linux used the same pinned offline image and 24 locked dependency wheels
+per architecture. The platform and publication limitations above still apply.
+
+The installed wheel additionally previewed a Russian blog idea in a
+fresh directory with Balanced, web roles, a draft and no host sends.
+The [existing-site readback](../../006-runtimes/evidence/native-codex.md#real-project-readback-on-2026-12-15)
+used the same package and preserved the original project.

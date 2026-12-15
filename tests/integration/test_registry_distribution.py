@@ -48,3 +48,17 @@ def test_inert_wheel_pins_include_upstream_license_and_auxiliary_files(
         for resource in pin["resources"]:
             data = (source.parent / resource["path"]).read_bytes()
             assert hashlib.sha256(data).hexdigest() == resource["sha256"]
+
+
+def test_base_wheel_lists_qualification_checks(wheel_cli, installed_command):
+    def checklist(profile):
+        return json.loads(
+            installed_command(wheel_cli, "audit", "readiness", "--profile", profile, "--json")
+        )
+
+    assert checklist("core")["observations"] == {}
+    managed = checklist("core-codex")
+    assert managed["evidence_status"] == "checklist" and managed["verified"] == 0
+    assert len(managed["observations"]) == 4
+    assert "activation" in managed["observations"]["skill-codex"]["checks"]
+    assert "licensed-intelligence" in checklist("full")["observations"]["openbot"]["checks"]

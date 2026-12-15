@@ -39,7 +39,7 @@ class Assign(ConfigModel):
     action: Literal["assign"]
     mode: Literal["guided", "balanced"] = "guided"
     focus: Focus | None = None
-    code: dict[str, Scope] | Literal["auto"] | None = None
+    code: dict[str, Scope] | Literal["auto", "auto-group"] | None = None
     threads: list[Thread] = Field(min_length=1, max_length=32)
     feature: str | None = None
     request: str | None = None
@@ -81,15 +81,25 @@ class Integrate(ConfigModel):
     tokens: list[Token] = Field(min_length=1, max_length=32)
 
 
+class Advance(ConfigModel):
+    action: Literal["advance"]
+    coordinator: HostId
+    group: Token
+    cursor: Digest
+    threads: list[Thread] = Field(default_factory=list, max_length=32)
+
+
 class Status(ConfigModel):
     action: Literal["status"]
 
 
 Command = Roster | Assign | Observe | Resolve | Status | Next | Integrate
-COMMAND = TypeAdapter(Annotated[Command, Field(discriminator="action")])
+COMMAND = TypeAdapter(Annotated[Command | Advance, Field(discriminator="action")])
 
 
 class CodePin(ConfigModel):
+    project_inputs: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
+    astro_inputs: Digest | None = Field(default=None, exclude_if=lambda value: value is None)
     toolchain: Digest | None = None
     focus: Focus | None = None
     practices: Digest | None = None

@@ -104,3 +104,26 @@ in scope. The report lists 15 excluded host and native integration cases.
 Run `python scripts/verify_scenarios.py "$PRIVATE/core.json" --profile core`
 in the prepared all-extras offline environment. The report SHA-256 is
 `64dc9c33f493b005e69553cea5fcccbfa1658722bd435d0c734959d701aa0156`.
+
+## T018 client preflight on 2026-12-15
+
+The locally built wheel on macOS ARM64 had SHA-256
+`45cc54525bbefc1c2bea5f7e3293b74b16cb0cca4dbea18575a01eb9086cab6b`.
+Its isolated uv tool installation detected a Codex entry on PATH which
+did not satisfy this adapter's binary check. With the previously retained
+binary selected explicitly, the version and hashes matched.
+
+```sh
+alveo runtime clients --json
+alveo runtime clients --codex-binary "$APPROVED_BINARY" --json
+```
+
+| Client | Version | Checked executable SHA-256 |
+| --- | --- | --- |
+| Codex | 0.175.0 | 6cfdeff82cf52e5495ccb87d4a319c212f8e1f547c80eb085fba5845598a28b8 |
+| OpenBot Desktop | 0.89.0 | fec0f6403a367a8fff43825ae52945b2cc657265dbd3313e79f2392d88298bc9 |
+
+The installed connection diagnostic reported the Local scripts session
+unavailable and the recipient count unknown. The Codex check ran in a
+credential-free directory. No authentication or real client delivery was
+tested, no message was sent and no installation changed. T018 remains open.

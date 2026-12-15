@@ -1,4 +1,4 @@
-# Link a canonical task to GitHub
+# GitHub task links and CI observations
 
 Ask the coordinator to link a Spec Kit task to an existing GitHub issue
 or pull request. ALVEO prepares one top-level comment containing the
@@ -47,3 +47,58 @@ An observed receipt can resolve that historical intent even if the task
 has since changed. The host supplies the observations. The CLI cannot
 authenticate them or make a remote check and write atomic. This workflow
 does not create issues, push branches, merge changes or close tasks.
+
+## Inspect a PR check snapshot offline
+
+Use `--ci` with an open Spec Kit task and an existing pull request from the
+same repository. Choose the exact URL, head branch, full lowercase commit
+SHA and required GitHub App IDs and check names independently of the
+observation. Repeat `--required-check` for each required app and name pair.
+Do not pass comment approval, revision or receipt options.
+
+This example builds a synthetic snapshot for an isolated test project.
+It requires the original private journal directory in `STORE`.
+
+```sh
+sha=abcde12345abcde12345abcde12345abcde12345
+alveo project github --root . --store "$STORE" --feature specs/001-site \
+  --task T001 --url https://github.com/example/widgets/pull/21 \
+  --ci --branch feature/api --head "$sha" --required-check 42:build <<EOF
+{
+  "version": 1,
+  "url": "https://github.com/example/widgets/pull/21",
+  "state": "open",
+  "repository": "example/widgets",
+  "branch": "feature/api",
+  "head": "$sha",
+  "observed_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "checks": [
+    {"repository": "example/widgets", "head": "$sha", "app_id": 42,
+     "name": "build", "status": "completed", "conclusion": "success"}
+  ]
+}
+EOF
+```
+
+Provide one private UTF-8 JSON object up to 64 KiB on stdin. The PR and
+its 1–64 required checks must come from the same observation, taken within
+the last five minutes. Preserve the actual UTC observation time. Never
+refresh a cached timestamp. Include each required check exactly once,
+without optional checks, logs, links to logs, commands or credentials.
+Missing, ambiguous, stale or mismatched evidence returns exit code 2.
+For pending work use a null conclusion and a status of `queued`, `pending`,
+`waiting`, `requested` or `in_progress`.
+
+The advisory JSON lists outcomes in the order of the required check options.
+
+| State | What to do |
+|---|---|
+| `investigate` | Reproduce a failure or timeout independently before proposing a repair. |
+| `blocked` | Resolve cancelled, skipped, neutral or action-required checks with the owner. |
+| `wait` | Refresh the full snapshot after pending checks finish. |
+| `review` | All selected checks report success. Recheck the head and obtain independent verification. |
+
+Exit code 0 means the CLI produced advice. It cannot authenticate the
+observation, infer repository ownership or discover branch protection.
+The report grants no authority, records no claim and makes no network call.
+It leaves the checkout and task unchanged.

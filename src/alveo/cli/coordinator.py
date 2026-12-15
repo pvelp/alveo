@@ -17,9 +17,36 @@ def _human(report: dict[str, Any]) -> str:
     lines = ["ALVEO team · recorded locally · refresh host activity before acting"]
     staff = ", ".join(f"{role} ({state})" for role, state in report["staff"].items())
     lines.append(f"Staff  {staff or 'no recorded members'}")
+    if stack := report.get("stack"):
+        names = ", ".join(stack["stacks"]) or "unknown"
+        lines.append(f"Stack  {names} · {stack['state']}")
+        if stack["checks"]:
+            lines.append("Suggested checks (not run)  " + ", ".join(stack["checks"]))
+    if health := report["context_health"]:
+        statuses = ", ".join(f"{role} ({state})" for role, state in health.items())
+        lines.append(f"Context Health · observed checks only  {statuses}")
     if report["feature"]:
         ready = ", ".join(report["ready"]) or "none"
         lines.append(f"{report['feature']}  {report['open']} open · ready {ready}")
+    if sequence := report.get("sequence"):
+        for i, tasks in enumerate(sequence["waves"], start=1):
+            lines.append(f"Projected wave {i} · " + ", ".join(tasks))
+        for hold in sequence["blocked"]:
+            refs = ", ".join(hold["requires"])
+            detail = f" · {refs}" if refs else ""
+            lines.append(f"Held  {hold['task']} · {hold['reason']}{detail}")
+        if sequence["truncated"]:
+            lines.append("Forecast limited. Refresh after canonical progress.")
+    if checkpoint := report.get("milestone", {}).get("code_checkpoint"):
+        lines.append(f"Code planning stops at {checkpoint['task']} · {checkpoint['reason']}")
+    if availability := report.get("availability"):
+        mode = "Balanced code" if availability["mode"] == "balanced" else "Guided text"
+        busy = ", ".join(availability["busy"]) or "none"
+        lines.append(f"{mode} · {availability['slots']} slots · busy {busy}")
+    for suggestion in report.get("suggested_assignments", []):
+        lines.append(
+            f"Suggested  {suggestion['task']} · {suggestion['role']} · {suggestion['reason']}"
+        )
     for key in ("pending", "review", "delivery"):
         for item in report[key]:
             task = item["task"] or "roster"
@@ -28,6 +55,8 @@ def _human(report: dict[str, Any]) -> str:
             if key == "delivery":
                 task += f" ({item['mode']})"
             lines.append(f"{key.title()}  {task} · {item['role']} · {item['state']}")
+            if conflict := item.get("conflict"):
+                lines.append(f"  Conflict check  {conflict['decision']}")
     if files := report["files"]:
         lines.append(f"File proposal  {files['task']} · {files['mode']}")
         for kind in ("context", "create"):
@@ -46,12 +75,18 @@ def _human(report: dict[str, Any]) -> str:
         lines.append(f"  {issue['checkpoint']}  {issue['reminder']}")
     if report["context_remaining"]:
         lines.append(f"Additional context warnings  {report['context_remaining']}")
+    for role, draft in report["recovery"].items():
+        task = f"{draft['feature']}/{draft['task']}" if draft["feature"] else draft["task"]
+        lines.append(f"Prepared for the next reviewed handoff · {role} · {task}")
+        lines.append(f"  {draft['reminder']}")
     lines.append("Next  " + report["next"]["detail"])
     return "\n".join(lines)
 
 
 def resume(
-    store: Annotated[Path, typer.Option(help="Existing private journal outside the project.")],
+    store: Annotated[
+        Path | None, typer.Option(help="Private journal. Defaults to the one from start.")
+    ] = None,
     root: ProjectRoot = Path("."),
     feature: Annotated[
         str | None, typer.Option(help="Relative Spec Kit feature directory.")
@@ -59,23 +94,59 @@ def resume(
     watch: Annotated[
         bool, typer.Option("--watch", help="Print changes until Ctrl-C. No host calls.")
     ] = False,
+    decisions: Annotated[
+        bool,
+        typer.Option(
+            "--decisions",
+            help="Show the next decision. With --watch wait for owner input, then exit.",
+        ),
+    ] = False,
     roster: Annotated[
         bool, typer.Option("--roster", help="Preview suggested roster JSON from stdin.")
     ] = False,
+    office: Annotated[
+        bool, typer.Option("--office", help="Preview selected office requests from JSON on stdin.")
+    ] = False,
     check_turn: Annotated[
         bool, typer.Option("--check-turn", help="Check a completed turn marker from JSON on stdin.")
+    ] = False,
+    availability: Annotated[
+        bool,
+        typer.Option(
+            "--availability",
+            help="Suggest work from current thread observations on stdin. Defaults to Guided.",
+        ),
     ] = False,
     json_output: JsonOutput = False,
 ) -> None:
     """Resume from the local team journal without sending or accepting work."""
     from alveo.orchestration.chat_context import TurnCheck
     from alveo.orchestration.chat_protocol import Roster
-    from alveo.orchestration.coordinator import observations
+    from alveo.orchestration.coordinator import match_chat, observations
+    from alveo.orchestration.coordinator_waves import Availability
+    from alveo.orchestration.office_requests import OfficeChat, OfficeGroup
 
+    activity = None
+    group = None
     command = None
     turn = None
+    from alveo.bootstrap.discovery import _root_path
+    from alveo.bootstrap.start_environment import default_store
+
     try:
-        if roster or check_turn:
+        if store is None:
+            store = default_store(_root_path(root))
+            if not store.exists():
+                raise ValueError("Run alveo start in this folder or supply the original --store.")
+        if decisions and (roster or check_turn or office or availability):
+            raise ValueError("Use --decisions separately from input previews.")
+        if availability and (
+            watch or roster or check_turn or office or not feature or sys.stdin.isatty()
+        ):
+            raise ValueError("Use --availability with --feature and stdin alone.")
+        if office and (watch or roster or check_turn or not json_output or sys.stdin.isatty()):
+            raise ValueError("Use --office with --json and stdin alone.")
+        if roster or check_turn or office or availability:
             if check_turn and (watch or roster or sys.stdin.isatty()):
                 raise ValueError("Use --check-turn alone with JSON on stdin.")
             if roster and (watch or not feature or not json_output or sys.stdin.isatty()):
@@ -88,11 +159,48 @@ def resume(
                 object_pairs_hook=_json_mapping,
                 parse_constant=_reject_json_constant,
             )
-            if check_turn:
+            if availability:
+                activity = Availability.model_validate(payload)
+            elif office:
+                if isinstance(payload, dict) and "request" in payload:
+                    if feature:
+                        raise ValueError("Check a single employee separately from task selection.")
+                    match = match_chat(root, store, OfficeChat.model_validate(payload))
+                    typer.echo(json.dumps(match, sort_keys=True))
+                    return
+                if not feature:
+                    raise ValueError("Use --feature for office task selections.")
+                group = OfficeGroup.model_validate(payload)
+            elif check_turn:
                 turn = TurnCheck.model_validate(payload)
             else:
                 command = Roster.model_validate(payload)
-        for report in observations(root, store, feature, command, watch=watch, turn=turn):
+        for report in observations(
+            root,
+            store,
+            feature,
+            command,
+            watch=watch,
+            until_decision=decisions,
+            turn=turn,
+            office=group,
+            availability=activity,
+        ):
+            if decisions:
+                summary = report["decision"]
+                actor = "Owner" if summary["owner_required"] else "Coordinator"
+                lines = [
+                    f"{actor} · {summary['detail']}",
+                    *summary["blockers"],
+                    *summary["signals"],
+                    *summary["patches"],
+                ]
+                typer.echo(json.dumps(summary, sort_keys=True) if json_output else "\n".join(lines))
+                return
+            if not (watch or office or roster or check_turn or availability):
+                from alveo.bootstrap.stack import advice
+
+                report["stack"] = advice(root)
             typer.echo(json.dumps(report, sort_keys=True) if json_output else _human(report))
     except KeyboardInterrupt:
         if not watch:

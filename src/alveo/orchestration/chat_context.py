@@ -34,6 +34,24 @@ class Context:
 
     def __init__(self) -> None:
         self.issues: list[dict[str, str | None]] = []
+        self.checked: set[str] = set()
+        self.recovery: dict[str, dict[str, str | None]] = {}
+
+    def health(self, board: Board) -> dict[str, str]:
+        """Only a checked, current turn can be clear. Any unresolved signal wins."""
+        health = dict.fromkeys(board.members, "unknown")
+        for result in board.results:
+            role = str(result["role"])
+            thread = board.members.get(role)
+            if not thread:
+                continue
+            current = result["thread"] == thread and result["turn"] == board.last_turns.get(thread)
+            health[role] = "clear" if current and result["token"] in self.checked else "unknown"
+        for job in board.pending.values():
+            current = job.thread is not None and board.last_turns.get(job.thread) == job.before
+            health[job.role] = "clear" if current and job.token in self.checked else "unknown"
+        health.update(dict.fromkeys(self.recovery, "attention"))
+        return health
 
     def flag(
         self, job: Pending | dict[str, object], signal: str, attempt: Attempt | None = None
@@ -66,6 +84,20 @@ class Context:
         }
         if issue not in self.issues:
             self.issues.append(issue)
+            # Prepare one local draft per employee, even beyond the display limit.
+            # Keep task references separate from instructions for the handoff.
+            role = str(fields["role"])
+            self.recovery.setdefault(
+                role,
+                {
+                    **issue,
+                    "reminder": (
+                        f"Continue as {role} in this same chat only after owner review. "
+                        "Confirm the current task, approved scope and remaining checks. "
+                        "Use the current receipt and keep the original attempt limits."
+                    ),
+                },
+            )
 
     def check_turn(self, log: ChatLog, board: Board, check: TurnCheck) -> None:
         thread = check.thread
@@ -82,6 +114,7 @@ class Context:
                     self.flag(job, "wrong-marker" if check.marker else "missing-marker")
                 if check.task is not None and check.task != job.task:
                     self.flag(job, "wrong-task")
+                self.checked.add(token)
                 return
         raise ValueError("Use a previously observed running turn of a bound assignment.")
 

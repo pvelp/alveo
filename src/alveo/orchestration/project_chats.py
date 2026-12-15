@@ -1,18 +1,20 @@
 """Plan explicit native Codex host operations and reconcile reported outcomes."""
 
 import hashlib
+import json
 from pathlib import Path
 
 from alveo.bootstrap.project import registered_manifest
 from alveo.bootstrap.start_team import guidance
 from alveo.bootstrap.team import SOFTWARE_STARTER, _packaged_team
-from alveo.orchestration import balanced
+from alveo.orchestration import balanced, chat_astro, chat_project, chat_settings
 from alveo.orchestration import chat_delivery as delivery
 from alveo.orchestration.batch_selection import _policy
 from alveo.orchestration.chat_events import ChatLog, chat_history
 from alveo.orchestration.chat_planning import check_objective, plan_new_files
 from alveo.orchestration.chat_protocol import (
     Activity,
+    Advance,
     Assign,
     Board,
     Claim,
@@ -30,6 +32,7 @@ from alveo.orchestration.chat_protocol import (
 )
 from alveo.orchestration.chat_routing import recheck, route
 from alveo.orchestration.runs import _digest
+from alveo.providers.runtimes import project_checks
 from alveo.providers.runtimes.chat_code import disjoint
 from alveo.registry.catalog import load_builtin_catalog
 from alveo.security.secrets import validate_task_text
@@ -158,6 +161,17 @@ def _check_snapshots(log: ChatLog, board: Board, snapshots: list[Thread]) -> Non
         raise ValueError("Refresh each bound thread once before routing.")
     for thread in snapshots:
         _check_thread(log, board.project, thread)
+        if (thread.id, thread.turn) in board.turns and board.last_turns.get(
+            thread.id
+        ) != thread.turn:
+            raise ValueError(
+                "Refresh the current thread. An older turn cannot replace a newer one."
+            )
+
+
+def _check_idle_turns(board: Board, snapshots: list[Thread]) -> None:
+    if any(t.status == "idle" and board.last_turns.get(t.id) != t.turn for t in snapshots):
+        raise ValueError("Observe the latest employee activity before planning.")
 
 
 def _available(log: ChatLog, board: Board, snapshots: list[Thread], capacity: int) -> int:
@@ -183,8 +197,22 @@ def _assign(
     if scopes is not None:
         if not scopes or delivery.REVIEWER not in board.members:
             raise ValueError("Select code scopes and attach a quality-reviewer chat.")
+        astro_scope = isinstance(scopes, dict) and any(
+            s.profile == "astro" for s in scopes.values()
+        )
+        if astro_scope and (command.mode != "balanced" or len(scopes) != 1):
+            raise ValueError("Select exactly one explicit Balanced Astro assignment.")
+        project_scope = isinstance(scopes, dict) and any(
+            s.profile == "project" for s in scopes.values()
+        )
+        if project_scope and (command.mode != "balanced" or len(scopes) != 1):
+            raise ValueError("Select exactly one explicit Balanced project check.")
+        if scopes == "auto-group" or astro_scope or project_scope:
+            _check_idle_turns(board, command.threads)
+            if delivery.REVIEWER not in free:
+                raise ValueError("Wait for the independent reviewer before planning a group.")
         free = tuple(role for role in free if role != delivery.REVIEWER)
-        if scopes == "auto":
+        if isinstance(scopes, str):
             if (
                 command.mode != "balanced"
                 or not command.feature
@@ -194,9 +222,9 @@ def _assign(
                 raise ValueError(
                     "Automatic code planning needs a Balanced Spec Kit feature without overrides."
                 )
-            task, expected, role, scope = plan_new_files(log.project.root, command.feature, free)
-            assigned = {task: role}
-            scopes = {task: scope}
+            expected, assigned, scopes = plan_new_files(
+                log.project.root, command.feature, free, capacity if scopes == "auto-group" else 1
+            )
         if len({s.profile for s in scopes.values()}) != 1:
             raise ValueError("Select one test profile per group.")
         disjoint(list(scopes.values()))
@@ -205,8 +233,7 @@ def _assign(
     reviewed = {
         str(item["task"]): item
         for item in board.results
-        if scopes is None
-        and item["state"] == "review"
+        if item["state"] == "review"
         and item["feature"] == command.feature
         and (command.feature or item["task"] == command.request)
     }
@@ -222,6 +249,15 @@ def _assign(
             digest=str(item["parent"]),
         )
     )
+    if scopes is None and command.feature:
+        # Only a verified code reassignment can retire an earlier code proposal.
+        skip |= frozenset(
+            attempt.job.task
+            for attempt in board.attempts.values()
+            if not attempt.replacement
+            and attempt.job.feature == command.feature
+            and attempt.job.task is not None
+        )
     jobs = route(
         log.project.root,
         store,
@@ -232,13 +268,26 @@ def _assign(
         limit=capacity,
         skip=skip,
     )
+    if scopes is None and command.request and jobs:
+        # A Markdown path can be reused for a different request. Hold only
+        # the same pinned revision, even if a different recipient was chosen.
+        if any(
+            not attempt.replacement and attempt.job.parent == jobs[0].digest
+            for attempt in board.attempts.values()
+        ):
+            if assigned:
+                raise ValueError("Check the existing code proposal for this request.")
+            jobs = []
     if scopes is not None and set(scopes) != {row.task for row in jobs}:
         raise ValueError("Select exactly the ready assignments for these code scopes.")
-    if expected is not None and (len(jobs) != 1 or jobs[0].brief != expected):
+    if expected is not None and {job.task: job.brief for job in jobs} != expected:
         raise ValueError("The ready task changed during planning. Preview again.")
     if scopes is not None:
         for job in jobs:
-            check_objective(job.brief, scopes[job.task] if command.feature else None)
+            scope = scopes[job.task]
+            check_objective(
+                job.brief, scope if command.feature or scope.profile == "astro" else None
+            )
     pending = []
     calls: list[dict[str, object]] = []
     supersedes = {}
@@ -251,13 +300,46 @@ def _assign(
         token = _token(log, "send", job.digest, job.role, thread.id, thread.turn)
         pin = None
         if scopes is not None:
+            scope = scopes[job.task]
+            adapter = (
+                chat_project.review(scope, log.location) if scope.profile == "project" else None
+            )
             pin, prompt = delivery.initial(
                 log.project.root, job, scopes[job.task], token, command.focus
             )
-            for old in delivery.superseded(log, store, board, job.digest, pin.scope):
+            if adapter:
+                pin = pin.model_copy(update={"project_inputs": adapter.pin})
+            if pin.scope.profile == "astro":
+                inputs = chat_astro.review(log.project.root, store, log.location)
+                pin = pin.model_copy(update={"astro_inputs": inputs.pin})
+            for old in delivery.superseded(log, store, board, job, command.feature, pin.scope):
                 supersedes[old] = token
         else:
             prompt = _prompt(job.role, token, job.brief, command.focus)
+        # Re-anchor only a reviewed repeat for this exact task, employee and thread.
+        # Keep the new receipt and payload untouched. Never quote an old reply.
+        if any(
+            row["feature"] == command.feature
+            and row["task"] == job.task
+            and row["role"] == job.role
+            and row["thread"] == thread.id
+            and row["state"] != "not-sent"
+            for row in reversed(board.results)
+        ):
+            boundary = "Return a text proposal only."
+            if pin:
+                current = pin.scope
+                boundary = (
+                    f"Current {current.profile} scope: {len(current.editable)} editable, "
+                    f"{len(current.create)} new, {len(current.context)} read-only. "
+                    "Use only the current targets and checks."
+                )
+            task_id = f" ({job.task})" if command.feature else ""
+            prompt = (
+                f"Task refresh for {job.role}{task_id}. Use the assignment below in this chat. "
+                f"Ignore earlier task versions and receipts. {boundary} "
+                "Report any conflict instead of guessing.\n" + prompt
+            )
         pending.append(
             Pending(
                 token=token,
@@ -401,8 +483,14 @@ def _observe(log: ChatLog, store: Path, board: Board, command: Observe) -> dict[
 
 
 def coordinate(
-    root: Path, store: Path, command: Command, approval: str | None = None
+    root: Path, store: Path, command: Command | Advance, approval: str | None = None
 ) -> dict[str, object]:
+    if isinstance(command, Advance):
+        from alveo.orchestration.group_advance import advance
+
+        if approval is not None:
+            raise ValueError("A Balanced continuation cannot accept a new approval.")
+        return advance(root, store, command)
     with chat_history(root, store) as log:
         output = _coordinate(log, store, command, approval)
     if isinstance(output, delivery.Run):
@@ -420,7 +508,14 @@ def _coordinate(
         if approval is not None:
             raise ValueError("Observations do not authorize actions.")
         if isinstance(command, Status):
-            return board.status()
+            from alveo.orchestration.group_advance import cursor
+
+            status = board.status()
+            groups = status["groups"]
+            assert isinstance(groups, dict)
+            for name, info in groups.items():
+                info["cursor"] = cursor(log, name)
+            return status
         return _observe(log, store, board, command)
     calls: list[dict[str, object]] = []
     operation: Report | Claim
@@ -482,6 +577,23 @@ def _coordinate(
     preview = {"operation": payload, "calls": calls, "parallel": capacity, "accepted": False}
     if isinstance(operation, Claim) and any(job.code for job in operation.pending):
         preview["private_store"] = str(log.location[0])
+        job = operation.pending[0]
+        if job.code and job.code.project_inputs:
+            project = chat_project.review(job.code.scope, log.location, job.code.project_inputs)
+            chat_settings.check_prompt(
+                json.dumps(calls, ensure_ascii=False), log.project.root, store
+            )
+            if operation.grant:
+                preview["project_check"] = project.plan
+        if job.code and job.code.astro_inputs:
+            inputs = chat_astro.review(log.project.root, store, log.location, job.code.astro_inputs)
+            chat_settings.check_prompt(
+                json.dumps(calls, ensure_ascii=False), log.project.root, store, inputs.cache
+            )
+            # Inventory verification may take longer than reading the selected sources.
+            delivery._source(log, store, job)
+            if operation.grant:
+                preview["astro"] = inputs.plan
         if operation.grant:
             preview["group"] = operation.grant.group
         elif isinstance(command, Next) and command.group:
@@ -489,8 +601,17 @@ def _coordinate(
     digest = _digest([log.binding, log.last, command.model_dump(mode="json"), preview])
     if not automatic:
         if approval is None:
+            if isinstance(command, Assign) and command.code == "auto-group":
+                # A redacted suggestion can be matched, but cannot approve anything.
+                preview["plan_id"] = _digest(["balanced-suggestion-v1", digest])
             return {**preview, "digest": digest, "state": "preview"}
         if approval != digest:
             raise ValueError("The reviewed plan changed. Preview the current group again.")
+    if isinstance(operation, Claim) and operation.grant:
+        first = operation.pending[0]
+        if first.code and first.code.project_inputs:
+            adapter = chat_project.review(first.code.scope, log.location, first.code.project_inputs)
+            project_checks.preflight(adapter.settings.image)
+            delivery._source(log, store, first)
     log.append(payload)
     return {**preview, "digest": digest, "state": "reserved" if calls else "recorded"}

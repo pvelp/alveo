@@ -100,3 +100,22 @@ verify cleanup and fail closed on ambiguous outcomes. Test code shares the
 runner interpreter and can mislead it. A pass or agent verdict cannot
 authorize an edit or acceptance. Operators must inspect outgoing content,
 verify account isolation and independently check results.
+
+## Project discovery and private offline checks
+
+[ADR-059](adr.md#adr-059--first-use-conversation-and-stack-advice) treats
+repository markers as untrusted hints. Discovery does not execute scripts,
+emit their bodies, choose a command from a manifest or authorize messages.
+Changed evidence invalidates startup. Forwarded terminal input cannot
+approve a plain-language proposal.
+
+[ADR-060](adr.md#adr-060--owner-selected-offline-project-checks) trusts the
+operator to choose the image and literal command, including which tests it
+actually runs. Keep the owner-only file and journal outside the checkout.
+Bind a single assignment, scope, command, image and runner revision. Reject
+writable baseline targets, image volumes, malformed reports and stale inputs.
+Use a read-only container root, a bounded temporary filesystem, no host
+mounts and no network. Check packaged input hashes before and after the
+command. The runner can still conceal transient changes or emit misleading
+reports. Independent review, a fresh integrated run and a separate human
+decision remain necessary. No test result authorizes applying a patch.

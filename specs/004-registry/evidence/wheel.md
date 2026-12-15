@@ -47,3 +47,20 @@ ALVEO_TEST_CODEX_SKILL_BINARY="$REVIEWED_CODEX" .venv/bin/python -m pytest -q -s
 8a808e2bca29d13defb895658d38078e511457df9fa2109cb5e941213eea2d88  bundle lock
 2befe7fc55bcadaa3d97dd9e8efeb633d2561c0ebe74c5a8b17c4d9e7e4520b3  SKILL.md
 ```
+
+## Rollback from the installed wheel on 2026-12-15
+
+The isolated Python interpreter next to the installed wheel launcher ran
+the offline probe on Darwin ARM64. It checked the package path against
+that interpreter's purelib before starting the pinned Codex 0.175.0
+app server. The lock and Skill hashes matched the inventory above.
+The three visibility pairs above were followed by a fourth pair after
+restoring the exact same lock bytes without projecting instructions.
+Both repositories remained absent from the Skill inventory for this Skill.
+The old registry generation failed closed after withdrawal and again after
+rollback. Only the current generation could read the restored instructions.
+
+The optimized Python check also passed without loading site packages.
+The [shared wheel and test record](../../011-release/evidence/readiness.md)
+identifies the package. This observation covers discovery, withdrawal and
+rollback only. T015 still needs signed evidence from both supported hosts.

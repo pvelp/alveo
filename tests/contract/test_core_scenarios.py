@@ -221,6 +221,40 @@ def test_external_execution_is_explicit_and_never_waives_previews(collection):
     assert reason("tests/acceptance/test_office_browser.py::test_office_browser")
     assert not reason("tests/acceptance/test_office_browser.py::test_other")
     assert not reason("tests/contract/runtimes/test_frontend_browser.py::test_new_guard")
+    assert reason("tests/acceptance/test_astro_installed.py::test_real_astro_content_collections")
+    assert not reason("tests/acceptance/test_astro_installed.py::test_new_guard")
+    assert reason(
+        "tests/acceptance/test_astro_balanced_installed.py::test_installed_astro_balanced"
+    )
+    assert not reason("tests/acceptance/test_astro_balanced_installed.py::test_new_guard")
     assert not reason(
         "tests/contract/runtimes/test_astro.py::test_installed_preview_loads_runner_and_validates_cache"
     )
+
+
+def test_daily_coordination_and_learning_survive_in_the_offline_journeys():
+    from alveo.quality.scenarios import JOURNEYS
+
+    for name in ("specialist_wave", "office_assignments", "team_office"):
+        assert f"tests/integration/test_{name}.py" in JOURNEYS[5]
+    assert "tests/integration/test_learning_discovery.py" in JOURNEYS[12]
+    assert "tests/acceptance/test_workspace_installed.py" in JOURNEYS[13]
+
+
+def test_checkpoint_and_delivery_checks_are_in_the_owning_journeys():
+    from alveo.quality.scenarios import JOURNEYS
+
+    for case in (
+        "milestone",
+        "astro_balanced",
+        "group_advance",
+        "coordinator_waves",
+        "coordinator_decisions",
+        "repair_context",
+        "chat_conflicts",
+        "chat_planning",
+        "office_chat_selection",
+        "github_ci",
+    ):
+        assert f"tests/integration/test_{case}.py" in JOURNEYS[5]
+    assert "tests/integration/test_learning_delivery.py" in JOURNEYS[12]

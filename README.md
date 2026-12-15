@@ -1,50 +1,104 @@
 ![ALVEO](docs/assets/readme/alveo.svg)
 
-**English** / [Русский](README.ru.md) · [Start](#quick-start) · [Office](#team-office) · [Context](#same-chat-recovery) · [Review](#code-review) · [Team](#agent-teams)
+**English** / [Русский](README.ru.md) · [Start](#quick-start) · [Checks](#which-checks-can-i-run) · [Office](#team-office) · [Context](#same-chat-recovery) · [Review](#code-review) · [Team](#agent-teams)
 
 **ALVEO is a local CLI for building software with AI agents.** Start with an idea, a Markdown request or a Spec Kit task. ALVEO suggests a team, gathers context and shows you a plan.
 
 You choose what to share, who reviews the work and which changes to accept.
 
-![ALVEO's offline office demo with six teammates and the frontend developer selected on T018](docs/assets/readme/office.png)
+![ALVEO’s isometric office with six teammates. Frontend is selected and Backend has a context warning](docs/assets/readme/office.png)
 
 *Development build · Simulated team. [Try the office locally](#team-office) without an account or project.*
 
 ## Quick start
 
-### Start in Codex with the development build
+### Install with uv
 
-[Install from a local checkout](docs/cli-guide.md#install-from-a-local-checkout). Open an empty folder or an existing project in Codex and ask in chat. You can start without a project Skill.
+For the **Codex chat guide and office demo**, install [ALVEO Core v0.1.0-alpha.3](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.3) with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.12+ on macOS ARM64 or Linux ARM64 / x86-64.
 
-If your global `alveo` lacks `start`, give Codex the absolute path to the trusted development executable and use it for every command in this workflow.
+```sh
+uv tool install https://github.com/pvelp/alveo/releases/download/v0.1.0-alpha.3/alveo_cli-0.1.0a3-py3-none-any.whl
+alveo start --guide
+```
 
-> Read `alveo start --guide` and follow it here. I want a static blog with the newest post first. Draft the brief, architecture and first task. Prepare web tests and separate chats for a frontend developer and a reviewer. Show me the plan before changing anything.
+For the **interactive terminal, automatic stack detection and custom checks** below, [install the development build](docs/cli-guide.md#install-from-a-local-checkout) instead. Run `uv tool install .` from the ALVEO checkout, then switch to your project folder. Local setup needs neither Docker nor a model account.
 
-Review one setup plan, including any tool downloads and chat greetings. Approve the first assignment separately once you know the files and recipients. **Balanced** then runs fixed tests, requests independent review, allows up to one repair per task and retests the combined patch. **Guided** asks at each step. You decide whether to apply the patch.
+### Start in Codex
 
-[Start from chat](docs/cli-guide.md#start-from-a-project-chat) · [Create a Codex team](docs/cli-guide.md#keep-a-team-in-separate-codex-chats) · [Python](docs/cli-guide.md#develop-a-python-change-from-chat) · [Plain web](docs/cli-guide.md#develop-a-web-project-from-chat) · [React and static Next.js](docs/cli-guide.md#test-react-and-nextjs-with-playwright)
+Open the folder in Codex. You can ask the coordinator to set up the project before it has an ALVEO Skill. Pick the prompt closest to your situation.
+
+**New project**
+
+> Read `alveo start --guide` and follow it here. I want a portfolio and a technical blog. Show the newest published posts first and keep drafts private. Draft the brief and first task. Give me a team of three, including you, with separate chats for a frontend developer and a reviewer. Show me the plan first.
+
+**Existing project**
+
+> Read `alveo start --guide`. Keep our existing plans and backlog. Find the next ready task for site search. Show me who should take it, which files they need and how we’ll test it. Wait for my approval.
+
+| Starting point | What ALVEO proposes |
+| --- | --- |
+| Empty folder | A brief in `brief.md`, a design in `architecture.md` and a first task in `request.md` |
+| Existing codebase | A team and checks based on your goal and project files. Existing documents stay in place |
+| Spec Kit project | Work from the selected feature’s `spec.md`, `plan.md` and `tasks.md`. Spec Kit keeps the backlog |
+
+### Start in a terminal · development build
+
+In the project directory, run `alveo start` and answer the prompt, or give it the goal directly.
+
+```sh
+alveo start "Build a portfolio with a searchable technical blog" --size 3
+```
+
+The team size includes the coordinator. Review the roles, Skills, files and checks. Type `edit` when offered to refine the draft, `yes` to save or press Enter to cancel. Local setup installs the project Skill. Ask Codex to create the employee chats when you’re ready.
+
+When you return, run `alveo team resume` to see recorded progress and the next step. If you chose a custom journal, pass its original path with `--store`.
 
 ### One project, separate chats
 
-Keep the project conversation with the coordinator. Each specialist has a persistent Codex chat where you can ask questions directly. Once you approve a group, independent tasks with disjoint edits can run in parallel. The coordinator tracks the results and brings the patch back to you.
+Talk to the coordinator in the main chat or ask a specialist directly in their own persistent chat. Independent tasks that edit different files can run in parallel.
+
+1. **Approve setup.** Review the proposed files, team, any tool downloads and chat greetings.
+2. **Approve the work.** Check the tasks, files and recipients. In **Balanced** mode, the default, the coordinator runs the agreed tests, requests independent review, allows up to one repair per task and retests the combined patch. Choose **Guided** with `--guided` for step-by-step decisions.
+3. **Review the patch.** You decide whether to apply it. Keep the coordinator chat active while it works.
+
+> Take the independent tasks from this Spec Kit feature. Show me one plan. After approval, come back with a verified patch or a blocker.
+
+[Start from chat](docs/cli-guide.md#start-from-a-project-chat) · [Connect employee chats](docs/cli-guide.md#keep-a-team-in-separate-codex-chats) · [Ask only when a decision is needed](docs/coordinator.md#ask-only-when-a-decision-is-needed)
 
 ![Balanced workflow from the project chat through parallel frontend and backend tasks, tests, independent review and a separate decision to apply the patch](docs/assets/readme/balanced.svg)
+
+### Which checks can I run?
+
+The development build reads project markers such as `package.json`, `pyproject.toml` and `go.mod` without running project scripts. A suggested command is a starting point for review.
+
+| Project | Verification options |
+| --- | --- |
+| Python | [Isolated `unittest` checks](docs/cli-guide.md#develop-a-python-change-from-chat). A detected pytest suite needs its own compatible runner |
+| JavaScript, TypeScript or a static site | [Node tests and static checks](docs/cli-guide.md#develop-a-web-project-from-chat) |
+| React, static Next.js or Astro | [Playwright in Chromium](docs/cli-guide.md#test-react-and-nextjs-with-playwright) for React and Next.js. [Separate Astro checks](docs/astro.md) for published posts, drafts and empty collections |
+| Go, Rust, Java, .NET or another stack | [Use your own test runner](docs/project-checks.md) with a pinned local Docker image, fixed command and JUnit XML output |
+
+Add `--prepare` to `alveo start` to preview compatible tools and downloads. If several stacks are present or the choice is unclear, you can still plan work and select tools later. A custom check covers one explicitly approved assignment and runs offline on the selected files.
 
 ### Team office
 
 > Where did we stop? Show the office, flag blockers and suggest who should take the next task.
 
-Try the office with a fictional team. Run this command from the development build and open the new file in your browser.
+Try the office with a fictional team. Run this command and open the new file in your browser.
 
 ```sh
 alveo team office --demo --output studio.html
 ```
 
-Select a teammate in **Office** to see their assignment. Switch to **Tasks** and select a card to return to its owner. In this example, frontend is working on T018 and QA has a patch ready for T016.
+In the development build, switch between **Isometric** and **Classic** without losing your selection. Choose **Backend** on the office floor, open **Tasks** and turn on **Selected only** to see that teammate’s activity.
 
-![Task board showing in-progress assignments, proposed changes, blockers and delivery in the same simulated team](docs/assets/readme/tasks.png)
+![Five tasks on the ALVEO board. Backend is checking T020, its context needs attention and QA has a patch ready for T016](docs/assets/readme/tasks.png)
 
-[Follow your project](docs/office.md#follow-your-project) to refresh the board from the private journal. The animation illustrates activity. Only recorded events change the status. Keep real exports private.
+The **!** beside Backend flags a context warning. T020 stays in **Checking**. Ask the coordinator to compare the latest reply with the assignment before continuing.
+
+**The demo is read-only.** For your own project, [follow the private journal](docs/office.md#follow-your-project) or [switch between saved snapshots](docs/office.md#switch-projects-offline). The animation illustrates recorded work. Keep exports private.
+
+With a [Spec Kit feature open](docs/office.md#pick-ready-tasks-from-spec-kit), drag a ready task to a teammate or select both by keyboard. Review the draft under **Plan a task** and copy it to the coordinator. The office sends nothing on its own.
 
 ### Same-chat recovery
 
@@ -52,23 +106,18 @@ Select a teammate in **Office** to see their assignment. Switch to **Tasks** and
 
 The coordinator checks for changed inputs, missing new files and repeated test failures. When Codex has observed the running turn, the Skill can also check the reply marker and an explicitly named task. A warning helps you review the plan in the **original chat**. It never triggers a resend or resets the repair limit.
 
+**Context Health** shows which employees have a verified check, an unresolved warning or no current evidence. Ask the coordinator to suggest specialists for the next tasks or [find lessons from accepted work](docs/daily-learning.md#find-lessons-from-other-completed-tasks).
+
 ![The coordinator compares the task with the journal and either continues checks or flags a mismatch for review in the same chat](docs/assets/readme/context.svg)
 
 [How the checks work](docs/coordinator.md#recover-context-in-the-same-chat) · [24 retrieval experiments](specs/008-knowledge/evidence/context-rot.md)
 
-### Use the published alpha.2 CLI
+## Your first task
 
-Install [ALVEO Core v0.1.0-alpha.2](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.2) on macOS ARM64 or Linux ARM64 / x86-64 with Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/installation/). Setup runs locally without Docker or a model account.
+**Already in Codex?** Ask the coordinator to review the first request or ready Spec Kit task and show the proposed assignment. You can skip the manual setup below.
 
-**1. Install ALVEO**
-
-```sh
-uv tool install \
-https://github.com/pvelp/alveo/releases/download/v0.1.0-alpha.2/alveo_cli-0.1.0a2-py3-none-any.whl
-alveo --version
-```
-
-**2. Set up a new or existing project**
+<details>
+<summary><strong>Register a project manually with the setup wizard</strong></summary>
 
 Run the wizard once in an empty folder or an existing checkout.
 
@@ -88,8 +137,7 @@ ALVEO keeps an existing Spec Kit project or works without a specification provid
 
 Review the **10 roles** in `team_preview` and confirm to save `.alveo/project.json`. This registers the team template. To assign work to a specific agent, [bind the roles to a runtime](docs/cli-guide.md#bind-a-workspace). Skills and execution permissions are separate.
 
-<details>
-<summary><strong>Preview only, without saving</strong></summary>
+To preview the setup without saving, run the following command.
 
 ```sh
 alveo setup --dry-run --json
@@ -97,28 +145,13 @@ alveo setup --dry-run --json
 
 </details>
 
-<details>
-<summary><strong>Prefer to set up with an AI assistant?</strong></summary>
-
-Alpha.2 uses the earlier bootstrap guide. Generate the Codex guide and give it to your assistant with this prompt.
-
-```sh
-alveo bootstrap guide --runtime codex
-```
-
-> Inspect this repository and recommend an ALVEO team for product development. Preserve the current specifications and backlog. Show me the roles, requested permissions and dry-run results. Stop before applying changes.
-
-</details>
-
-## Your first task
-
-Choose one of the two paths below. Create a private directory for the journal once, next to your project, with `mkdir -m 700 ../alveo-state`.
+**Prefer the CLI?** In a registered project, pick the source of the task. The examples below use `../alveo-state`. Substitute your original journal path if you have one. For a new journal, run `mkdir -m 700 ../alveo-state` once.
 
 ### From a Markdown file
 
 For a project without a specification provider, write the request in `change.md`. Here's a small change with a testable requirement.
 
-> Clamp a percentage to the range 0 to 100. Preserve every value inside the range, including 0 and 100.
+> Show the three newest published posts on the home page. Exclude drafts even when they are newer. If there are no posts, show “No articles yet”.
 
 ```sh
 alveo run plan --request change.md \
@@ -131,7 +164,7 @@ Substitute your feature directory and an open task ID from `tasks.md`. Requireme
 
 ```sh
 alveo run plan \
-  --feature specs/001-accounts \
+  --feature specs/001-blog \
   --task T001 --store ../alveo-state
 ```
 
@@ -201,7 +234,7 @@ The development build lists these everyday commands in `alveo --help`.
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮
 │ connect       Preview project setup, compatible clients and suggested Skills │
 │               from chat.                                                     │
-│ start         Start from chat with --guide or a JSON request on stdin.       │
+│ start         Start from an idea or use --guide in chat.                     │
 │ doctor        Check the local environment without launching runtimes.        │
 │ status        Report registration state for the requested project root.      │
 │ setup         Preview or apply a registration from a wizard or validated     │

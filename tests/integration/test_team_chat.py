@@ -147,6 +147,8 @@ def test_current_result_only_and_no_duplicate_delivery(tmp_path):
     call(paths, {**data, "reply": answer}, deny=True)
     status = call(paths)
     assert status["pending"] == [] and status["results"][-1]["state"] == "review"
+    call(paths, body, deny=True)
+    body["threads"][1] = thread(paths, DEV, NEXT)
     assert call(paths, body)["calls"] == []
     for f in paths[1].iterdir():
         if f.is_file():
@@ -216,6 +218,8 @@ def test_revised_request_can_receive_new_review(tmp_path):
         "reply": op["token"] + "\nDone",
     }
     assert call(paths, data)["state"] == "review"
+    call(paths, body, deny=True)
+    body["threads"][1] = thread(paths, DEV, NEXT)
     (paths[0] / "change.md").write_text("API with pagination")
     assert len(call(paths, body)["calls"]) == 1
 
@@ -264,6 +268,7 @@ def test_revised_spec_can_receive_new_review(tmp_path):
         "reply": op["token"] + "\nReady",
     }
     assert call(paths, result)["state"] == "review"
+    body["threads"][1] = thread(paths, DEV, NEXT)
     call(paths, body, deny=True)
     (paths[0] / FEATURE / "plan.md").write_text("New plan")
     assert len(call(paths, body)["calls"]) == 1

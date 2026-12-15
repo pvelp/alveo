@@ -77,3 +77,8 @@
 - [x] T040 FR-006-022 — P1.14 Derive test and browser scenarios for review from expected behavior without accepting untrusted commands. [Evidence](evidence/visual-checks.md).
 - [x] T041 FR-006-023 — P1.16 Verify lockfile dependencies and provision a bounded static Astro build from cached packages in isolated Docker. [Evidence](evidence/astro.md).
 - [x] T042 FR-006-024 — P1.17 Capture private Playwright screenshots for visual review and retain no shared image content. [Evidence](evidence/visual-checks.md).
+- [x] T043 FR-006-023, SC-006-023 — P1 Extend the reviewed Astro snapshot check to populated and empty collections in independent offline builds. Verify the installed compiler path, denial, stale input and negative content checks. [Verification](evidence/astro-collections.md).
+- [x] T044 FR-006-023, SC-006-024 — P1 Verify explicit Balanced Astro work from assignment through failed tests, one repair, independent review and retested patch in a clean wheel. [Verification](evidence/astro-balanced.md).
+- [x] T045 FR-006-025, SC-006-025 — P1 Detect build systems, test options and uncertainty for new and existing projects without running their code. [Verification](../001-platform/evidence/start-and-project-checks.md).
+- [x] T046 FR-006-026, SC-006-026 — P1 Validate generic text scopes, private check settings, allowed extensions and immutable baseline tests. [Verification](../001-platform/evidence/start-and-project-checks.md).
+- [x] T047 [P] FR-006-026, SC-006-026 — P1 Run the selected image offline with exact arguments and bounded JUnit evidence. Verify local Docker behavior. [Verification](../001-platform/evidence/start-and-project-checks.md).

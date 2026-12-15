@@ -80,3 +80,8 @@ A lead or a downstream consumer can see approved intent, implementation evidence
 - **FR-003-019** P2.6 Link GitHub Issues and pull requests in chat with reviewed outbound changes and canonical task references.
 
 Verify each operation with a successful local journey and a denial, stale input or unavailable dependency. Separate real host evidence from fixtures. No automatic publication or implicit grants.
+
+## Combined patch and task acceptance
+
+- **FR-003-020** P0 — In the chat delivery path, let an owner explicitly select all integrated tasks in one Spec Kit feature for completion alongside the verified patch. Show exact task IDs, file preimage and proposed changes. Default patch acceptance must preserve the checklist. Require ADR-051 approval for writing.
+- **SC-003-007** Only unambiguous open checkboxes covered by the same independently reviewed integration are eligible. Preserve BOM, line endings, prose, other tasks and permissions. Reject conflicting files and prevent automatic replay after interruption.

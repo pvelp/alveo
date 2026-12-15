@@ -14,6 +14,7 @@ from pydantic import Field
 
 from alveo.bootstrap.discovery import _directory, _read
 from alveo.config.models import ConfigModel
+from alveo.config.workspace import _WINDOWS_DEVICE
 from alveo.learning.sanitize import credential_shaped_text
 from alveo.security.broker import relative_file
 from alveo.security.secrets import _CREDENTIAL_REFERENCE, validate_task_text
@@ -21,22 +22,47 @@ from alveo.security.secrets import _CREDENTIAL_REFERENCE, validate_task_text
 from . import scenarios
 from ._proposal import decode_object
 
-type Profile = Literal["unittest", "web", "react", "next"]
+type Profile = Literal["unittest", "web", "react", "next", "astro"]
+type ChatProfile = Profile | Literal["project"]
 
 _LIMIT = 24_000
 _FRONTEND = {"react", "next"}
 _FRAMEWORK_FILES = {".js", ".mjs", ".cjs", ".ts", ".jsx", ".tsx", ".css"}
 _RESERVED_MODULES = {"middleware", "instrumentation", "instrumentation-client", "proxy", "manifest"}
+ASTRO_CONFIG = "src/content.config.ts"
+ASTRO_INDEX = "src/pages/index.astro"
 _EXTENSIONS = {
     "unittest": {".py"},
     "web": {".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".html", ".css"},
+    "astro": {".astro", ".css", ".ts", ".js", ".mjs", ".md"},
     **dict.fromkeys(_FRONTEND, _FRAMEWORK_FILES),
 }
-_LANGUAGE = {"unittest": "Python", "web": "web", "react": "React", "next": "Next.js"}
-_EXAMPLE = {"unittest": "app.py", "web": "app.js", "react": "main.tsx", "next": "app/page.tsx"}
+_LANGUAGE = {
+    "unittest": "Python",
+    "web": "web",
+    "react": "React",
+    "next": "Next.js",
+    "astro": "Astro",
+    "project": "project",
+}
+_EXAMPLE = {
+    "unittest": "app.py",
+    "web": "app.js",
+    "react": "main.tsx",
+    "next": "app/page.tsx",
+    "astro": ASTRO_INDEX,
+}
 _GUIDANCE = {
+    "project": (
+        "Treat the owner's selected test inputs as read-only. "
+        "The owner fixes the check outside the repository. Do not select a command. "
+    ),
     "react": "Use main.tsx, main.jsx, main.ts or main.js at root or in src to mount on #root. ",
     "next": "Use a Next.js static export with App or Pages Router. ",
+    "astro": (
+        "Offline Astro checks cover populated and empty collections. "
+        "Keep Markdown fixtures read-only. Exclude drafts from output and generated routes. "
+    ),
 }
 _SENSITIVE = re.compile(
     r"(?i)secret|credential|passwd|password|token|keychain|keyring|api[-_]?key|"
@@ -48,17 +74,54 @@ _EXTRA_CREDENTIAL = re.compile(
     r"(?:secret|private|access)[_-]?(?:access[_-]?)?key\b|(?:password|passwd|token|secret)"
     r"""["']?\s*[:=]"""
 )
+# A project adapter can select unfamiliar text extensions. Keep opaque artifacts
+# and private stores out of that scope, including names with extra suffixes.
+_PRIVATE_PARTS = frozenset(
+    "pem p8 p12 pfx ppk pkcs12 jks crt cer der keytab keystore truststore netrc npmrc pypirc "
+    "kubeconfig ovpn pgpass passphrase ssh id_dsa authorized_keys known_hosts gnupg wallet".split()
+)
+_OPAQUE_SUFFIXES = frozenset(
+    "bin db sqlite sqlite3 class jar exe dll dylib so wasm pyc pyo o zip tar gz bz2 xz 7z "
+    "pdf png jpg jpeg ico gif webp avif bmp mp3 mp4 mov wav woff woff2 ttf".split()
+)
+
+
+def _project_path(path: PurePosixPath) -> bool:
+    parts = path.name.lower().split(".")
+    return not (
+        _OPAQUE_SUFFIXES.intersection(parts[1:])
+        or _PRIVATE_PARTS.intersection(parts)
+        or any(p.lower() in _PRIVATE_PARTS for p in path.parent.parts)
+        or any(_WINDOWS_DEVICE.fullmatch(p.partition(".")[0].upper()) for p in path.parts)
+    )
+
+
+def _check_profile(profile: str) -> None:
+    if not isinstance(profile, str) or (profile != "project" and profile not in _EXTENSIONS):
+        raise ValueError("Select an approved code profile.")
 
 
 def code_path(name: str, *, profile: str = "unittest") -> PurePosixPath:
-    """Keep the broker's portable subset and screen each component of dotted web names."""
+    """Keep the portable broker subset and screen dotted source names."""
     path = relative_file(name)
-    if not isinstance(profile, str) or profile not in _EXTENSIONS:
-        raise ValueError("Select an approved code profile.")
+    _check_profile(profile)
     stem = path.stem.split(".") if profile != "unittest" else [path.stem]
     scenario = profile in _FRONTEND and name.endswith(".pw.json")
+    if profile == "project":
+        stem = path.name.split(".")
+        allowed = _project_path(path)
+    else:
+        allowed = scenario or path.suffix in _EXTENSIONS[profile]
     if (
-        (not scenario and path.suffix not in _EXTENSIONS[profile])
+        not allowed
+        or (
+            profile == "astro"
+            and (
+                not name.startswith("src/")
+                or (path.suffix == ".md" and not name.startswith("src/content/"))
+                or ("config" in path.stem.lower().split(".") and name != ASTRO_CONFIG)
+            )
+        )
         or (
             profile in _FRONTEND
             and (
@@ -100,11 +163,24 @@ def _distinct(names: tuple[str, ...]) -> None:
 
 
 def _scope(names: tuple[str, ...], *, profile: str = "unittest") -> None:
-    if not isinstance(profile, str) or profile not in _EXTENSIONS:
-        raise ValueError("Select the unittest, web, react or next profile.")
+    _check_profile(profile)
     _distinct(names)
+    occupied = {name.casefold() for name in names} if profile == "project" else set()
     for name in names:
-        code_path(name, profile=profile)
+        path = code_path(name, profile=profile)
+        if occupied and any(str(parent).casefold() in occupied for parent in path.parents):
+            raise ValueError("A source file cannot also be a directory.")
+    # Worktree verification also uses this function before populating the empty tree.
+    if (
+        profile == "astro"
+        and names
+        and (
+            ASTRO_INDEX not in names
+            or ASTRO_CONFIG not in names
+            or sum(n.endswith(".md") for n in names) < 2
+        )
+    ):
+        raise ValueError("Select the Astro index, collection loader and two Markdown fixtures.")
 
 
 def _screen(text: str) -> None:
@@ -156,7 +232,7 @@ class _File(ConfigModel):
 
 class _Change(ConfigModel):
     files: list[_File] = Field(min_length=1, max_length=64)
-    test: Profile
+    test: ChatProfile
 
 
 class _Report(ConfigModel):
@@ -176,8 +252,10 @@ class _Review(ConfigModel):
 
 
 def _check_targets(targets: tuple[str, ...]) -> None:
-    if any(path.endswith(".pw.json") for path in targets):
+    if any(path.lower().endswith(".pw.json") for path in targets):
         raise ValueError("Browser scenarios are read-only context.")
+    if any(path.lower().endswith(".md") for path in targets):
+        raise ValueError("Markdown fixtures are read-only context.")
 
 
 def _check_scenarios(files: dict[str, str], profile: str) -> None:
@@ -192,7 +270,11 @@ def _check_scenarios(files: dict[str, str], profile: str) -> None:
 def _snapshot(
     files: dict[str, str], targets: tuple[str, ...], *, profile: str = "unittest"
 ) -> None:
+    if profile == "astro" and not files:
+        raise ValueError("Provide the original Markdown fixtures.")
     _scope((*files, *(path for path in targets if path not in files)), profile=profile)
+    if profile == "project" and not files.keys() - set(targets):
+        raise ValueError("Select read-only project test inputs.")
     _check_targets(targets)
     if len(set(targets)) != len(targets):
         raise ValueError("Duplicate code targets.")
@@ -230,15 +312,18 @@ def _prompt(instructions: str, objective: bytes, **context: object) -> bytes:
     raise ValueError("Check the objective and code prompt size.")
 
 
-def _change_example(profile: str) -> str:
-    example = {"files": [{"path": _EXAMPLE[profile], "content": "..."}], "test": profile}
-    return _guidance(profile) + "Use " + json.dumps(example, separators=(",", ":")) + "."
+def _change_example(profile: str, targets: tuple[str, ...]) -> str:
+    exact = profile in ("astro", "project")
+    path = targets[0] if exact else _EXAMPLE[profile]
+    example = {"files": [{"path": path, "content": "..."}], "test": profile}
+    required = "Include every new file. " if exact else ""
+    return _guidance(profile) + required + "Use " + json.dumps(example, separators=(",", ":")) + "."
 
 
 def _guidance(profile: str) -> str:
     if profile in _FRONTEND:
         return _GUIDANCE[profile] + "Keep .pw.json browser scenarios read-only. "
-    return ""
+    return _GUIDANCE.get(profile, "")
 
 
 def change_prompt(
@@ -247,10 +332,12 @@ def change_prompt(
     if not editable:
         raise ValueError("Select editable files.")
     _snapshot(files, editable, profile=profile)
+    article = "an" if profile == "astro" else "a"
     return _prompt(
-        f"Propose a {_LANGUAGE[profile]} change for the objective. Return only changed editable "
+        f"Propose {article} {_LANGUAGE[profile]} change for the objective. "
+        "Return only changed editable "
         "paths with complete replacement contents. An editable path absent from files is new. "
-        + _change_example(profile),
+        + _change_example(profile, editable),
         objective,
         files=files,
         editable=editable,
@@ -281,6 +368,8 @@ def parse_change(
                 raise ValueError
             _screen(item.content)
             changes[item.path] = item.content
+        if profile in ("astro", "project") and not set(editable) <= files.keys() | changes.keys():
+            raise ValueError
         if change.test == profile:
             return changes
     except ValueError:
@@ -298,6 +387,9 @@ def review_prompt(
 ) -> bytes:
     _snapshot(files, tuple(changes), profile=profile)
     _contents(changes)
+    if profile == "project" and not changes:
+        raise ValueError("Select a project change to review.")
+    example = next(iter(changes)) if profile == "project" else _EXAMPLE[profile]
     try:
         report = _Report.model_validate(test_report)
         if report.status == "passed" and not report.tests:
@@ -309,7 +401,7 @@ def review_prompt(
         "or additions in changes and test report. Check correctness, regressions and coverage. "
         + _guidance(profile)
         + 'Return {"verdict":"approve","findings":[]} if no defects, otherwise '
-        '{"verdict":"request_changes","findings":[{"path":"' + _EXAMPLE[profile] + '","line":1,'
+        '{"verdict":"request_changes","findings":[{"path":"' + example + '","line":1,'
         '"message":"Describe a concrete defect."}]}. Cite exact paths and 1-based lines '
         "in the resulting files. Include at least one finding when requesting changes.",
         objective,

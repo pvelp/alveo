@@ -136,6 +136,23 @@ def _checkbox_offset(data: bytes, task_id: str) -> int:
     return offset
 
 
+def checklist_edit(root: Path, feature: str, tasks: list[str]) -> tuple[str, bytes, bytes]:
+    """Derive a single byte-preserving checkbox edit for an integrated task group."""
+    from .speckit import _read_task_context
+
+    context, _ = _read_task_context(root, feature)
+    if context.feature != feature or not tasks or len(set(tasks)) != len(tasks):
+        raise TaskHandoffError("Choose distinct tasks from one canonical Spec Kit feature.")
+    path = f"{feature}/tasks.md"
+    before = after = _read_tasks(root, path)
+    source = next(ref for ref in context.artifacts if ref.kind == "tasks")
+    if source.path != path or _hash(before) != source.sha256:
+        raise TaskHandoffError("The canonical checklist changed during inspection.")
+    for task in tasks:
+        after = _complete(after, _checkbox_offset(after, task))
+    return path, before, after
+
+
 def _record(event: StoredEvent) -> TaskCompletionHandoff:
     try:
         handoff = TaskCompletionHandoff.model_validate_json(event.payload_json)

@@ -54,3 +54,91 @@ Use **Night** to switch between the rainy skyline and sunset. Pause
 also stops the passing train, rain and office screens. Select the cat
 by the lounge table for a small interaction. These changes remain local
 to the page and never affect a journal entry.
+
+## Inspect an employee and plan a task
+
+In the development build, select a worker to see recorded work,
+[context checks](coordinator.md#pick-specialists-and-resume-the-same-employee)
+and suggested practices for their role. These names describe general role
+guidance. They do not certify active Skills. A scene at an architect's
+table, a handoff, a test or a review illustrates the available records.
+Confirm status in the journal before acting.
+
+Select **Plan a task**, enter a Spec Kit ID such as `T018`, select the
+prompt and copy it to the original project coordinator. Confirm the
+feature if multiple lists use that ID. The coordinator checks the worker,
+scope and dependencies before showing the usual assignment preview.
+Nothing leaves the page until you copy it yourself.
+
+## Request a worker's chat
+
+Start the office with `--watch`, choose **Follow** and select the matching
+updates file. Select a bound worker and choose **Open chat**. The page
+selects a request you can copy to the original project coordinator. It
+contains the role and a check value tied to this project and journal.
+This development build can check the match locally. It cannot open the
+chat, read its messages or send anything.
+
+The control stays disabled in demos, imports and static snapshots.
+Changing workers, losing the feed or receiving a different binding clears
+the request. If the file is over 15 seconds old, check the observer and
+select **Follow** again after it resumes.
+
+## Switch projects offline
+
+From a second registered project, export a single snapshot to a new
+private filename. Use that project's journal.
+
+```sh
+alveo team office --root . --store "$STORE" --output "$PRIVATE/second.html" --snapshot
+```
+
+Open the project picker in the first office and choose
+`second.office.json`. This stops following the original project. An
+import is a static, unverified view. Return to the original office and
+select **Follow** again to resume updates. Project names and paths are
+omitted, so use recognizable private filenames.
+
+## Pick ready tasks from Spec Kit
+
+Ask in your coordinating chat, “Open the office for specs/001-site with
+ready tasks.” You can also create this private view directly.
+
+```sh
+alveo team office --root . --store "$STORE" --feature specs/001-site \
+  --output "$PRIVATE/site.html" --watch
+```
+
+1. Choose a worker, then **Plan a task**. Pick a **Ready task**. Check
+   the suggested role and the selected recipient. You can choose a
+   different worker before copying the request.
+2. Use **Select prompt**, copy the complete line starting with
+   `ALVEO office` and paste it into the original coordinator chat.
+   For parallel work copy one line per independent task and paste the
+   lines together. Each worker can take one task in the group.
+3. Check the recipients and actual task text in the coordinator's
+   preview. Confirm once for the group if correct. This requests text
+   proposals only. Code changes need a separately scoped plan.
+
+The list contains at most 32 eligible IDs from the first open wave.
+A task can be ready individually but incompatible with another selection.
+Pending calls and unresolved blockers can leave the list empty. The page
+cannot check current host availability. The coordinator [checks the group
+again](coordinator.md#validate-an-office-group) before handing it off.
+
+Without a feature, the office still offers a plain planning prompt.
+Use the development CLI and its matching project Skill for scoped requests.
+
+## Choose a view and stage an assignment
+
+Switch between **Isometric** and **Classic** without losing the selected
+employee. Select a character to inspect context warnings and filter recent
+activity. The animation illustrates recorded states and respects reduced
+motion preferences.
+
+In a feature-scoped office, drag a ready task to an eligible employee
+or select a task and choose the employee by keyboard or touch. Escape
+cancels the selection. Check the draft before copying it into the
+coordinator chat. A project change clears the selection. The demo
+contains fictional activity and disables task planning. Selecting a
+filtered reply moves keyboard focus to the employee it belongs to.

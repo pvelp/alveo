@@ -122,3 +122,22 @@ A default software profile resolves the five pinned AI-DLC phases plus Evolution
 Verify each operation with a successful local journey and a denial, stale input or unavailable dependency. Separate real host evidence from fixtures. No automatic publication or implicit grants.
 
 - **FR-005-030** Detect observable task-context inconsistencies on resume and offer a bounded recovery reminder for the existing employee chat. State the reason and next action, avoid unverified model diagnoses, and preserve approvals, identity and limits.
+
+- **FR-005-031** Summarize context per worker using observed checks, distinguish unknown from clean evidence and prepare same-thread recovery. Carry a current task checkpoint into a matching reviewed reassignment without independent sends.
+- **FR-005-032** Recommend specialist assignments for independent ready work, keep a specialist free for a better match and honor explicit choices. Show the decision basis without disclosing task text or adding confirmation steps.
+
+- **FR-005-033** Prepare one real Guided text assignment preview from a group of selected office tasks. Bind each choice to current project, feature, documents and journal. Require fresh host metadata and enforce normal scope, eligibility, capacity and approval checks.
+
+## US2 — Coordinating successive waves
+
+- **FR-005-034** P1. Show an advisory sequence from the selected Spec Kit checklist, respecting phase order, serial work, explicit references, parallel scope conflicts and recorded work. Distinguish missing tasks, unresolved approvals, cycles and ordering conflicts. Only a fresh eligible wave can reach ordinary assignment preview.
+- **SC-005-034** A pending dependency or approval prevents dispatch, including English and Russian dependency wording. A fresh read advances only after canonical progress. Forecasting never changes files, grants approval or reports a task done.
+- **FR-005-035** P1. Recompute Guided text suggestions from current host availability. Keep explicit eligible choices, prioritize disjoint work, select alternative idle workers when needed and respect project limits.
+- **SC-005-035** Refuse stale or unrelated host observations and ineligible choices. Show the decision basis without transcripts or host IDs. Existing review, Balanced grants and exact reservation remain separate.
+- **FR-005-036** P1. Extend coordination to automatic dependency execution, direct handoffs, conflict resolution, persistent monitoring, context recovery and PR/CI follow-up subject to explicit authority for each new effect. Require current inputs, scoped grants, verified progress, replay protection, stop controls and independent acceptance.
+- **SC-005-036** In an approved Balanced group the coordinator selects the next valid step, stops at host or owner boundaries, never repeats a reservation and refuses changed inputs. Independent new-file rows can be proposed together without expanding an existing grant. Owner-only observation must expose unresolved outcomes. Forecasts confer no authority.
+
+- **FR-005-037** P0 Let the coordinator resume the default private journal without copying a path. Show project check suggestions separately from run evidence. Keep custom locations explicit and never create a journal while reading.
+- **SC-005-037** Exercise startup, resume, status and missing state. Do not copy stack information into external calls, office previews or decision-only output.
+- **FR-005-038** P1 Bind a single explicit Balanced assignment to an owner-selected offline check. Preserve one repair, independent review, a fresh integrated run, separate acceptance and the original checkout.
+- **SC-005-038** Verify scoped requests, drift rejection, failed and successful tests and integrated patch from the installed wheel. Never infer execution authority from repository evidence.

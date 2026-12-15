@@ -16,7 +16,10 @@ DOCKER = {
 # ADR-045. List individual executable cases so a new local contract
 # in the same file is always mandatory until explicitly reviewed.
 PROVISIONED_EXECUTION = {
+    "tests/integration/test_project_balanced.py::test_installed_project_balanced",
     "tests/acceptance/test_astro_installed.py::test_real_astro_static_export",
+    "tests/acceptance/test_astro_installed.py::test_real_astro_content_collections",
+    "tests/acceptance/test_astro_balanced_installed.py::test_installed_astro_balanced",
     "tests/acceptance/test_start_installed.py::test_installed_balanced_delivery",
     "tests/contract/runtimes/test_astro.py::test_real_docker_protocol_fixture",
     "tests/contract/runtimes/test_frontend_browser.py::"

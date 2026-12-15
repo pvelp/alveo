@@ -5,12 +5,14 @@ import hashlib
 import io
 import json
 import os
+import platform
 import tarfile
 
 import pytest
 from typer.testing import CliRunner
 
 from alveo.cli import app
+from alveo.providers.runtimes import testbox, web_tools
 
 # A protocol double for the CLI, deliberately unrelated to the real compiler.
 _FAKE = b"""
@@ -202,3 +204,258 @@ def test_invalid_metadata_cannot_carry_arbitrary_data(site, field):
     value["packages"]["node_modules/astro"][field] = {"extra": {"private": "must not send"}}
     lock.write_text(json.dumps(value))
     invoke(args, error=True)
+
+
+_LOADER = "src/content.config.ts"
+_POST = "src/content/blog/post.md"
+_DRAFT = "src/content/blog/draft.md"
+_ASSERTIONS = {
+    "route": "/blog/",
+    "published": "Visible",
+    "draft": "Hidden",
+    "empty": "No posts",
+    "absent_routes": ["/blog/draft/"],
+}
+
+
+@pytest.fixture
+def collection(site, monkeypatch):
+    args, lock, _, _ = site
+    root = lock.parent
+    store = root.parent / "web"
+    store.mkdir(mode=0o700)
+    (root / _POST).parent.mkdir(parents=True)
+    (root / _POST).write_text("# Visible\nPRIVATE body")
+    (root / _DRAFT).write_text("# Hidden")
+    (root / _LOADER).write_text("export const collections = {}")
+    (root / "src/content/blog/unselected.md").write_text("PRIVATE unselected")
+    args = [*args, "--file", _LOADER, "--file", _POST, "--file", _DRAFT]
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("A preview or rejected request attempted an external action")
+
+    monkeypatch.setattr(web_tools, "_docker", forbidden)
+    monkeypatch.setattr(testbox, "_container", forbidden)
+    monkeypatch.setattr(web_tools, "_download", forbidden)
+    monkeypatch.setattr(
+        web_tools, "_cached", lambda location, selected: {p.name: b"fixture" for p in selected}
+    )
+    return [*args, "--collections", "--store", str(store)], root, store
+
+
+def _collections(args, data=_ASSERTIONS, *, deny=False):
+    body = json.dumps(data) if isinstance(data, dict) else data
+    result = CliRunner().invoke(app, args, input=body)
+    if deny:
+        assert result.exit_code == 2, (result.output, result.exception)
+        assert not result.stdout and "PRIVATE" not in result.output
+        assert "No such option" not in result.output
+        return
+    assert result.exit_code == 0, (result.output, result.exception)
+    return json.loads(result.stdout)
+
+
+def _offline_builds(monkeypatch, outputs, *, drift=None):
+    headers = []
+
+    def inspect(*args, timeout):
+        assert args[:2] == ("image", "inspect")
+        arm = platform.machine().lower() in {"arm64", "aarch64"}
+        return 0, b"linux/arm64\n" if arm else b"linux/amd64\n", b""
+
+    def container(root, payload, current, entry, timeout):
+        current()
+        assert {"--network=none", "--pull=never", "--read-only"} <= set(entry)
+        assert not any(arg.startswith(("--mount", "--volume", "-v")) for arg in entry)
+        headers.append(json.loads(payload.split(b"\n", 1)[0]))
+        if drift:
+            drift(len(headers))
+        current()
+        return outputs[len(headers) - 1]
+
+    monkeypatch.setattr(web_tools, "_docker", inspect)
+    monkeypatch.setattr(testbox, "_container", container)
+    return headers
+
+
+def test_collection_review_binds_two_offline_builds_and_only_selected_inputs(
+    collection, monkeypatch
+):
+    args, root, store = collection
+    plan = _collections(args)
+    assert plan["state"] == "preview" and plan["collection"] == _ASSERTIONS
+    assert plan["builds"] == ["populated", "empty"]
+    assert "PRIVATE" not in json.dumps(plan)
+    assert _collections(args, dict(reversed(list(_ASSERTIONS.items())))) == plan
+    expected = {
+        key: (root / key).read_text() for key in ["src/pages/index.astro", _LOADER, _POST, _DRAFT]
+    }
+    assert set(plan["files"]) == set(expected)
+    headers = _offline_builds(monkeypatch, [b"passed 3\n", b"passed 2\n"])
+    result = _collections([*args, "--approve-plan", plan["digest"]])
+    assert result == {"state": "passed", "digest": plan["digest"], "pages": 3, "empty_pages": 2}
+    populated, empty = headers
+    assert populated["sources"] == expected
+    assert empty["sources"] == {k: v for k, v in expected.items() if not k.endswith(".md")}
+    for header, variant in zip(headers, ("populated", "empty"), strict=True):
+        assert set(header["parser"]) == {"parse5", "entities"}
+        assert header["collection"] == {
+            **_ASSERTIONS,
+            "variant": variant,
+            "directories": ["src/content/blog"],
+        }
+        assert "PRIVATE unselected" not in str(header)
+    assert all((root / key).read_text() == value for key, value in expected.items())
+    assert not list(store.iterdir())
+
+
+def test_collection_checks_require_opt_in_and_complete_private_selection(collection, site):
+    args, root, _ = collection
+    sources = args[:-3]
+    nested = root / "web"
+    nested.mkdir(mode=0o700)
+    for incomplete in (
+        sources,
+        [*site[0], "--store", args[-1]],
+        [*sources, "--collections"],
+        [*sources, "--store", args[-1]],
+        [*args[:-1], str(nested)],
+        [*args[:-1], str(root.parent / "missing")],
+        [*args, "--file", _POST],
+    ):
+        _collections(incomplete, deny=True)
+    for required in ("src/pages/index.astro", _LOADER, _DRAFT):
+        i = args.index(required)
+        _collections(args[: i - 1] + args[i + 1 :], deny=True)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "src/content.config.js",
+        "src/content/config.ts",
+        "src/pages/content.config.ts",
+        "src/astro.config.mjs",
+        "src/content/blog/.hidden.md",
+        "src/content/blog/password.md",
+        "src/content/blog/example.mdx",
+        "src/content-alt/note.md",
+        "src/pages/note.md",
+        "src/content/../note.md",
+    ],
+)
+def test_collection_excludes_alternate_loaders_and_unapproved_markdown(collection, name):
+    args, root, _ = collection
+    file = root / name
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text("PRIVATE")
+    _collections([*args, "--file", name], deny=True)
+
+
+@pytest.mark.parametrize("target", [_LOADER, _POST])
+def test_collection_rejects_aliases_and_credential_text(collection, target):
+    args, root, _ = collection
+    path = root / target
+    path.write_text('const secret = "PRIVATE"')
+    _collections(args, deny=True)
+    path.write_text("safe")
+    peer = path.rename(root / "peer")
+    path.symlink_to(peer)
+    _collections(args, deny=True)
+    path.unlink()
+    os.link(peer, path)
+    _collections(args, deny=True)
+
+
+def test_collection_requires_exact_bounded_json_without_ambiguous_checks(collection):
+    args, _, _ = collection
+    for data in (
+        "",
+        b"\xffPRIVATE",
+        "NaN",
+        "[]",
+        '{"route":"/PRIVATE/",' + json.dumps(_ASSERTIONS)[1:],
+        json.dumps(_ASSERTIONS) + " " * 65536,
+        "[" * 10000,
+        {**_ASSERTIONS, "script": "PRIVATE"},
+        {**_ASSERTIONS, "published": ""},
+        {**_ASSERTIONS, "published": _ASSERTIONS["draft"]},
+        {**_ASSERTIONS, "draft": True},
+        {**_ASSERTIONS, "empty": "PRIVATE\nbody"},
+        {**_ASSERTIONS, "route": "/blog/../draft/"},
+        {**_ASSERTIONS, "route": "/%2e%2e/"},
+        {**_ASSERTIONS, "route": "//outside/"},
+        {**_ASSERTIONS, "route": "/blog/?query"},
+        {**_ASSERTIONS, "absent_routes": ["/blog/"]},
+        {**_ASSERTIONS, "absent_routes": ["/blog/draft/"] * 2},
+        {**_ASSERTIONS, "absent_routes": ["/draft.html"]},
+        {key: value for key, value in _ASSERTIONS.items() if key != "empty"},
+    ):
+        _collections(args, data, deny=True)
+
+
+def test_collection_does_not_transfer_an_approval_to_other_assertions_or_store(collection):
+    args, _, store = collection
+    approval = ["--approve-plan", _collections(args)["digest"]]
+    for change in (
+        {"published": "Changed"},
+        {"draft": "Changed"},
+        {"empty": "Changed"},
+        {"route": "/new/"},
+        {"absent_routes": ["/new/"]},
+    ):
+        other = {**_ASSERTIONS, **change}
+        assert _collections(args, other)["digest"] != approval[-1]
+        _collections(args + approval, other, deny=True)
+    store.rename(store.with_suffix(".before"))
+    store.mkdir(mode=0o700)
+    _collections(args + approval, deny=True)
+
+
+@pytest.mark.parametrize("change", [_LOADER, _DRAFT, "parser", "archive"])
+def test_collection_rechecks_the_reviewed_inventory(collection, site, monkeypatch, change):
+    args, root, _ = collection
+    approval = ["--approve-plan", _collections(args)["digest"]]
+    if change == "parser":
+        monkeypatch.setattr(web_tools, "_cached", lambda location, selected: {"parse5": b"fixture"})
+    elif change == "archive":
+        site[-1].write_bytes(b"PRIVATE")
+    else:
+        (root / change).write_text("PRIVATE changed")
+    _collections(args + approval, deny=True)
+
+
+@pytest.mark.parametrize("phase", [1, 2])
+def test_collection_rechecks_original_draft_during_both_builds(collection, monkeypatch, phase):
+    args, root, _ = collection
+    approval = ["--approve-plan", _collections(args)["digest"]]
+
+    def drift(index):
+        if index == phase:
+            (root / _DRAFT).write_text("PRIVATE changed")
+
+    headers = _offline_builds(monkeypatch, [b"passed 3\n", b"passed 2\n"], drift=drift)
+    _collections(args + approval, deny=True)
+    assert len(headers) == phase
+
+
+@pytest.mark.parametrize(
+    "outputs,variant",
+    [([b"failed\n"], "populated"), ([b"passed 3\n", b"failed\n"], "empty")],
+)
+def test_collection_reports_the_failed_build_without_partial_success(
+    collection, monkeypatch, outputs, variant
+):
+    args, _, _ = collection
+    digest = _collections(args)["digest"]
+    _offline_builds(monkeypatch, outputs)
+    result = _collections([*args, "--approve-plan", digest])
+    assert result == {"state": "failed", "digest": digest, "variant": variant}
+
+
+@pytest.mark.parametrize("report", [b"passed 0\n", b"passed 513\n", b"passed 1\nPRIVATE\n"])
+def test_collection_never_accepts_invalid_second_report(collection, monkeypatch, report):
+    args, _, _ = collection
+    digest = _collections(args)["digest"]
+    _offline_builds(monkeypatch, [b"passed 2\n", report])
+    _collections([*args, "--approve-plan", digest], deny=True)
