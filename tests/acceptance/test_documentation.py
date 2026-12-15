@@ -231,7 +231,39 @@ def test_installed_project_chat_protocol(wheel_cli, installed_command, tmp_path,
         {"action": "assign", "coordinator": coord, "threads": [thread], "request": "request.md"}
     )
     assert send["tool"] == "send_message_to_thread" and send["args"]["threadId"] == employee
-    thread["turn"] = next_turn
+    thread.update(turn=next_turn, status="active")
+    run(
+        *cli,
+        body={
+            "action": "observe",
+            "thread": thread,
+            "coordinator": coord,
+            "turnStatus": "inProgress",
+            "token": send["token"],
+        },
+    )
+    thread["status"] = "idle"
+    before = run(*cli, "--status")
+    for marker in (send["token"], None, create["token"]):
+        for task in (None, "request.md", "other.md"):
+            check = {
+                "coordinator": coord,
+                "thread": thread,
+                "turnStatus": "completed",
+                "marker": marker,
+                "task": task,
+            }
+            report = run(
+                "team", "resume", "--store", str(journal), "--check-turn", "--json", body=check
+            )
+            expected = set()
+            if marker != send["token"]:
+                expected.add("missing-marker" if marker is None else "wrong-marker")
+            if task == "other.md":
+                expected.add("wrong-task")
+            assert {issue["signal"] for issue in report["context"]} == expected
+            assert not report["accepted"] and send["token"] not in json.dumps(report)
+    assert run(*cli, "--status") == before
     assert observe(send)["state"] == "review"
     status = run(*cli, "--status")
     assert status["members"] == {"backend": employee} and not status["pending"]

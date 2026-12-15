@@ -28,3 +28,15 @@ coordinator modules.
 These checks establish local behavior only. The host supplies observations.
 No live chat, model, message, memory reset or permission change was tested.
 An absent warning cannot establish context quality or receipt validity.
+
+## Installed CLI
+
+The installed-wheel [project chat test](../../../tests/acceptance/test_documentation.py)
+uses one synthetic thread and one running assignment. It crosses three
+marker states (current, absent, previous) with three task statements
+(omitted, correct, different). The macOS ARM64 run with Python 3.13.8
+detected all seven deliberately inconsistent combinations and left both
+consistent combinations unflagged. Repeated checks preserved the pending
+status. The valid response reached review on the original thread with
+acceptance still false. These nine protocol cases share one assignment
+and cannot estimate how often a model loses context or recovers in practice.

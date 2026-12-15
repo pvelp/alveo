@@ -1,3 +1,4 @@
+from rich.text import Text
 from typer.testing import CliRunner
 
 from alveo.bootstrap.agent import guide
@@ -7,8 +8,10 @@ from alveo.cli import app
 def test_regular_assignment_does_not_require_spend_configuration() -> None:
     result = CliRunner().invoke(app, ["run", "batch", "--help"], terminal_width=160)
     assert result.exit_code == 0
-    assert "--assign" in result.output and "--parallel" in result.output
-    assert "--max-tokens" not in result.output and "--max-cost" not in result.output
+    # Typer styles the two leading dashes separately on CI terminals.
+    help_text = Text.from_ansi(result.output).plain
+    assert "--assign" in help_text and "--parallel" in help_text
+    assert "--max-tokens" not in help_text and "--max-cost" not in help_text
 
 
 def test_chat_guide_leaves_estimates_to_explicit_configuration() -> None:
