@@ -20,6 +20,18 @@ def uv_path():
     return Path(shutil.which("uv")).resolve(strict=True)
 
 
+@pytest.fixture(scope="module", autouse=True)
+def private_installer(tmp_path_factory):
+    # Hosted runners can put uv in a group-writable tool directory.
+    directory = tmp_path_factory.mktemp("installer").resolve()
+    binary = directory / "uv"
+    shutil.copyfile(uv_path(), binary)
+    binary.chmod(0o700)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("PATH", str(directory), prepend=os.pathsep)
+        yield
+
+
 def arguments(base, slot, wheel):
     return [
         str(slot),
@@ -73,6 +85,7 @@ def test_installed_wheel_update_and_separately_approved_rollback(tmp_path, distr
         env={
             **os.environ,
             "HOME": str(base),
+            "UV_CACHE_DIR": subprocess.check_output(["uv", "cache", "dir"], text=True).strip(),
             "UV_TOOL_BIN_DIR": str(base / "bin"),
             "UV_TOOL_DIR": str(base / "tools"),
         },

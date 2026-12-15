@@ -56,3 +56,14 @@ and feature digests identify the reviewed scope within the working tree.
 | `tests/integration/test_local_update.py` | `a3d1ff9ef6631f2965b1f725f71b50c8b277f2c193f467bba388affa17ab7425` |
 | `specs/011-release/spec.md` | `acd6c0548325de52de58ada4cc589e575510ce18dbd52e833779f31d23560ff7` |
 | `specs/011-release/plan.md` | `dfc598f4043a2c6a23573083047b91e6e8d2022ef214576323401a09e87f2bee` |
+
+## Hosted runner setup for T021 and T022
+
+The offline installation tests now resolve the prepared uv cache before
+switching HOME. The update fixture uses a private executable copy because
+the installer directory on a hosted runner can be group-writable.
+A local reproduction with a group-writable directory and no UV_CACHE_DIR
+failed the preview before the change. With the new fixture all 18 tests in
+`test_local_update.py` and `test_package_recovery.py` passed on macOS ARM64
+in 106.26 seconds, including the explicit refusal of a shared installer.
+The product's permission checks are unchanged.

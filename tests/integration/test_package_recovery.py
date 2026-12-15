@@ -202,6 +202,7 @@ def test_installed_update_preserves_info_and_rollback(tmp_path, distribution):
             env={
                 **os.environ,
                 "HOME": str(base),
+                "UV_CACHE_DIR": subprocess.check_output(["uv", "cache", "dir"], text=True).strip(),
                 "UV_TOOL_BIN_DIR": str(base / "bin"),
                 "UV_TOOL_DIR": str(base / "tools"),
             },
