@@ -1,10 +1,14 @@
 ![ALVEO](docs/assets/readme/alveo.svg)
 
-**English** / [Русский](README.ru.md) · [Start](#quick-start) · [Review](#code-review) · [Team](#agent-teams)
+**English** / [Русский](README.ru.md) · [Start](#quick-start) · [Office](#team-office) · [Context](#same-chat-recovery) · [Review](#code-review) · [Team](#agent-teams)
 
 **ALVEO is a local CLI for building software with AI agents.** Start with an idea, a Markdown request or a Spec Kit task. ALVEO suggests a team, gathers context and shows you a plan.
 
 You choose what to share, who reviews the work and which changes to accept.
+
+![ALVEO's offline office demo with six teammates and the frontend developer selected on T018](docs/assets/readme/office.png)
+
+*Development build · Simulated team. [Try the office locally](#team-office) without an account or project.*
 
 ## Quick start
 
@@ -20,17 +24,37 @@ Review one setup plan, including any tool downloads and chat greetings. Approve 
 
 [Start from chat](docs/cli-guide.md#start-from-a-project-chat) · [Create a Codex team](docs/cli-guide.md#keep-a-team-in-separate-codex-chats) · [Python](docs/cli-guide.md#develop-a-python-change-from-chat) · [Plain web](docs/cli-guide.md#develop-a-web-project-from-chat) · [React and static Next.js](docs/cli-guide.md#test-react-and-nextjs-with-playwright)
 
-### Check in with your team
+### One project, separate chats
+
+Keep the project conversation with the coordinator. Each specialist has a persistent Codex chat where you can ask questions directly. Once you approve a group, independent tasks with disjoint edits can run in parallel. The coordinator tracks the results and brings the patch back to you.
+
+![Balanced workflow from the project chat through parallel frontend and backend tasks, tests, independent review and a separate decision to apply the patch](docs/assets/readme/balanced.svg)
+
+### Team office
 
 > Where did we stop? Show the office, flag blockers and suggest who should take the next task.
 
-The [coordinator](docs/coordinator.md) reads the project journal. Ask “Is the backend still on the right task?” to [check for drift in the same chat](docs/coordinator.md#recover-context-in-the-same-chat). [See the retrieval measurements](specs/008-knowledge/evidence/context-rot.md). In the [pixel-art office](docs/office.md), select a teammate to see their work. Try the simulation without a project.
+Try the office with a fictional team. Run this command from the development build and open the new file in your browser.
 
 ```sh
 alveo team office --demo --output studio.html
 ```
 
-Open `studio.html` in your browser. For a registered team, ask to follow the office as the journal changes. The development build also supports [Astro checks](docs/astro.md), [browser screenshots](docs/visual-checks.md), [patch acceptance](docs/accept.md), [GitHub links](docs/github.md) and [Skill improvements](docs/daily-learning.md).
+Select a teammate in **Office** to see their assignment. Switch to **Tasks** and select a card to return to its owner. In this example, frontend is working on T018 and QA has a patch ready for T016.
+
+![Task board showing in-progress assignments, proposed changes, blockers and delivery in the same simulated team](docs/assets/readme/tasks.png)
+
+[Follow your project](docs/office.md#follow-your-project) to refresh the board from the private journal. The animation illustrates activity. Only recorded events change the status. Keep real exports private.
+
+### Same-chat recovery
+
+> Is frontend still working on T018? Check the original task and tell me what changed.
+
+The coordinator checks for changed inputs, missing new files and repeated test failures. When Codex has observed the running turn, the Skill can also check the reply marker and an explicitly named task. A warning helps you review the plan in the **original chat**. It never triggers a resend or resets the repair limit.
+
+![The coordinator compares the task with the journal and either continues checks or flags a mismatch for review in the same chat](docs/assets/readme/context.svg)
+
+[How the checks work](docs/coordinator.md#recover-context-in-the-same-chat) · [24 retrieval experiments](specs/008-knowledge/evidence/context-rot.md)
 
 ### Use the published alpha.2 CLI
 
@@ -133,7 +157,7 @@ Here's how the `software-engineering` starter team divides the work.
 
 ![The lead assigns work to analysts, architects, engineers and specialists in testing, security, operations and documentation. An independent reviewer checks the result.](docs/assets/readme/team.svg)
 
-The lead delegates work and the reviewer can send it back for changes. These roles follow [Anthropic's workflow patterns](https://www.anthropic.com/engineering/building-effective-agents). You can assemble and preview teams today. Automated team execution is on the roadmap.
+The lead delegates tasks and the reviewer can request changes. This division follows [Anthropic’s workflow patterns](https://www.anthropic.com/engineering/building-effective-agents). For execution in persistent Codex chats, use the [development workflow](#one-project-separate-chats).
 
 <details>
 <summary><strong>Explore five templates or create your own team</strong></summary>
@@ -160,10 +184,12 @@ The wizards produce drafts for review. Check the role versions and any capabilit
 
 | Tool | What you can do |
 | :--- | :--- |
+| [Web delivery](docs/visual-checks.md) | Run [Astro checks](docs/astro.md), inspect browser screenshots and [review a patch](docs/accept.md) before applying it. |
+| [GitHub](docs/github.md) | Link an issue or pull request to a project task. |
 | [Workspace](docs/cli-guide.md#bind-a-workspace) | Connect repositories and knowledge folders. Set agent permissions per project. |
 | [Task context](docs/cli-guide.md#inspect-a-workspace-task-context) | Inspect sources and estimate token usage before sending a task. |
 | [Skills and Powers](docs/power-catalog.md) | Package instructions and tools for a role and review requested permissions. |
-| [Evolution](docs/cli-guide.md#record-private-project-experience) | Capture a lesson and propose a Skill improvement for review. |
+| [Evolution](docs/daily-learning.md) | Capture a lesson and propose a Skill improvement for review. |
 | [MCP and AG-UI](docs/sidecar.md) | Read context and observe work in progress through a local service. |
 
 <details>

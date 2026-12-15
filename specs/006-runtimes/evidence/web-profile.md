@@ -157,3 +157,16 @@ SHA-256 of the scoped files over base the private development baseline.
 | `tests/contract/runtimes/test_web_runner.py` | `e4dfcaa377f8faf1862c9554a539dcc9f3f77f326efbf605d6f6ed97e2790095` |
 | `tests/integration/test_web_delivery.py` | `56d2004cd74897df7e49ffea8847591644852dfe7bc71e30308f711087045a89` |
 | `tests/acceptance/test_web_installed.py` | `b14fa53913892ec6fc1ef6712bd99f89bbc28882fca6913d5f983ae5f46d1a36` |
+
+## T030 · Registry preview and transport checks
+
+On 2026-12-15 the CLI contract checked the exact HTTPS tarball list,
+each nested package URL and the full digest-pinned Node image. The old
+substring assertion could pass on unrelated plan text. The transport
+test uses an instrumented HTTPS connection to require the fixed npm
+host, scoped package path and a single request. A 302 must fail without
+reading the body or following the redirect. All nine web tools cases
+passed locally. No network request was made by the transport test.
+
+Updated `tests/contract/runtimes/test_web_tools.py` SHA-256
+`b502196b204e1230ac7850bf5bcb227447d5acda76ca081ea6339d65787cf423`.

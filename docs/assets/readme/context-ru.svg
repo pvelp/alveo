@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="264" viewBox="0 0 1060 264" role="img" aria-labelledby="title">
+  <title id="title">Проверка задания перед продолжением в том же чате</title>
+  <rect width="1060" height="264" fill="#11131f" rx="20"/>
+  <defs>
+    <marker id="arrow" orient="auto" markerWidth="6" markerHeight="6" refX="5" refY="3">
+      <path d="M0 0 L6 3 L0 6Z" fill="#909dbc"/>
+    </marker>
+  </defs>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="26" y="35" text-anchor="start" font-weight="700" font-size="17" fill="#75f0c3">02   /   ТОТ ЖЕ ЧАТ</text>
+    <text x="1034" y="35" text-anchor="end" font-weight="400" font-size="18" fill="#b4bcd4">alveo team resume</text>
+    <path d="M306 152H386" fill="none" stroke="#909dbc" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M670 152H711V99H746" fill="none" stroke="#909dbc" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <path d="M670 152H711V205H746" fill="none" stroke="#909dbc" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+    <rect x="26" y="110" width="280" height="84" rx="13" fill="#202335" stroke="#8fc0ff" stroke-width="1.5"/>
+    <text x="166" y="145" text-anchor="middle" font-weight="700" font-size="22" fill="#8fc0ff">Текущее задание</text>
+    <text x="166" y="173" text-anchor="middle" font-weight="400" font-size="18" fill="#ecedf6">Роль, задача и файлы</text>
+    <rect x="388" y="110" width="282" height="84" rx="13" fill="#202335" stroke="#c1a8ff" stroke-width="1.5"/>
+    <text x="529" y="145" text-anchor="middle" font-weight="700" font-size="22" fill="#c1a8ff">Сверка с журналом</text>
+    <text x="529" y="173" text-anchor="middle" font-weight="400" font-size="18" fill="#ecedf6">Статус и метка ответа</text>
+    <rect x="748" y="57" width="286" height="84" rx="13" fill="#202335" stroke="#75f0c3" stroke-width="1.5"/>
+    <text x="891" y="92" text-anchor="middle" font-weight="700" font-size="22" fill="#75f0c3">Расхождений нет</text>
+    <text x="891" y="120" text-anchor="middle" font-weight="400" font-size="18" fill="#ecedf6">Продолжить проверки</text>
+    <rect x="748" y="163" width="286" height="84" rx="13" fill="#202335" stroke="#ff94a0" stroke-width="1.5"/>
+    <text x="891" y="198" text-anchor="middle" font-weight="700" font-size="22" fill="#ff94a0">Есть расхождение</text>
+    <text x="891" y="226" text-anchor="middle" font-weight="400" font-size="18" fill="#ecedf6">Сверить исходный план</text>
+  </g>
+</svg>

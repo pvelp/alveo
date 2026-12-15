@@ -30,3 +30,18 @@ The local check extracted four Mermaid fences and used mermaid.initialize and
 mermaid.render under Node 24.10.0, Playwright 1.58.2 and Chromium 145.0.7632.6.
 The local Mermaid bundle SHA-256 was
 `71dc54e481779b526de5e615c2eb00c99fa5acb75da9c5524d02e333d2fda89a`.
+
+## T006 · Office and coordinator views
+
+On 2026-12-15 the local development wheel exported a fictional six-person
+team with `alveo team office --demo --output studio.html`. Offline Chromium
+at 1280 pixels selected Frontend, captured Office and Tasks, and rendered
+both translations of the Balanced and same-chat diagrams. Both READMEs
+identify the simulation. The exports contain no real journal data.
+The source archive includes both PNGs and the SVGs.
+
+The documentation, web tools, release artifacts and Core distribution
+tests passed 38 cases together on macOS ARM64 with Python 3.13.8.
+The documentation tests check both languages for image references and
+validate the PNG signatures and SVG titles. Kingfisher scanned the
+rebuilt distribution without credential validation.

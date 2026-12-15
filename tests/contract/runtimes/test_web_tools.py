@@ -4,6 +4,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 
 import pytest
 from typer.testing import CliRunner
@@ -46,7 +47,10 @@ def test_preview_approval_drift_and_reuse(scope):
 
     p = invoke()
     assert p["state"] == "preview" and not calls and not list(store.iterdir())
-    assert "registry.npmjs.org" in str(p) and "@sha256:" in str(p)
+    archive = "https://registry.npmjs.org/one/-/one-1.0.tgz"
+    assert p["download"] == [archive]
+    assert [package["url"] for package in p["packages"]] == [archive]
+    assert re.fullmatch(r"docker\.io/library/node:24-bookworm-slim@sha256:[a-f0-9]{64}", p["image"])
     with pytest.raises(ValueError):
         web.provision(root, store, "wrong")
     assert not calls
@@ -123,3 +127,19 @@ def test_web_cannot_downgrade_python_or_run_an_unpinned_command(tmp_path, monkey
     for files in ({"app.py": "x=1"}, {"package.json": "{}"}, {"x.test.js": "console.log('x')"}):
         with pytest.raises(ValueError):
             testbox.run_tests(files, "web", current=lambda: None, store=tmp_path)
+
+
+def test_pinned_download_uses_registry_https_and_refuses_redirects():
+    from unittest.mock import patch
+
+    package = web.Package("@types/example", "1.2.3", "")
+    with patch.object(web.http.client, "HTTPSConnection", autospec=True) as connect:
+        conn = connect.return_value
+        response = conn.getresponse.return_value.__enter__.return_value
+        response.status = 302
+        with pytest.raises(ValueError, match="unavailable"):
+            web._download(package)
+        connect.assert_called_once_with("registry.npmjs.org", timeout=30)
+        conn.request.assert_called_once_with("GET", "/@types/example/-/example-1.2.3.tgz")
+        response.read.assert_not_called()
+        conn.close.assert_called_once_with()

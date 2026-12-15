@@ -268,3 +268,25 @@ def test_installed_project_chat_protocol(wheel_cli, installed_command, tmp_path,
     status = run(*cli, "--status")
     assert status["members"] == {"backend": employee} and not status["pending"]
     assert status["accepted"] is False
+
+
+@pytest.mark.parametrize(("readme", "suffix"), [("README.md", ""), ("README.ru.md", "-ru")])
+def test_readme_illustrates_the_current_office_and_chat_workflow(readme, suffix):
+    import xml.etree.ElementTree as ET
+
+    images = {
+        child.attrGet("src")
+        for token in MarkdownIt().parse((ROOT / readme).read_text())
+        for child in token.children or []
+        if child.type == "image"
+    }
+    for view in ("office", "tasks"):
+        name = f"docs/assets/readme/{view}.png"
+        assert name in images
+        assert (ROOT / name).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    for diagram in ("balanced", "context"):
+        name = f"docs/assets/readme/{diagram}{suffix}.svg"
+        assert name in images
+        svg = ET.parse(ROOT / name).getroot()
+        assert svg.findtext("{http://www.w3.org/2000/svg}title")
+        assert not svg.findall(".//{http://www.w3.org/2000/svg}script")
