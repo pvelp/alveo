@@ -52,18 +52,30 @@ class _Policy:
     registration: str
 
 
-def _policy(root: Path) -> _Policy:
+def _policy(root: Path, *, for_request: bool = False, chat_store: Path | None = None) -> _Policy:
     # Read the adoption lock and manifest from the same managed file version.
     with _project_root(_resolve_root(root)) as fd:
         raw, _ = _read_registration(fd)
     if raw is None:
         raise ValueError("Select a registered project.")
     manifest, provider, _ = _decode_registration(raw)
-    if provider != "spec-kit":
+    if for_request and (provider != "none" or manifest.project.kind != "software"):
+        raise ValueError("Select a registered software project without SDD.")
+    if not for_request and provider != "spec-kit":
         raise ValueError("Task batches require a registered Spec Kit project.")
     lock = _stored_lock(raw)
     preview = preview_packaged_team(manifest)
-    if (
+    chat_roles = None
+    if preview is None and chat_store is not None:
+        from alveo.orchestration.chat_team import binding, with_starter
+
+        plan = binding(root, chat_store, None)
+        if plan["registration"] != hashlib.sha256(raw).hexdigest():
+            raise ValueError("Check the selected team registration.")
+        preview = preview_packaged_team(with_starter(manifest))
+        assert preview is not None
+        chat_roles = tuple(plan["roles"])
+    elif (
         preview is None
         or lock is None
         or lock.packaged_team_sha256 != hashlib.sha256(_json_bytes(preview)).hexdigest()
@@ -72,15 +84,16 @@ def _policy(root: Path) -> _Policy:
     members, limits = preview["members"], preview["template_limits"]
     if not isinstance(members, list) or not isinstance(limits, dict):
         raise ValueError("The registered team is unavailable.")
-    roles = tuple(member["role"]["id"] for member in members)
+    roles = chat_roles or tuple(member["role"]["id"] for member in members)
     if len(set(roles)) != len(roles):
         raise ValueError("The registered team has ambiguous role IDs.")
     settings = manifest.team
     parallel = min(
         limits["max_parallel_agents"],
-        settings.max_parallel_agents or len(roles),
-        settings.max_total_agents or len(roles),
-        1 if settings.mode == "solo" else len(roles),
+        limits["max_total_agents"],
+        settings.max_parallel_agents or len(members),
+        settings.max_total_agents or len(members),
+        1 if settings.mode == "solo" else len(roles) + int(chat_roles is not None),
     )
     return _Policy(roles, parallel, manifest.dispatch_budget, hashlib.sha256(raw).hexdigest())
 
@@ -155,11 +168,13 @@ def _paths(summary: str) -> set[str]:
     return paths
 
 
-def select(root: Path, feature: str, store: Path, assignments: dict[str, str]) -> list[Selection]:
+def select(
+    root: Path, feature: str, store: Path, assignments: dict[str, str], *, chat: bool = False
+) -> list[Selection]:
     """Check assignments against one snapshot and pin each task for individual rechecks."""
     if not assignments:
         raise ValueError("Select at least one task.")
-    policy = _policy(root)
+    policy = _policy(root, chat_store=store if chat else None)
     if not set(assignments.values()) <= set(policy.roles):
         raise ValueError("Use roles from the project's registered team.")
     _check_budget(policy.budget, len(assignments))

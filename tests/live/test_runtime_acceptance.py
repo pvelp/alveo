@@ -170,6 +170,86 @@ def test_full_campaign_rechecks_every_output(tmp_path):
         campaign_receipts(tmp_path, plan)
 
 
+@pytest.mark.parametrize("copy", [False, True])
+def test_campaign_rejects_reused_outputs_across_profiles(tmp_path, copy):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from alveo.quality.live import campaign_receipts
+
+    keys = Ed25519PrivateKey.generate(), Ed25519PrivateKey.generate()
+    for profile in ("codex", "speckit-codex", "work-codex"):
+        _, other, sign_other = signed(tmp_path, profile, identities=keys)
+        (tmp_path / f"{profile}.json").write_bytes(sign_other(other))
+    plan, record, sign = signed(tmp_path, "skill-codex", identities=keys)
+    envelope = tmp_path / "skill-codex.json"
+    envelope.write_bytes(sign(record))
+    assert len(campaign_receipts(tmp_path, plan, profile="core-codex")) == 4
+    source = tmp_path / "codex-scope-denial"
+    output = tmp_path / "skill-codex-scope-denial" if copy else source
+    if copy:
+        output.write_bytes(source.read_bytes())
+    record.checks["scope-denial"] = record.checks["scope-denial"].model_copy(
+        update={"path": output.name, "sha256": hashlib.sha256(output.read_bytes()).hexdigest()}
+    )
+    envelope.write_bytes(sign(record))
+    with pytest.raises(ValueError, match="distinct"):
+        campaign_receipts(tmp_path, plan, profile="core-codex")
+
+
+@pytest.mark.parametrize("metadata", ["campaign.json", "skill-codex.json"])
+def test_campaign_metadata_cannot_substitute_for_observed_output(tmp_path, metadata):
+    plan, record, sign = signed(tmp_path)
+    data = plan.model_dump_json().encode()
+    (tmp_path / metadata).write_bytes(data)
+    record.checks["artifact"] = record.checks["artifact"].model_copy(
+        update={"path": metadata, "sha256": hashlib.sha256(data).hexdigest()}
+    )
+    with pytest.raises(ValueError):
+        verify_observation(tmp_path, plan, "codex", sign(record))
+
+
+@pytest.mark.parametrize("profile", ["core", "core-codex"])
+@pytest.mark.parametrize(
+    "claim",
+    [
+        {"status": "pass"},
+        {"status": "not-run", "receipt": "d" * 64},
+    ],
+)
+def test_scenario_verifier_rejects_live_claims_outside_selected_profile(profile, claim):
+    from alveo.quality.profiles import live_profiles, verify_suite
+    from alveo.quality.scenarios import JOURNEYS, summarize
+
+    candidate = "a" * 64
+    outcomes = {path: ("pass",) for files in JOURNEYS.values() for path in files}
+    observations = inspect_local(search_path="")
+    receipts = {name: hashlib.sha256(name.encode()).hexdigest() for name in live_profiles(profile)}
+    for name, digest in receipts.items():
+        observations[name].update(status="pass", receipt=digest)
+    report = {
+        "schema_version": 1,
+        "candidate": candidate,
+        "after": candidate,
+        "profile": profile,
+        "local_journeys_complete": True,
+        "partial_collection": False,
+        "excluded_tests": {},
+        "pytest_exit": 0,
+        "required_observations": sorted(receipts),
+        "campaign_status": "verified" if receipts else "not-run",
+        "observations": observations,
+        "files": {path: {"pass": 1} for path in outcomes},
+        "journeys": [
+            summarize(index, outcomes, before=candidate, after=candidate).model_dump(mode="json")
+            for index in JOURNEYS
+        ],
+    }
+    verify_suite(json.dumps(report).encode(), profile, candidate, receipts)
+    observations["claude-code"].update(claim)
+    with pytest.raises(ValueError):
+        verify_suite(json.dumps(report).encode(), profile, candidate, receipts)
+
+
 def test_incomplete_campaign_reports_missing_and_invalid_without_disclosure(
     tmp_path, monkeypatch, capsys
 ):

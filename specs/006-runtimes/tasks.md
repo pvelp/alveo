@@ -46,3 +46,34 @@
 - [x] T022 [US4] Connect T019–T021 to the approved exchange and CLI, verify both client orders and stale or repeated actions, document operator usage. [Evidence](evidence/code-delivery.md)
 
 - [x] T023 [US4] FR-006-013 — Verify Desktop 0.89.0 alongside 0.88.0, including version drift and the installed offline probe. [Evidence](evidence/desktop-089.md).
+
+## US4 — Persistent Codex code work (P0)
+
+- [x] T024 [P] [US4] FR-006-015, SC-006-007 — Build private Git materialization in src/alveo/providers/runtimes/chat_worktree.py and verify isolation, patches and real parallel worktrees in tests/contract/runtimes/test_chat_worktree.py. [Evidence](evidence/chat-code.md).
+- [x] T025 [P] [US4] FR-006-015, SC-006-007 — Reuse Python scope and proposal contracts in src/alveo/providers/runtimes/chat_code.py. Test screened input, disjoint writes, repairs, review and combined snapshots in tests/contract/runtimes/test_chat_code.py. [Evidence](evidence/chat-code.md).
+- [x] T026 [US4] FR-006-015, SC-006-007 — Connect T025 to src/alveo/orchestration/project_chats.py and chat_protocol.py. Exercise exact assignment, typed receipts, privacy and restart in tests/integration/test_chat_delivery.py. [Evidence](evidence/chat-code.md).
+- [x] T027 [US4] FR-006-016, SC-006-008 — After T024 and T026 implement approved offline test claims, review, repair and integration in src/alveo/orchestration/chat_delivery.py. Test races, failures and fresh revisions in tests/integration/test_chat_delivery.py. [Evidence](evidence/chat-code.md).
+- [x] T028 [US4] FR-006-016, SC-006-008 — After T027 document the flow in src/alveo/catalog/skills/alveo/SKILL.md and docs/cli-guide.md. Verify installed behavior, local Git and Docker results and independent review in evidence/chat-code.md. [Evidence](evidence/chat-code.md).
+
+## US4 — Web projects in persistent chats (P0)
+
+- [x] T029 [P] [US4] FR-006-017, SC-006-009 — Extend code_contract.py, chat_code.py and chat_worktree.py under src/alveo/providers/runtimes for explicit web scopes. Exercise Python isolation, aliases, repair and patch checks in tests/contract/runtimes/test_web_scope.py. [Evidence](evidence/web-profile.md).
+- [x] T030 [P] [US4] FR-006-018, SC-006-010 — Pin and provision the image and verified archives in src/alveo/providers/runtimes/web_tools.py. Verify safe reuse, substitution and approvals in tests/contract/runtimes/test_web_tools.py. [Evidence](evidence/web-profile.md).
+- [x] T031 [P] [US4] FR-006-018, SC-006-010 — Implement the fixed Node runner under src/alveo/providers/runtimes/web_runner.cjs. Verify HTML, CSS, JS, TS and test outcomes with synthetic cases. [Evidence](evidence/web-profile.md).
+- [x] T032 [US4] FR-006-017, FR-006-018, SC-006-009 — After T029 through T031 connect testbox.py to the new runner and bind chat_delivery.py to the approved profile throughout each revision. Test dispatch, repair, review and integration in tests/integration/test_web_delivery.py. [Evidence](evidence/web-profile.md).
+- [x] T033 [US4] FR-006-017, FR-006-018, SC-006-010 — After T032 verify packaging and offline Docker on a synthetic website in tests/acceptance/test_web_installed.py. Update the Skill, docs/cli-guide.md, notices and independent review evidence. [Evidence](evidence/web-profile.md).
+
+## US4 — React and Next.js browser delivery (P0)
+
+- [x] T034 [P] [US4] FR-006-019, SC-006-011 — Validate framework files and immutable browser cases in src/alveo/providers/runtimes/code_contract.py and chat_code.py. Cover profile isolation and invalid inputs. [Evidence](evidence/frontend.md).
+- [x] T035 [P] [US4] FR-006-020, SC-006-011 — Prepare verified profiles in src/alveo/providers/runtimes/web_tools.py and src/alveo/cli/project_chats.py. Test preview, integrity and reuse. [Evidence](evidence/frontend.md).
+- [x] T036 [P] [US4] FR-006-020, SC-006-012 — Implement offline React and Next.js builds in src/alveo/providers/runtimes/frontend_build.cjs. Exercise real production builds and failures. [Evidence](evidence/frontend.md).
+- [x] T037 [P] [US4] FR-006-021, SC-006-012 — Implement isolated Chromium scenarios in src/alveo/providers/runtimes/frontend_browser.cjs. Exercise interactions, device, motion and negative checks. [Evidence](evidence/frontend.md).
+- [x] T038 [US4] FR-006-019 through FR-006-021, SC-006-011 — After T034–T037 connect src/alveo/providers/runtimes/testbox.py and src/alveo/orchestration/chat_delivery.py. Verify bounded transfer, freshness, repair, review and combined verification. [Evidence](evidence/frontend.md).
+- [x] T039 [US4] FR-006-019 through FR-006-021, SC-006-012 — After T038 verify the wheel in tests/acceptance/test_frontend_installed.py. Update Skill, docs/cli-guide.md, notices and independent review evidence. [Evidence](evidence/frontend.md).
+
+## Daily work and team operations
+
+- [x] T040 FR-006-022 — P1.14 Derive test and browser scenarios for review from expected behavior without accepting untrusted commands. [Evidence](evidence/visual-checks.md).
+- [x] T041 FR-006-023 — P1.16 Verify lockfile dependencies and provision a bounded static Astro build from cached packages in isolated Docker. [Evidence](evidence/astro.md).
+- [x] T042 FR-006-024 — P1.17 Capture private Playwright screenshots for visual review and retain no shared image content. [Evidence](evidence/visual-checks.md).

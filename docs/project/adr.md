@@ -833,3 +833,314 @@ an enforceable per-turn cost ceiling. Enforce counts and concurrency locally.
 Refuse monetary or token ceilings that cannot be guaranteed. The owner
 configures the external agent's actual permissions and provider spending
 controls. No live dispatch or account changes are authorized by this ADR.
+
+## ADR-035 — Chat-assisted project connection
+
+The owner selected the P0 chat workflow on 2026-12-14. Use reversible CLI
+composition over the existing bootstrap, diagnostic and registry interfaces.
+Keep the goal and clarifications in the initiating chat. Pass only structured
+choices to ALVEO. The coordinator can use the packaged guide immediately
+or offer a separately reviewed project-local Codex Skill. Never change global
+client configuration, edit existing instructions or start agents at setup.
+The current chat coordinates. Host subagent threads depend on explicit
+delegation and host support. OpenBot recipients stay in OpenBot.
+
+Keep discovery observational. Use a local recipient count when available,
+with explicit recipient selection deferred to the existing delivery flow.
+Distinguish Codex UI from the pinned CLI and installed clients from verified
+execution. Reuse the software starter or solo mode. Suggest relevant members
+and release-pinned Superpowers practices without installing or authorizing
+them. The registration remains the only source of project configuration.
+Keep ADR-033 and ADR-034 consent boundaries for external messages.
+
+## ADR-036 — Coordinator assignments and task-scoped Codex subagents
+
+Owner-approved on 2026-12-14 under the constitution and ADR-035.
+Route an existing task to one accountable team role. A direct owner request
+to an employee follows the same task boundary. The employee can propose a
+single level of independent, parallel subtasks. Keep the parent task as
+the sole acceptance unit. Return results to its employee for integration,
+then report checks, gaps and blockers to the coordinator. Keep approval and
+independent review separate from delegation.
+
+In Codex UI use the host's supported subagent tools from the project Skill.
+One explicit delegation request may cover the displayed group under the
+parent. Recheck the parent and plan before launch. Use only a host allowed
+by the owner for the task. Limit concurrency to project settings. Do not
+allow recursive spawning, grant additional permissions, or infer approval
+from repository text. If independence, host support or scope is unclear,
+work sequentially or stop. Subagent threads are temporary. No new persistent
+chat, external account, direct CLI dispatch or OpenBot transport is implied.
+Keep the existing OpenBot approval flow under ADR-034.
+
+Do not ask for monetary or token estimates in the ordinary chat workflow.
+Keep explicit existing restrictions enforceable. A parent with unsupported
+hard limits cannot delegate through this path. This change does not repeal
+the security, concurrency or approval rules.
+
+## ADR-037 — Persistent Codex project chats
+
+Owner-approved on 2026-12-14. Extend ADR-035 and ADR-036 with explicit owner
+authority to create project chats and send an exact batch of assignments.
+The initiating chat coordinates. The installed ALVEO Skill uses the host's
+project, thread, messaging and observation tools. The local CLI validates
+the plan, selects and pins tasks, and records host receipts. No private UI
+database access, new server, ambient account access or background polling.
+A CLI session alone cannot open sidebar chats.
+
+One owner confirmation covers the displayed roster and its exact opening
+messages. Reuse explicitly selected existing threads or previously bound
+IDs. Require explicit permission for each displayed assignment batch.
+Do not act on permission from another chat. Only use the selected local
+project and its registered roles. The same role may receive successive
+tasks. Keep one unresolved assignment per role and task. Use independent
+ready Spec Kit tasks or a local Markdown request. Keep tool use, direct
+code edits, acceptance and temporary delegation under separate controls.
+Start with text proposals in the approved project context. A role is not
+a sandbox.
+
+Use the existing private journal for validated project and thread identities,
+reservations, progress and result references. Never journal raw chat history.
+Treat the host as the source for thread identity and responses. Display
+unmatched activity separately from a correlated result. Reject replay,
+stale inputs and cross-project receipts. Reconcile unknown effects before
+further dispatch. Recheck state on demand and during an active coordinator
+turn. Restoring a chat binding never authorizes a new send.
+
+## ADR-038 — Scoped code work from persistent Codex chats
+
+Owner-approved on 2026-12-14. Extend ADR-037 through the
+existing ADR-029 Python file contract and offline unittest profile.
+Keep text assignment as the default. One explicit opt-in plan per group
+names the tasks, employee chats, editable and new files, read-only context,
+private location and exact messages. Reject overlapping writes or writes
+into another assignment's inputs. The host still needs explicit permission
+for every displayed send group, including review and repair. Installing
+a Skill grants nothing.
+
+Use ALVEO as the file and test broker. A developer returns complete changed
+files within the approved scope. Bind that receipt to the current source,
+project, task, employee and host turn. Store code and findings separately
+from journal metadata in owner-only, content-addressed storage. With
+approval of the exact change and test profile, materialize it in a private
+Git worktree backed by an isolated repository containing only selected
+files. Run the fixed local Docker test profile offline against these bytes.
+Use separate worktrees for independent jobs. Do not copy the checkout,
+use its Git configuration, run agent shell commands or expose host mounts.
+Worktrees organize edits. The broker and container enforce the boundary.
+
+After tests, automatically prepare a review for a distinct registered
+reviewer chat, or a repair for the responsible developer on failure.
+Include the exact tested change and outcome in review. Bind requested
+repairs to the prior attempt. Require fresh tests and review after any
+change. A chat verdict is advisory and does not prove account separation.
+Block duplicate calls, changed inputs, stale receipts and uncertain effects.
+
+With separate owner approval combine only passing, positively reviewed,
+compatible changes into a fresh private integration worktree. Retest the
+combined snapshot and offer the resulting patch and evidence on success.
+Never update the user's checkout, commit to their branch, push, publish
+or mark a task done. Applying the patch requires an independent owner
+decision. Existing text-only history and the ADR-029 cross-client path
+retain their original permissions. Other language profiles require
+separate verified runners.
+
+## ADR-039 — Offline web checks for persistent chats
+
+Owner-approved on 2026-12-14. Extend ADR-038 with an explicit
+`web` profile for scoped JavaScript, TypeScript, HTML and CSS. Keep
+Python as the default. Do not extend the older cross-client grants.
+Keep the same distinct author and reviewer, per-group and per-execution
+approval, private worktrees, stale handling and patch-only delivery.
+Reject mixed profiles, project manifests, arbitrary commands and npm
+lifecycle scripts. Require an explicit Node test suite. Type-check
+TypeScript, build local browser entries and styles, check HTML references
+and run the tests. This profile targets self-contained sites and Node
+modules. Browser automation and projects requiring their own dependency
+installation need separate authority.
+
+Use the official Node 24 Debian slim image pinned by immutable digest.
+Prepare it separately with a reviewed local command. Provision only a
+fixed list of public npm archives pinned by version and SHA-512 for the
+TypeScript compiler, Node types, browser bundler and HTML parser and
+their required dependencies. Show exact downloads before approval. Use
+no project files, credentials, repository configuration or install
+scripts during provisioning. Keep the tool cache owner-private. Verify
+its bytes before use and bind the tool and runner identity to approvals.
+Never download on assignment or test.
+
+Execute the fixed runner in a disposable non-root, network-disabled
+container with resource limits and no host mounts. Send only selected
+files and verified tools to the local engine. Keep untrusted output out
+of logs. Reject missing tools, zero tests, skips, errors, false success
+and unverifiable results. Report results as advisory. Repeat all checks
+on repair and integration. No publication or real chat sends are implied.
+
+## ADR-040 — React and Next.js browser checks in project chats
+
+Owner-approved 2026-12-15 for implementation and synthetic local Docker verification. Extend ADR-038 and ADR-039 with opt-in `react`
+and `next` profiles. Preserve the existing profiles and approvals. Use
+React 19 with a conventional client entry, or a Next.js 16 production
+static export with App or Pages Router. Run real Playwright Chromium
+on the generated site in a second disposable container. Use owner-selected,
+read-only declarative browser scenarios and built-in layout and error
+checks. Test desktop and mobile layouts and reduced motion. Do not execute
+project Playwright configuration, package scripts or supplied test code on
+the host. Keep preview, revalidation, repair, independent review, combined
+retest and patch-only delivery. No new access to chats or projects.
+
+Provision pinned official images and a fixed set of verified npm
+archives separately on approval. Use the existing owner-private store.
+No host installation or project dependency resolution. Never use user
+profiles, credentials, mounts, external networks or published ports during
+execution. Builds may execute selected project modules. Treat the build
+output as untrusted static bytes with explicit size and path limits.
+Transfer only static output to the browser with the original immutable
+scenario. No executable build tools or server state cross that boundary.
+Use a fresh non-root, resource-limited Docker sandbox per phase. Chromium
+runs inside this boundary without assuming a second browser sandbox.
+Allow only a synthetic site origin and fail on unexpected requests.
+No browser access to the Internet or the host's data. Do not expose raw
+diagnostics, page data or screenshots to chat. Results remain advisory.
+No arbitrary SSR service, real user site, live model calls or release
+are authorized by local qualification.
+
+Retain the simpler web profile for plain websites. Reusing the host's
+browser or running npm install in a checkout would expose user state
+and allow uncontrolled scripts. A single container would let a build
+change the browser check. Review this decision before expanding to
+arbitrary dependencies, dynamic servers or external destinations.
+
+## ADR-041 — Chat-first startup and bounded Balanced delivery
+
+Owner-approved 2026-12-15. Extend ADR-035 through ADR-040 for the new start
+path. Preserve legacy commands and project settings. Default new starts
+to Balanced. Guided remains available. No unrestricted mode or service.
+
+The current Codex conversation converts the owner's idea into a structured
+request. The installed CLI prepares a single read-only preview covering
+registration, a project-local ALVEO Skill, verified bundled practices by
+role, selected team, new brief, architecture and Markdown work where
+appropriate, a private journal outside the checkout, selected pinned test
+tools and optional local Codex employee chat creation. Show recipients,
+the exact greeting template, tool inventory, missing setup and changes.
+An approved matching plan can perform those named operations once. The
+host executes only freshly reserved native calls. No global installation
+hook, external model request, user file replacement, second backlog or
+silent network fallback. Reuse existing provider ownership. On partial
+execution report effects, re-preview, preserve user work and never retry
+uncertain operations.
+
+Balanced accepts a reviewed assignment plan separately when recipients,
+tasks and scoped files are known. Allow the coordinator to continue the
+same approved group through fixed local tests, a distinct bound reviewer,
+one repair per task by the original author, retest and combined patch
+generation without asking again for each substep. Pin the task, tools,
+files, host, group and allowed recipients. Stop on changes, uncertainty,
+new permissions or exhausted repair authority. Never apply the patch,
+close tasks, create subagents, broaden data access, publish or accept work
+under this grant. Guided retains the separate per-step decisions.
+Only synthetic dialogue and local isolated fixtures are authorized for
+development. Live accounts and actual publication require owner decisions.
+
+For new Balanced starter registrations preview a maximum of one repair.
+For an existing registration preserve its tighter limit, including zero.
+The intent for a new roster binds the greeting except for its generated
+one-shot correlation token. Recheck the actual reservation against that
+intent. Prefer the existing private journal for any registered project.
+
+### Existing registrations without a team
+
+Owner-approved amendment 2026-12-15. Some existing OpenBot projects select a specification
+provider but have no team template. When the owner explicitly requests
+Codex employees for such a non-solo project, allow a chat-only starter
+binding in the private journal. Pin the root, original registration
+instance, team definition, journal and selected employee IDs. Revalidate
+these before chat work. Do not edit the existing registration, change
+the default runtime, grant OpenBot batch privileges or extend a solo
+project. Omission retains coordinator-only access. Replacing the project
+or journal or changing the approved team invalidates this binding.
+
+## ADR-042 — Automatic planning for bounded code tasks
+
+Accepted 2026-12-15 as a reversible implementation of the owner's request
+for more automatic decisions within ADR-041. The first live group exposed
+a mismatch between a full Astro milestone and a standalone test profile.
+
+Let the coordinator request a code plan from one ready Spec Kit row.
+Infer only new source and test paths named in that row. Choose an idle
+developer and either Python unittest or standalone web. Reuse the normal
+role policy, task binding, path checks, independent reviewer and exact
+group approval. Never infer permission to read an existing source,
+modify the backlog, execute a package script, send or accept work.
+Keep explicit scopes for existing files, other runtimes and parallel groups.
+
+Stop a code assignment that explicitly needs Astro configuration or
+an Astro build unavailable in the selected runner. Explain how to split
+the work before any host call. Mentioning a separately tested framework
+in prose alone is insufficient to infer a build requirement. This is a
+bounded preflight, not a proof of natural-language task completeness.
+No new execution profile, stored event format or increased repair budget.
+
+## ADR-043 — Daily coordination and the team office
+
+Accepted for reversible read-only planning and visualization, 2026-12-15.
+Keep tasks, role selection, workload and host coordination independent of
+the project's programming language. Use the existing locked project
+journal as ground truth. Derive a compact resume view, next actions and
+staffing recommendations. Host conversations interpret natural language.
+Never mistake a recommended operation for authorization. The current
+host remains responsible for native tool availability and owner consent.
+
+Render an offline, script-contained office from a minimized projection.
+Use original game artwork, local motion, keyboard controls and reduced
+motion. Show recorded events separately from illustrative movement.
+Omit private source text, paths, prompts, host identifiers and tokens.
+A portable snapshot can display recorded transitions and a labeled
+example. No network, clipboard writes, device tracking or project changes.
+
+## ADR-044 — Additional execution and observation boundaries
+
+Approved 2026-12-15 for implementation and local synthetic checks. Keep the existing isolated runner for each test
+contract. Support reviewed npm lock inventories and a static Astro
+build in offline Docker, using only approved integrity-verified local
+packages. No host scripts, install hooks, network in the build or mounts
+of the user checkout. Supply explicit browser scenarios and opt-in
+private screenshots. Never include image bytes in the shared log.
+
+Offer a foreground local observer for background coordination while
+the owner keeps it running. Read-only snapshots may refresh automatically.
+No auto-start, remote listener or unattended model sends. Existing human
+approval of an exact group remains mandatory. Plan acceptance of verified
+patches separately with a digest and stale-input checks. Actual writing
+to a checkout, GitHub operations, cross-project imports and activating
+improved Skills remain separate owner decisions. No live use or change
+to the site is authorized by implementation approval.
+
+The owner approved an exact, separate patch application decision. Require
+a fresh digest check, keep recoverable originals for replacements and
+refuse a stale, conflicting or interrupted application. Exercise only on
+disposable checkouts. A separate local qualification exception allows
+fetching the six missing Linux ARM64 npm archives identified in the Astro
+evidence into temporary storage with lockfile verification. No other
+downloads, remote operations or application to the blog are authorized.
+
+## ADR-045 — Explicit optional execution checks for Core
+
+Approved by the owner on 2026-12-15. Apply ADR-027 to the additional
+execution environments. Keep clean installs, previews, contract and
+failure tests in Core. Separate desktop Chromium, actual Docker tests and
+provisioned Astro or web execution from their installed previews. Report
+every excluded execution case by identity. Full retains all of them.
+Unexpected skips still block Core. No change to release or signing authority.
+
+## ADR-046 — Same-chat context recovery
+
+Accepted for reversible local diagnostics on 2026-12-15. Keep the existing
+role and thread. Derive attention signals from journal evidence and current
+source validation. Report a suspected mismatch, never a diagnosis of the
+model's memory capacity. Prepare a bounded reminder and require fresh
+validation against current authority. Never resend automatically, replenish
+an exhausted group, open a replacement thread, copy raw transcripts or
+turn an observation into approval. Distinguish retrieval stress measurements
+from model behavior. Keep the original paired benchmark and its references.

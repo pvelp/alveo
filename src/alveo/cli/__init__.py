@@ -9,14 +9,23 @@ from typer._completion_classes import completion_init
 from typer._completion_shared import get_completion_script
 
 from alveo.cli._output import JsonOutput, ProjectRoot, emit, fail
+from alveo.cli.accept import accept as accept_command
+from alveo.cli.astro import astro as astro_command
 from alveo.cli.audit import app as audit_app
 from alveo.cli.bootstrap import app as bootstrap_app
 from alveo.cli.brief import brief as brief_command
+from alveo.cli.connect import connect as connect_command
+from alveo.cli.coordinator import resume as resume_command
+from alveo.cli.daily_learning import improve, transfer
 from alveo.cli.diagnostics import environment_report, product_version
+from alveo.cli.github import github as github_command
 from alveo.cli.hooks import app as hooks_app
 from alveo.cli.knowledge import app as knowledge_app
 from alveo.cli.learning import app as learning_app
+from alveo.cli.office import office as office_command
 from alveo.cli.openbot import app as openbot_app
+from alveo.cli.project_chats import chat as chat_command
+from alveo.cli.project_chats import web as web_command
 from alveo.cli.recovery import app as recovery_app
 from alveo.cli.registry import app as registry_app
 from alveo.cli.runs import app as run_app
@@ -24,7 +33,9 @@ from alveo.cli.runtimes import app as runtime_app
 from alveo.cli.sidecar import app as sidecar_app
 from alveo.cli.skills import app as skills_app
 from alveo.cli.solo import app as solo_app
+from alveo.cli.start import start_command
 from alveo.cli.task_updates import app as task_updates_app
+from alveo.cli.visual_checks import checks as checks_command
 from alveo.cli.wizard import agent_app, team_app
 from alveo.cli.workflows import app as workflow_app
 from alveo.cli.workspace import app as workspace_app
@@ -42,17 +53,29 @@ app = typer.Typer(
 )
 config_app = typer.Typer(no_args_is_help=True, help="Validate project manifests.")
 project_app = typer.Typer(no_args_is_help=True, help="Inspect canonical project context.")
+project_app.command(name="github")(github_command)
 app.add_typer(project_app, name="project")
 app.add_typer(run_app, name="run")
 app.add_typer(workspace_app, name="workspace", rich_help_panel=_PROJECT_CONFIGURATION)
 app.add_typer(config_app, name="config", rich_help_panel=_PROJECT_CONFIGURATION)
 app.add_typer(bootstrap_app, name="bootstrap", rich_help_panel=_PROJECT_CONFIGURATION)
+app.command(name="connect")(connect_command)
+app.command(name="start")(start_command)
 app.command(name="brief", rich_help_panel=_PROJECT_CONFIGURATION)(brief_command)
 app.add_typer(agent_app, name="agent", rich_help_panel=_AGENT_TOOLS)
+team_app.command(name="astro")(astro_command)
+team_app.command(name="office")(office_command)
+team_app.command(name="resume")(resume_command)
+team_app.command(name="checks")(checks_command)
+team_app.command(name="accept")(accept_command)
+team_app.command(name="chat")(chat_command)
+team_app.command(name="web")(web_command)
 app.add_typer(team_app, name="team", rich_help_panel=_AGENT_TOOLS)
 app.add_typer(workflow_app, name="workflow", rich_help_panel=_AGENT_TOOLS)
 app.add_typer(registry_app, name="registry", rich_help_panel=_AGENT_TOOLS)
 app.add_typer(knowledge_app, name="knowledge", rich_help_panel=_AGENT_TOOLS)
+learning_app.command(name="improve")(improve)
+learning_app.command(name="transfer")(transfer)
 app.add_typer(learning_app, name="learning", rich_help_panel=_AGENT_TOOLS)
 app.add_typer(skills_app, name="skills", rich_help_panel=_AGENT_TOOLS)
 app.add_typer(task_updates_app, name="tasks", rich_help_panel=_AGENT_TOOLS)

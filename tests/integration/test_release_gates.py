@@ -374,6 +374,7 @@ def core_plan(candidate):
         "CONTRIBUTING.md",
         "SECURITY.md",
         "specs/008-knowledge/evidence/context-benchmark.json",
+        "specs/008-knowledge/evidence/context-rot.json",
     ):
         file = root / path
         file.parent.mkdir(exist_ok=True, parents=True)

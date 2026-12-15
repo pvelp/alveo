@@ -77,3 +77,16 @@ Project, ProjectManifest, Component, ProviderCapabilities, ArtifactRef, Bootstra
 ## Assumptions
 
 Use the [constitution](../../.specify/memory/constitution.md), [project index](../../docs/project/index.md) and [ADR](../../docs/project/adr.md). Capabilities that lack verified prerequisites remain explicitly unavailable.
+
+## Chat setup (US2, ADR-035)
+
+- **FR-001-012** — A user can start with an idea in a project chat, discover local client and agent readiness, preview setup for a new or existing software project and approve the exact registration without hand-editing a manifest. Preserve existing configuration and ownership. Recommend relevant team roles and verified Skills based on work focus. Distinguish suggestions from installations, assignments and grants.
+- **SC-001-012** — With one preview and one approved invocation, configure a new software project with or without Spec Kit. Reopening preserves registration. Refuse ambiguous providers, mismatched choices and stale approvals. A missing client or session leaves local planning available. Ship a usable chat Skill, with a separate optional reviewed, no-overwrite project installation. No model calls, chat creation, automatic work dispatch or global edits.
+
+## US2 — Start a project in conversation
+
+- **FR-001-013** From a new or existing local project expose a first-use guide without a prior Skill install, then preview and install the project-local Codex Skill with the rest of startup. Preserve user content. No global installation hook.
+- **FR-001-014** Let the coordinating chat turn the user's goal into an editable brief, architecture and first tasks in the author's language. Accept only structured input. Preserve existing project documents and the selected canonical provider. No second backlog.
+- **FR-001-015** Select the active employees from supported roles according to the goal, an explicit roster or requested size. Bind relevant verified packaged practices to the selected roles without granting tools. Expose usable practice content to the coordinator and employees, distinguish host execution from preparation.
+- **FR-001-016** Offer a unified startup preview and exact approval. Balanced by default for this path, Guided on request. Include registration, named documents, Skill, private journal, optional test environment and Codex roster. Recheck all inputs and report partial results, missing dependencies and uncertain effects without duplicate sends or overwrites.
+- **SC-001-013** Check pristine and pre-existing folders, no terminal instructions required of the owner beyond installation, plan drift, safe replay, no mutation on preview, Skill integrity, missing capabilities and owner-selected teams. Demonstrate the installed wheel and provider preservation. Verify [orchestration](../005-orchestration/spec.md#us2--balanced-groups) separately.

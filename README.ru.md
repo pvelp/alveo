@@ -2,19 +2,45 @@
 
 [English](README.md) / **Русский** · [Старт](#быстрый-старт) · [Ревью](#ревью-кода) · [Команда](#команды-агентов)
 
-**ALVEO — локальный инструмент для разработки с ИИ-агентами.** Опишите задачу в Markdown или выберите её в Spec Kit. ALVEO подберёт команду, соберёт контекст и покажет план работы.
+**ALVEO — локальный инструмент для разработки с ИИ-агентами.** Опишите идею, подготовьте запрос в Markdown или выберите задачу в Spec Kit. ALVEO подберёт команду, соберёт контекст и покажет план работы.
 
-Начните с одного агента. Подключите второго для ревью. Вы выбираете файлы, которые увидят агенты, и решаете, какие изменения принять.
+Вы выбираете, какие файлы передать агентам, кому поручить ревью и какие изменения принять.
 
 ## Быстрый старт
 
-Для установки [ALVEO Core v0.1.0-alpha.1](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.1) на macOS ARM64 или Linux ARM64 / x86-64 нужны Python 3.12+ и [uv](https://docs.astral.sh/uv/getting-started/installation/). Настройка работает локально, без Docker и аккаунтов ИИ-сервисов.
+### Старт в Codex с версией из исходников
+
+[Установите ALVEO из локальной копии репозитория](docs/cli-guide.md#install-from-a-local-checkout). Откройте в Codex пустую папку или существующий проект и напишите в чат. Заранее устанавливать навык в проект не нужно.
+
+Если в глобальной версии `alveo` нет команды `start`, укажите в чате полный путь к проверенной сборке из исходников и попросите Codex использовать его для всех команд ALVEO.
+
+> Прочитай `alveo start --guide` и следуй инструкции в этом чате. Хочу статический блог, где новые записи идут первыми. Подготовь описание проекта, архитектуру и первую задачу. Предложи проверки для сайта и отдельные чаты для фронтенд-разработчика и ревьюера. Покажи план до внесения изменений.
+
+Проверьте единый план настройки, включая загрузку инструментов и приветствия в чатах. Первое задание подтвердите отдельно, когда увидите список файлов и получателей. В режиме **Balanced** координатор запускает тесты, запрашивает независимое ревью, допускает не более одной доработки на задачу и повторно проверяет общий патч. В режиме **Guided** он спрашивает разрешение на каждом шаге. Применять ли патч, решаете вы.
+
+[Старт из чата](docs/cli-guide.md#start-from-a-project-chat) · [Команда в Codex](docs/cli-guide.md#keep-a-team-in-separate-codex-chats) · [Python](docs/cli-guide.md#develop-a-python-change-from-chat) · [Статический сайт](docs/cli-guide.md#develop-a-web-project-from-chat) · [React и статический Next.js](docs/cli-guide.md#test-react-and-nextjs-with-playwright)
+
+### Посмотрите, чем занята команда
+
+> На чём мы остановились? Покажи офис, объясни, что мешает работе, и предложи исполнителя для следующей задачи.
+
+[Координатор](docs/coordinator.md) читает журнал проекта. Спросите «Бэкенд всё ещё работает над нужной задачей?», чтобы [проверить контекст в том же чате](docs/coordinator.md#recover-context-in-the-same-chat). [Как мы измеряли отбор контекста](specs/008-knowledge/evidence/context-rot.md). В [пиксельном офисе](docs/office.md) можно выбрать сотрудника и посмотреть его задачи. Попробуйте на вымышленной команде без настройки проекта.
+
+```sh
+alveo team office --demo --output studio.html
+```
+
+Откройте `studio.html` в браузере. Для зарегистрированной команды попросите показывать изменения в журнале. В версии из исходников также доступны [проверка Astro](docs/astro.md), [скриншоты в браузере](docs/visual-checks.md), [приёмка патча](docs/accept.md), [связь с GitHub](docs/github.md) и [улучшение Skills](docs/daily-learning.md).
+
+### Установка опубликованной версии alpha.2
+
+Для установки [ALVEO Core v0.1.0-alpha.2](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.2) на macOS ARM64 или Linux ARM64 / x86-64 нужны Python 3.12+ и [uv](https://docs.astral.sh/uv/getting-started/installation/). Настройка работает локально, без Docker и аккаунтов ИИ-сервисов.
 
 **1. Установите ALVEO**
 
 ```sh
 uv tool install \
-https://github.com/pvelp/alveo/releases/download/v0.1.0-alpha.1/alveo_cli-0.1.0a1-py3-none-any.whl
+https://github.com/pvelp/alveo/releases/download/v0.1.0-alpha.2/alveo_cli-0.1.0a2-py3-none-any.whl
 alveo --version
 ```
 
@@ -50,7 +76,7 @@ alveo setup --dry-run --json
 <details>
 <summary><strong>Как поручить настройку ИИ-ассистенту</strong></summary>
 
-Получите инструкцию для Codex и передайте её ассистенту вместе с запросом.
+В alpha.2 используется прежняя команда `bootstrap guide`. Получите инструкцию для Codex и передайте её ассистенту вместе с запросом.
 
 ```sh
 alveo bootstrap guide --runtime codex
@@ -143,10 +169,13 @@ alveo team create
 <details>
 <summary><strong>Справка по CLI и диагностика</strong></summary>
 
-Первые команды из `alveo --help`.
+Основные команды из `alveo --help` в сборке из исходников.
 
 ```text
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮
+│ connect       Preview project setup, compatible clients and suggested Skills │
+│               from chat.                                                     │
+│ start         Start from chat with --guide or a JSON request on stdin.       │
 │ doctor        Check the local environment without launching runtimes.        │
 │ status        Report registration state for the requested project root.      │
 │ setup         Preview or apply a registration from a wizard or validated     │

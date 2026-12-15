@@ -164,3 +164,7 @@ for an existing worker.
 3. Exercise the installed CLI, refusal cases, a real loopback transport and
    disposable Codex processes, including failed writes and interrupted sends.
    Record the distinction from a paid model run.
+
+## Daily work and team operations
+
+Implement the new tasks under [ADR-043 and ADR-044](../../docs/project/adr.md#adr-043--daily-coordination-and-the-team-office). Reuse locked inputs and existing adapters. Parallel work must keep separate file ownership. Verify the approved preview, recovery, offline behavior and installed resources before acceptance. Keep live provider operations separate from synthetic tests.

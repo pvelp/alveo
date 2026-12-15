@@ -26,3 +26,9 @@ Use the global feature dependencies in the project index. Within the feature, fi
 - [x] T008 [US2] Extend the draft generator for FR-008-008 once workspace bindings and audience-filtered employee, status and decision references exist. Verify ordinary Markdown links and frontmatter with no plugins, unknown status, byte-preserving refresh with changed user files, approved output ownership, and no private data on shared pages. [Evidence](evidence/dashboard-usage.md#t008).
 - [x] T009 [US1] Expose FR-008-009 metrics through the existing CLI after T006 and T007. Verify per-scope visibility, separate estimated and observed usage including real zero versus unknown, deduplication counts, estimator identity and unchanged results after local cache reuse. [Evidence](evidence/dashboard-usage.md#t009).
 - [x] T010 [US1] Benchmark FR-008-010 after T006, T007 and T009. Retain the six paired synthetic cases, agreed baseline, raw measurements, quality rubric and reproducible median. Disclose missing provider metrics and report any quality regression or missed target. [Evidence](evidence/dashboard-usage.md#t010).
+
+## Daily work and team operations
+
+- [x] T011 FR-008-011 — P2.1 Render an offline navigable team office with original animated staff, journal-driven task states, movement, accessible controls and clear simulation boundaries. [Evidence](evidence/office.md).
+- [x] T012 FR-008-012 — Extend the studio with a night skyline, ambient animation and a navigable read-only task board. Verify in desktop and phone Chromium and from a rebuilt wheel. [Evidence](evidence/night-studio.md).
+- [x] T013 FR-008-013 — Reproduce numeric history-stress measurements with paired retrieval, stale input and recovery checks. [Evidence](evidence/context-rot.md).

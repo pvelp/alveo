@@ -205,3 +205,22 @@ def test_managed_rechecks_exactly_four_signed_observations(
     assert report["campaign_status"] == ("fail" if drift else "verified")
     verified = {k for k, v in report["observations"].items() if "receipt" in v}
     assert verified == (set() if drift else names)
+
+
+def test_external_execution_is_explicit_and_never_waives_previews(collection):
+    from alveo.quality.profiles import exclusion_reason
+
+    def reason(node):
+        return exclusion_reason(node, native=False)
+
+    preview = {n for n in collection if "_installed.py::" in n and "[preview" in n}
+    execution = {n for n in collection if "_installed.py::" in n and "[execute" in n}
+    assert len(preview) == len(execution) == 4
+    assert not any(reason(n) for n in preview)
+    assert all(reason(n) for n in execution)
+    assert reason("tests/acceptance/test_office_browser.py::test_office_browser")
+    assert not reason("tests/acceptance/test_office_browser.py::test_other")
+    assert not reason("tests/contract/runtimes/test_frontend_browser.py::test_new_guard")
+    assert not reason(
+        "tests/contract/runtimes/test_astro.py::test_installed_preview_loads_runner_and_validates_cache"
+    )

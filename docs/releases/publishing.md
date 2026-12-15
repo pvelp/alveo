@@ -85,3 +85,16 @@ rerun only the failed read-only verification. Check both file digests
 against the approved checksums. A partial upload needs owner review and
 a fresh version. For an installed alpha use `uv tool install alveo-cli==0.1.0a1`
 only once that version is published.
+
+### Post-publication proof
+
+After either protected job succeeds, the read-only confirmation job
+rechecks the approved checksum inventory. For GitHub it compares the tag
+revision, release flags and downloaded files against the reviewed build.
+For PyPI it checks both distribution hashes before a version-pinned install
+by package name. Each path uses a fresh uv tool directory. The job compares
+the installed ALVEO package files to the approved wheel, checks the CLI
+version and opens the chat guide and web practice without sending a task.
+The GitHub proposal label is retired only after confirmation succeeds.
+A failure here can occur after an upload succeeded. Follow the recovery
+procedure above and preserve the original candidate.

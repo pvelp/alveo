@@ -178,3 +178,70 @@ They are CI tools and add no dependencies to the installed CLI.
 | [Download Artifact 8.0.2](https://github.com/actions/download-artifact/tree/9000827ccba6bdab643e8b6fd33ac0654aef8333), MIT | Retrieve one named Core artifact by run. Cross-run access uses a read-only token. Recheck the reviewed digest before publication. |
 | [Attest 4.2.2](https://github.com/actions/attest/tree/1e69f48acb82d1966a394da916b4c1698aa569d6), MIT | Generate provenance on the trusted main workflow after host checks. Verify each file against the expected signer and revision. |
 | [PyPA Publish 1.14.3](https://github.com/pypa/gh-action-pypi-publish/tree/7245906fb61fa33a13554f9d5fb856fe61758086), BSD-3-Clause | Upload the two Python artifacts with OIDC and PEP 740 attestations. Requires a matching publisher registered by the owner on PyPI. |
+
+## Offline web checks
+
+Reviewed 2026-12-14 for [ADR-039](adr.md#adr-039--offline-web-checks-for-persistent-chats).
+The wheel contains ALVEO's runner, bootstrap and [tool pins](../../src/alveo/providers/runtimes/web_tools.py).
+The image and npm archives remain separate upstream downloads. Keep their
+license files with the tools. Provision only on explicit approval.
+
+The [official Node image](https://github.com/nodejs/docker-node/blob/b2c4882ec26580c99b471818debd76e04aac40d7/24/bookworm-slim/Dockerfile)
+uses `node:24-bookworm-slim` at index SHA-256
+`115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8`.
+The local ARM64 image reported Node 24.24.0. See the [Node license and
+bundled notices](https://github.com/nodejs/node/blob/v24.24.0/LICENSE).
+The [Node test runner](https://nodejs.org/docs/latest-v24.x/api/test.html)
+provides process isolation and test summaries. [Native type stripping](https://nodejs.org/docs/latest-v24.x/api/typescript.html)
+executes supported TypeScript syntax. A separate compiler pass checks types.
+
+| Pinned upstream archive | License | Purpose |
+| --- | --- | --- |
+| [typescript 5.9.3](https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz) | Apache-2.0 | Compiler API with fixed options and scoped file access |
+| [@types/node 24.10.9](https://registry.npmjs.org/@types/node/-/node-24.10.9.tgz) | MIT | Node and test declarations |
+| [undici-types 7.16.0](https://registry.npmjs.org/undici-types/-/undici-types-7.16.0.tgz) | MIT | Required declarations for the Node types |
+| [esbuild-wasm 0.28.2](https://registry.npmjs.org/esbuild-wasm/-/esbuild-wasm-0.28.2.tgz) | MIT | [Build API](https://esbuild.github.io/api/) with an in-memory resolver for local scripts and styles |
+| [parse5 7.3.0](https://registry.npmjs.org/parse5/-/parse5-7.3.0.tgz) | MIT | HTML parsing and reference discovery |
+| [entities 6.0.1](https://registry.npmjs.org/entities/-/entities-6.0.1.tgz) | BSD-2-Clause | Entity decoding for parse5 |
+
+The CLI verifies SHA-512 before storage and reuse. The container checks
+the archives again before extraction. No project package resolution,
+npm lifecycle, persistent build output or browser session is involved.
+See [profile limits](../cli-guide.md#develop-a-web-project-from-chat).
+
+## Frontend browser profiles
+
+Reviewed 2026-12-15 for [ADR-040](adr.md#adr-040--react-and-nextjs-browser-checks-in-project-chats).
+These optional profiles reuse the pinned [Node toolchain](#offline-web-checks).
+The wheel distributes ALVEO's own programs and download metadata. Keep
+the upstream notices with the separately downloaded tools. See the
+[framework lock](../../src/alveo/providers/runtimes/frontend.lock.json)
+for exact versions, licenses and SHA-512 digests and the
+[profile selection](../../src/alveo/providers/runtimes/web_tools.py)
+for registry URLs, package subsets and shared pins.
+
+| Component | Use and limits |
+| --- | --- |
+| [React and React DOM 19.3.1](https://react.dev/reference/react-dom/client/createRoot) · MIT | Bundle a client entry with the automatic JSX runtime. Use esbuild-wasm for React-only production builds. React does not introduce a host service. |
+| [Next.js 16.5.1](https://nextjs.org/docs/app/guides/static-exports) · MIT | Invoke [next build with webpack](https://nextjs.org/docs/app/api-reference/cli/next) for static App or Pages Router output. Use the matching Linux GNU SWC binary. No development server, runtime image optimization or request-time server rendering. |
+| [Playwright Core 1.64.0](https://playwright.dev/docs/docker) · Apache-2.0 | Match the image to the package and the Chromium headless shell revision 1248 (156.0.8078.4). Reuse the browser process, [device and motion emulation](https://playwright.dev/docs/emulation) and request routing. Each case gets a new context for each setting. |
+
+The browser uses the [official Microsoft image](https://github.com/microsoft/playwright/blob/main/utils/docker/Dockerfile.noble)
+`mcr.microsoft.com/playwright:v1.64.0-noble` at OCI index SHA-256
+`06a9939e57531807f8d5fd76ce44b53165ffb7d7501d87ab10e285c20b1e971f`
+with Node 24.21.0 observed on ARM64. The browser package, browser
+binaries, Ubuntu base and bundled components retain their upstream
+licenses. Only synthetic requests for the reviewed local export are
+served. Docker is the isolation boundary. Do not use this profile to
+visit untrusted live sites.
+
+The framework lock includes the npm metadata for React's renderer,
+scheduler, type packages, CSS types, Next helpers, PostCSS and the browser
+compatibility data. It includes both SWC architectures for portability.
+Only the matching binary is selected. Shared TypeScript, Node declarations,
+undici-types and esbuild-wasm pins remain in the original web manifest.
+The [Can I use data](https://github.com/browserslist/caniuse-lite)
+from [Can I use](https://caniuse.com/) is used unmodified under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+No optional platform binaries beyond the selected SWC or package
+lifecycle hooks are needed for the qualified static build paths.

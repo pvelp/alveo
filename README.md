@@ -2,19 +2,45 @@
 
 **English** / [Русский](README.ru.md) · [Start](#quick-start) · [Review](#code-review) · [Team](#agent-teams)
 
-**ALVEO is a local CLI for building software with AI agents.** Describe a change in Markdown or pick a Spec Kit task. ALVEO suggests a team, gathers context and shows you a plan.
+**ALVEO is a local CLI for building software with AI agents.** Start with an idea, a Markdown request or a Spec Kit task. ALVEO suggests a team, gathers context and shows you a plan.
 
-Start with one agent. Bring in a second for review. You choose the files they see and the changes you accept.
+You choose what to share, who reviews the work and which changes to accept.
 
 ## Quick start
 
-Install [ALVEO Core v0.1.0-alpha.1](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.1) on macOS ARM64 or Linux ARM64 / x86-64 with Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/installation/). Setup runs locally without Docker or a model account.
+### Start in Codex with the development build
+
+[Install from a local checkout](docs/cli-guide.md#install-from-a-local-checkout). Open an empty folder or an existing project in Codex and ask in chat. You can start without a project Skill.
+
+If your global `alveo` lacks `start`, give Codex the absolute path to the trusted development executable and use it for every command in this workflow.
+
+> Read `alveo start --guide` and follow it here. I want a static blog with the newest post first. Draft the brief, architecture and first task. Prepare web tests and separate chats for a frontend developer and a reviewer. Show me the plan before changing anything.
+
+Review one setup plan, including any tool downloads and chat greetings. Approve the first assignment separately once you know the files and recipients. **Balanced** then runs fixed tests, requests independent review, allows up to one repair per task and retests the combined patch. **Guided** asks at each step. You decide whether to apply the patch.
+
+[Start from chat](docs/cli-guide.md#start-from-a-project-chat) · [Create a Codex team](docs/cli-guide.md#keep-a-team-in-separate-codex-chats) · [Python](docs/cli-guide.md#develop-a-python-change-from-chat) · [Plain web](docs/cli-guide.md#develop-a-web-project-from-chat) · [React and static Next.js](docs/cli-guide.md#test-react-and-nextjs-with-playwright)
+
+### Check in with your team
+
+> Where did we stop? Show the office, flag blockers and suggest who should take the next task.
+
+The [coordinator](docs/coordinator.md) reads the project journal. Ask “Is the backend still on the right task?” to [check for drift in the same chat](docs/coordinator.md#recover-context-in-the-same-chat). [See the retrieval measurements](specs/008-knowledge/evidence/context-rot.md). In the [pixel-art office](docs/office.md), select a teammate to see their work. Try the simulation without a project.
+
+```sh
+alveo team office --demo --output studio.html
+```
+
+Open `studio.html` in your browser. For a registered team, ask to follow the office as the journal changes. The development build also supports [Astro checks](docs/astro.md), [browser screenshots](docs/visual-checks.md), [patch acceptance](docs/accept.md), [GitHub links](docs/github.md) and [Skill improvements](docs/daily-learning.md).
+
+### Use the published alpha.2 CLI
+
+Install [ALVEO Core v0.1.0-alpha.2](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.2) on macOS ARM64 or Linux ARM64 / x86-64 with Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/installation/). Setup runs locally without Docker or a model account.
 
 **1. Install ALVEO**
 
 ```sh
 uv tool install \
-https://github.com/pvelp/alveo/releases/download/v0.1.0-alpha.1/alveo_cli-0.1.0a1-py3-none-any.whl
+https://github.com/pvelp/alveo/releases/download/v0.1.0-alpha.2/alveo_cli-0.1.0a2-py3-none-any.whl
 alveo --version
 ```
 
@@ -50,7 +76,7 @@ alveo setup --dry-run --json
 <details>
 <summary><strong>Prefer to set up with an AI assistant?</strong></summary>
 
-Generate the Codex guide and give it to your assistant with this prompt.
+Alpha.2 uses the earlier bootstrap guide. Generate the Codex guide and give it to your assistant with this prompt.
 
 ```sh
 alveo bootstrap guide --runtime codex
@@ -143,10 +169,13 @@ The wizards produce drafts for review. Check the role versions and any capabilit
 <details>
 <summary><strong>CLI reference and troubleshooting</strong></summary>
 
-The first panel of `alveo --help` shows the everyday commands.
+The development build lists these everyday commands in `alveo --help`.
 
 ```text
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮
+│ connect       Preview project setup, compatible clients and suggested Skills │
+│               from chat.                                                     │
+│ start         Start from chat with --guide or a JSON request on stdin.       │
 │ doctor        Check the local environment without launching runtimes.        │
 │ status        Report registration state for the requested project root.      │
 │ setup         Preview or apply a registration from a wizard or validated     │

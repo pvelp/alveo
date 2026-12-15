@@ -80,3 +80,45 @@ A default software profile resolves the five pinned AI-DLC phases plus Evolution
 
 - **FR-005-016** Under ADR-034, bind ALVEO team roles to specific visible OpenBot Desktop agents. Preview a finite batch of current Spec Kit tasks. Permit one explicit authorization for the displayed initial sends. Limit concurrency by project, available agents and the operator. Reserve initial calls plus one correction per task by default. Reject unenforceable hard token or price guarantees.
 - **SC-005-016** Dispatch independent parallel tasks concurrently, deny blocked or stale tasks, preserve every original file, collect and recheck structured text proposals, permit confirmed feedback within budget, and show results after restart. Never auto-approve, accept, grant tools, send files, or replay uncertain effects.
+
+## US2 · Everyday assignment controls
+
+- **FR-005-017** — Keep price and token settings out of ordinary chat setup and OpenBot batch help. Preserve configured constraints and fail closed for unsupported explicit limits. Retain concurrency and retry bounds.
+- **SC-005-017** — The packaged bootstrap guide does not ask for estimates. The default batch help offers task assignment and parallelism without cost options. Existing explicit limit rejection tests continue to pass without sending work.
+
+## US2 · Task-scoped subagents (ADR-036)
+
+- **FR-005-018** — In the project chat the coordinator can assign a ready parent task to a registered team role. Support Spec Kit and standalone Markdown requests in software projects. A role can delegate a group of independent subtasks to temporary Codex subagents with one explicit owner approval per exact group. Keep responsibility for integration with the parent. Do not copy the backlog, delegate recursively or expand authority.
+- **SC-005-018** — Recheck source identity, role, policy, disjoint deliverables and capacity. Reject stale, overlapping or repeated handoffs. A supported host can launch the approved text-only subtasks in parallel from the Skill. With no native support, report the limitation and keep work with the employee. Require terminal reports before releasing a group, keep uncertain work blocked and leave acceptance to independent verification. Record the scope of any live test separately.
+
+## US2 · Persistent project chats (ADR-037)
+
+- **FR-005-019** — From one coordinating Codex chat, provision a reviewed roster of registered software roles in separate local project chats or attach owner-selected existing threads. The coordinator can route ready Spec Kit tasks or a local Markdown request to available members. Preserve one canonical backlog. Persist binding and assignment state in the private project journal. Connect each result to its own assignment. Track direct activity separately.
+- **SC-005-019** — Verify that a repeated roster action reuses IDs, a changed host or project cannot inherit an approved plan, independent tasks reach distinct recipients, and incomplete or duplicate deliveries cannot silently repeat. Resume observation after process restart. A matching completed turn returns to review only. Unrelated, stale, failed and cancelled work cannot close tasks. Report live host capabilities separately from automated contract checks.
+
+## US2 — Balanced groups
+
+- **FR-005-020** The new startup path defaults to Balanced. After a separate reviewed code assignment, permit the original coordinator to continue the approved group through fixed tests, independent review, one scoped repair per original task, retest and combined patch preparation. Preserve manual decisions for Guided and older operations. No checkout write, automatic acceptance, publication or implicit additional recipient.
+- **SC-005-020** Prove grant and scope integrity on every effect, restart, exact group membership, changed inputs, replay prevention, bounded repair, uncertain failure and original transcript isolation. Verify explicit approval remains necessary for new work.
+
+- **FR-005-021** When requested in the reviewed startup, bind a non-solo project without a template to a subset of starter roles for Codex chats only. Preserve registration, default runtime and existing limits.
+- **SC-005-021** Bind the reviewed subset to the exact registration instance and private journal. Reject changed bindings and out-of-scope roles. Verify unmodified OpenBot authority.
+
+## US2 — Automatic code planning
+
+- **FR-005-022** Derive a preview for a ready, standalone Spec Kit task from its named new files, available developers and explicit test suite. Keep Balanced approval and independent review. Detect explicit Astro requirements incompatible with the selected code profile before proposing a send. Preserve the canonical task and propose a separate integration step when needed.
+- **SC-005-022** Verify deterministic selection and stale approval rejection, safe fallback for missing, mixed, existing or unsafe targets, no implicit file reads, and no new grants. Cover both the unsplit framework objective and a separate standalone filter with its tests. Text-only and legacy Guided requests retain their protocol.
+
+## Daily work and team operations
+
+- **FR-005-023** P1.11 Restore project state and determine the next safe action from the private journal when the coordinator returns.
+- **FR-005-024** P1.12 Summarize staff, pending work, blockers, review and delivery in human and structured formats.
+- **FR-005-025** P1.13 Detect required files for existing projects with safe explicit context proposals alongside new-file planning.
+- **FR-005-026** P1.15 Simplify acceptance of a verified patch using exact approval, revalidation and non-destructive delivery.
+- **FR-005-027** P1.18 Offer everyday coordination from natural language through the project Skill and existing tools.
+- **FR-005-028** P2.2 Observe background progress locally until stopped and surface actionable transitions without implicit dispatch.
+- **FR-005-029** P2.3 Identify missing specialists and prepare their reviewed addition within existing limits.
+
+Verify each operation with a successful local journey and a denial, stale input or unavailable dependency. Separate real host evidence from fixtures. No automatic publication or implicit grants.
+
+- **FR-005-030** Detect observable task-context inconsistencies on resume and offer a bounded recovery reminder for the existing employee chat. State the reason and next action, avoid unverified model diagnoses, and preserve approvals, identity and limits.

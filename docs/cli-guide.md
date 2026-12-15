@@ -3,6 +3,491 @@
 Use these recipes for configuration, project recovery, run planning,
 the registry and local services. [Product overview](../README.md)
 
+## Start from a project chat
+
+Use the [development build](#install-from-a-local-checkout) for this
+workflow. The published alpha.2 uses `alveo bootstrap guide --runtime codex`.
+If the global `alveo` lacks `start`, give Codex the absolute path of your
+trusted development executable. Use that same path for all ALVEO commands
+in the chat, including status checks and continuations.
+After installation, open a new or existing project folder in Codex and ask
+in the current chat. No project Skill or hand-written manifest is required.
+
+> Read `alveo start --guide` and follow it here. I want a static blog
+> called Lilac. Show the newest post first and give each post a title and
+> date. Draft the brief, architecture and first task. Prepare web tests
+> and separate chats for a frontend developer and a quality reviewer.
+> Show me the plan before changing anything.
+
+For an existing repository, try a narrower request.
+
+> Read `alveo start --guide`. Keep my Spec Kit tasks and existing journal.
+> I want to fix the sort order in the blog. Show me a team of three,
+> including you, and use Guided. Leave the project documents alone.
+
+**Review startup once.** The coordinator drafts in your language and shows
+the registration, project Skill, proposed files, team, verified practices,
+private journal and any downloads or chat greetings. Edit the proposal
+in chat before approving. Only the displayed setup is covered. Codex
+opens requested employee chats after reservation. They share project
+context and may use your model allowance. The CLI itself sends nothing.
+
+**Approve the work separately.** For the new blog, try this in the
+same chat once the team is ready.
+
+> Assign the first task in request.md to the frontend developer. Create
+> only posts.ts and posts.test.ts. Sort posts by ISO date, newest first.
+> Test the ordering and verify the input array stays unchanged. Use the
+> web profile and have the quality reviewer check the result. Show me
+> the patch and leave my checkout alone.
+
+If the files exist, name the editable files and keep baseline tests
+read-only. With Spec Kit, name the feature and task ID.
+Check the exact recipients, messages, file scope and tests before approval.
+
+- **Balanced** is the default for new starts. One scoped code assignment
+  approval covers fixed local tests, a separate reviewer, at most one
+  repair per task by its author, retesting and a combined patch. Existing
+  limits can prohibit repairs. A change of scope needs a new decision.
+- **Guided** asks again for tests, review, repairs and combination.
+  Older assignments keep this behavior. Text-only work has no automatic
+  follow-ups. Neither mode applies changes, closes tasks or publishes.
+
+If Docker or Git is missing, preview without test tools. If native Codex
+project tools are missing, stay in the current chat without creating
+employees. After an interruption inspect the reported effects and
+[reconcile pending calls](#inspect-or-recover-a-team) before previewing
+the remaining setup. Never repeat an uncertain call.
+
+### What the coordinator runs
+
+`alveo start --guide` reads the packaged instructions. The chat prepares
+one JSON object on stdin to `alveo start`. The response to a startup
+request is always JSON. Use
+`--root ROOT` outside the selected folder and `--store ABSOLUTE_PATH` to
+reuse a private journal. Otherwise ALVEO proposes a private directory
+outside the project. This example previews local planning only.
+
+```json
+{
+  "focus": "web",
+  "roles": ["frontend", "quality-reviewer"],
+  "draft": {
+    "goal": "Lilac engineering blog",
+    "brief": "Readers see dated posts, newest first.",
+    "architecture": "A static index renders a sorted copy of local posts.",
+    "first": "Sort posts by date without changing the input. Test both properties.",
+    "tasks": ["Render the index", "Add links to individual posts"]
+  }
+}
+```
+
+All fields are optional at the top level. Select `balanced` or `guided`
+in `mode`. Choose `general`, `web`, `api`, `bugfix` or `review` in `focus`.
+Omit `roles` for suggestions or use `size` to count everyone including the
+lead. Explicit IDs exclude the lead. Inspect `team.bindings` and read the
+bundled procedures with `alveo start --practice frontend --focus web`.
+These instructions grant no tool permissions.
+
+- Omit `provider` for discovery. Resolve ambiguity with the owner. For
+  `none`, a draft can create `brief.md`, `architecture.md` and `request.md`.
+  Follow-ups stay outside the first assignment. With `spec-kit` or another
+  provider only the brief is eligible. Keep the existing backlog and
+  preserve user files. Omit `draft` to skip document creation.
+- Add `profile` for pinned tools only when requested. Use `unittest` for
+  Python, `web` for plain sites, `react` or `next` for the supported
+  browser checks. Inspect images, archive URLs and hashes before approval.
+- For requested new chats, add `host` with verified local `projectId`
+  and `coordinator` IDs. Review the greeting templates including where
+  the one-time token will go. In an existing non-solo project without a
+  team template, supply explicit `roles`, `host` and `--store` to bind
+  employees only for Codex chats in that journal. The registration,
+  default runtime and OpenBot permissions stay unchanged.
+
+After approval repeat identical input and options with
+`alveo start --approve-plan DIGEST` using the top-level digest. Invoke
+only fresh `roster.calls` when `roster.state` is `reserved`. Observe the
+returned threads as described below. Keep using the same journal.
+
+Startup includes `.agents/skills/alveo/SKILL.md` for future chats.
+Invoke `$alveo` once the client discovers it. Reload if needed. The
+project file may be tracked by Git and remains independent of
+`alveo detach`. To stop using it, review and remove only that file.
+Differing content blocks installation. No global hook is installed.
+
+### Connect without full startup
+
+For registration alone, keep the separate `connect` flow.
+
+> Use `alveo connect` for my portfolio and engineering blog. Prefer
+> OpenBot. Show me the proposed team and changes before saving anything.
+
+To add only the Skill, preview `alveo connect --skill-only --json` and
+approve its own digest. The assistant checks local OpenBot recipient
+availability and Codex CLI compatibility separately from the chat host.
+
+```sh
+alveo connect --focus web --runtime openbot --json
+# After approval, set digest to the top-level digest from that preview.
+alveo connect --focus web --runtime openbot --approve-plan "$digest" --json
+alveo status --json
+```
+
+Omit `--json` for a short summary. Available focuses are `general`, `web`,
+`api`, `bugfix` and `review`. Use `--team solo` to start alone. Setup keeps
+registered choices, uses one detected provider and asks for `--provider`
+when ownership is ambiguous. With no provider it accepts Markdown work.
+The starter registers the full software team. Suggested roles are a subset
+for this goal. Suggested Superpowers Skills are verified against the bundled
+release. Suggestions grant no rights and install no procedures.
+
+A successful connection does not launch agents. Keep coordinating in the
+current chat. Ask Codex explicitly to delegate when you want inspectable
+subagent threads. OpenBot recipients and conversations stay in Desktop.
+Check [delivery prerequisites](client-delivery.md) before sending work.
+
+## Keep a team in separate Codex chats
+
+In a development build with the current `$alveo` Skill, try this in the
+project chat:
+
+> Create persistent chats for an architect, backend developer and QA.
+> Reuse my existing Architect chat. Show me the team before creating it.
+> Then route the first ready tasks in specs/001-site.
+
+The current conversation coordinates. Approve the displayed roster once.
+The coordinator reuses your chosen chats and opens missing ones in the
+same local project. Opening a chat can use your model allowance. Each
+assignment group has its own preview and approval. You can ask an employee
+a question directly. Ask the coordinator “What is running, what changed
+and what needs my review?” to refresh status after you return.
+
+For a registered project without a specification provider, try “Assign
+request.md to the backend developer.” Review the full outgoing text.
+Markdown requests send the file contents, while Spec Kit assignments send
+the task summary. Both are limited to 8,000 UTF-8 bytes. The coordinator
+uses registered roles, task wording and availability. Specify recipients
+to override a suggestion. Parallel work needs distinct idle recipients,
+ready dependencies and non-overlapping paths. Unclear scopes run alone.
+
+This path requires the Codex app's local project, thread creation,
+messaging, reading and waiting tools. A terminal alone can plan and record
+work. The app supplies thread identity and runs the approved calls. It
+shares the project context with employee chats. Role instructions alone
+provide no technical isolation. The default request is text only. For
+code, select [Python](#develop-a-python-change-from-chat),
+[plain web](#develop-a-web-project-from-chat) or [a frontend framework](#test-react-and-nextjs-with-playwright) and name the files. No background
+monitor runs. An answer cannot apply edits or mark the task done.
+
+### Inspect or recover a team
+
+Keep the same owner-only journal directory outside the checkout. The
+coordinator handles the following protocol. For manual inspection use
+`alveo team chat --store "$STATE" --status` from the registered root.
+The journal holds IDs, hashes and progress. Ordinary text answers stay
+in Codex. The code workflow also retains private proposals and artifacts.
+
+- `members` maps roles to stable chat IDs. `last_turns` tracks observations
+  per chat. `unmatched_turns` records direct activity without message text.
+- `pending` lists reserved and running calls. After interruption, compare
+  the original thread, turn and marker. Never resend an uncertain call.
+- `results` shows up to 32 recent outcomes. A changed or cancelled parent
+  at return produces `stale`. The current backlog remains authoritative.
+
+The Skill passes JSON on stdin to `alveo team chat --store "$STATE"`.
+For example, this is a preview using fictional IDs:
+
+```json
+{"action":"roster","projectId":"00000000-0000-4000-8000-000000000001","coordinator":"00000000-0000-4000-8000-000000000002","roles":["architect","backend","qa"]}
+```
+
+Only after owner approval may the coordinator repeat the exact input with
+`--approve-plan DIGEST`. Only newly reserved calls may run. `assign` plans
+the next group, `observe` reconciles host turns and `resolve` records a
+separately approved known failure, interruption or confirmed non-delivery.
+Never replace the journal to bypass reconciliation.
+
+## Develop a Python change from chat
+
+Use the development build with the current project Skill. The first
+published alphas do not include this workflow. In a connected project
+without a specification provider, try this in the coordinating chat:
+
+> Give request.md to the backend developer. Allow changes only to app.py.
+> Use test_app.py as a read-only test. Have the quality reviewer check
+> the result and show me the final patch.
+
+For a new module, try this in a configured Spec Kit project.
+
+> Plan the first ready task in Balanced. Choose the developer and tests
+> from the files named in the task. Show me the group before sending it.
+
+The coordinator can pass `"code":"auto"` on a Balanced `assign` with
+`feature`, `coordinator` and current `threads`. Leave out `assigned` and
+`request`. A row naming new Python files and a discoverable test selects
+backend and unittest. Standalone web files with a Node test select frontend
+and the web runner. This plans one task at a time. Review the proposed
+paths and exact messages. Existing files, mixed profiles and manual
+assignments need explicit scopes. The planner checks literal paths and
+common Astro build references. It cannot infer every framework requirement.
+Keep a framework build and an independent module in separate tasks when
+the selected runner can only check the module.
+
+For Spec Kit, name the feature and task instead of request.md. Assign
+several ready tasks together when they have separate authors and writes.
+Include every module and test needed to run offline. The coordinator
+uses the existing team and private journal. Add a `quality-reviewer`
+chat if missing. The reviewer must be distinct from every author.
+
+In Balanced, review these steps together when approving the scoped
+assignment. In Guided, confirm each step as you go.
+
+1. **Check the recipients and files.** The coordinator shows exact employee
+   prompts. You can allow existing files to change, grant named new files
+   and provide read-only context. Code is visible to the selected Codex
+   chats. Review these messages before approving the group.
+2. **Inspect the proposed changes.** The fixed test plan creates
+   a separate private Git worktree and runs unittest in a local container.
+   The original checkout stays untouched. The container runs the selected
+   snapshot without networking, host mounts or package downloads.
+3. **Review or repair.** ALVEO prepares a message to the reviewer after
+   passing tests. A failing test or an objection prepares a repair request
+   for the original author. In Guided, confirm each send. Repairs start
+   fresh tests and review. A chat verdict is advisory, even if it approves.
+4. **Combine and verify.** A fresh worktree and another test run check
+   how the reviewed revisions interact. Success returns
+   the patch, SHA-256 and private artifact location. A combined failure
+   stops delivery. Any further assignment needs a new, explicit file scope.
+
+Use Python standard library projects with discoverable unittest tests.
+The broker reads at most 64 distinct Python paths. The original source
+set, change response and each structured prompt have separate 24,000-byte
+limits including JSON framing where applicable. Keep the scope small.
+Use the [local test prerequisites](client-delivery.md#review-a-python-change)
+for the pinned image and local Docker engine. This path also needs Git
+at `/usr/bin/git`. The app coordinates structured proposals. It cannot
+run arbitrary employee commands or authorize merging into the project.
+
+### Coordinator protocol for Python changes
+
+All actions use `alveo team chat --store "$STATE"` and the current
+coordinator ID. Supply JSON on stdin. The following example is the
+`code` field of an assign request for a Markdown task:
+
+```json
+{"request.md":{"editable":["app.py"],"context":["test_app.py"],"create":[]}}
+```
+
+For Spec Kit the keys are task IDs. Omit code entirely for text-only
+work. The same approval and observation rules as for persistent chats
+apply. Only use calls from a newly reserved group. The coordinator can
+prepare the following steps from `--status` without any inference about
+whether a message arrived.
+
+For a **Balanced** code assignment set `"mode":"balanced"` and the
+startup `focus` in `assign`. Show the reviewer, repair limit and combined
+test plan before approving the assignment digest. Save the returned
+`group`. Check `--status` after each observation or operation. Never pass
+`--approve-plan` to Balanced `next` or `integrate`.
+
+1. Inspect `groups[group]` for `mode`, `reviewer`, `max_repair_attempts`
+   (0 or 1), current `tokens`, `repairs` and `state`. Reconcile `waiting`
+   turns. Advance only an `active` group under its original coordinator.
+2. Check `code[token].group` and use `code[token].next` for each current
+   proposal. For `test`, `repair` or `review`, submit action `next` with
+   `coordinator`, `group`, `token` and that exact `step`. Include fresh
+   `threads` for sends. Only run exact calls from a fresh `reserved`
+   result. Observe replies and use the replacement token after a repair.
+3. When all proposals show `integrate`, submit action `integrate` with
+   `coordinator`, `group` and the full current `tokens` array. Report the
+   `patch` and hash. Stop on `checking`, `blocked`, `exhausted`,
+   `combined-failure`, changed inputs or uncertain effects. Never pass
+   combined files to individual employees.
+
+For **Guided** (`"mode":"guided"` or omitted in `assign`), use the
+following previews without `group` or `step`.
+
+| State or action | Coordinator behavior |
+| --- | --- |
+| `proposed` | Select the proposal token in `code`. Preview `next` with that token. |
+| `test` | Check the profile, inputs and worktree. Repeat with the approved digest to run locally. |
+| `review` or `repair` | Supply fresh member threads to `next`. Show the new message and get permission. Observe the reply. A repair replaces the proposal token. |
+| `integrate` | Supply the latest proposal tokens in `tokens`. Run the separately approved local plan. |
+| `checking` or `blocked` | Inspect the local execution. Never replay a claim or treat an uncertain run as a test failure. |
+| `combined-failure` | Inspect the failure privately. Do not send combined source to individual employees. |
+
+The journal records identifiers, scoped paths and hashes. The private
+store retains validated responses, Git worktrees and successful patch
+artifacts. Treat that directory as sensitive. The file names of stored
+packets use the existing `task-<sha256>.md` convention even for patch
+bytes. Verify the digest and inspect the patch before applying it yourself.
+No automatic cleanup, branch update, push or task acceptance occurs.
+
+## Develop a web project from chat
+
+Use the development build and the current ALVEO Skill in a connected
+Codex project. With a `frontend` author and a separate `quality-reviewer`,
+try this for a small portfolio site with an existing test:
+
+> For the Lilac blog, give request.md to the frontend developer. Make the
+> page title include the blog name. Only title.ts may change. Read
+> index.html, site.css, main.ts and title.test.ts as context. Use the web
+> profile. Check the build and tests, send the result for review and show
+> me the patch.
+
+With Spec Kit, name the feature and task ID in place of `request.md`.
+Ask for independent tasks together if they have distinct authors and
+disjoint writes. Keep Python and web work in separate groups.
+
+### Prepare once per team
+
+The coordinator checks the local Docker engine and the team's existing
+owner-only journal directory outside the checkout. Run from the project
+root if inspecting this step manually. Set `STATE` to that directory.
+
+```sh
+alveo team web --store "$STATE"
+```
+
+If the state is `ready`, continue. For `preview`, inspect the image,
+missing archives, versions, checksums and destination. After approval,
+set `digest` to the exact preview digest and run
+`alveo team web --store "$STATE" --approve-plan "$digest"`. Preparation
+downloads only the missing [pinned tools](project/integrations.md#offline-web-checks).
+It sends no project files and runs no project installation scripts.
+Assignment and testing never fetch tools.
+
+### What gets checked
+
+The coordinator supplies this `code` field for the example above. In
+Guided each outgoing group, test run and combination has a separate
+preview. Balanced covers these steps in the scoped assignment plan.
+
+```json
+{"request.md":{"profile":"web","editable":["title.ts"],"context":["index.html","site.css","main.ts","title.test.ts"]}}
+```
+
+- Include all local imports and at least one explicit `node:test` suite
+  such as `title.test.ts`. Use `.js`, `.mjs`, `.ts` or `.mts` for ES modules
+  and `.cjs` or `.cts` for CommonJS. Test filenames must end in `.test`
+  followed by a supported script extension. Use explicit import extensions
+  and erasable TypeScript syntax. The runner checks JS syntax and strict
+  TypeScript types. Empty, skipped, pending and failing tests block delivery.
+- Include referenced `.html` and `.css` files. The runner parses HTML,
+  checks local references and builds browser scripts and styles in memory.
+  Missing doctypes are allowed. Remote references, `base`, `srcset`,
+  `srcdoc`, missing files and build warnings block delivery.
+- Select up to 64 paths. Original sources, change responses and each
+  structured prompt have separate 24,000-byte limits including framing
+  where applicable. Read-only tests help keep acceptance criteria stable.
+
+This profile covers self-contained sites and Node modules. It cannot run
+project npm dependencies, framework builds or JSX. For a React or Next.js site, use the
+[Playwright profiles](#test-react-and-nextjs-with-playwright) below.
+
+The [same review and repair steps](#develop-a-python-change-from-chat)
+apply. Tests run without networking or host mounts in local Docker.
+After review, the coordinator retests the combined snapshot and returns a
+source patch with a checksum. The checkout and Spec Kit tasks stay unchanged.
+
+## Test React and Next.js with Playwright
+
+Use a development checkout with the current ALVEO Skill and a
+[connected Codex team](#keep-a-team-in-separate-codex-chats). In the
+coordinator chat, describe the result a visitor should see. For example:
+
+> Give the frontend developer the blog menu task in request.md. On the
+> homepage, clicking Menu should reveal the Articles link. Check desktop
+> and mobile, including reduced motion. Propose the browser check first.
+> Have the reviewer inspect the result and show me the final patch.
+
+You can name a Spec Kit feature and task instead of a Markdown request.
+The coordinator picks a profile and shows the files, recipients and test
+plan. Review the browser check as an acceptance criterion. It stays
+read-only for the author, including on repairs.
+
+| Profile | What to include | What runs |
+| --- | --- | --- |
+| `react` | One `main.jsx`, `main.tsx`, `main.js` or `main.ts` at the root or in `src/`, mounting on `#root`. Include imported components and styles. | React 19 production bundle with esbuild and TypeScript checks for typed code |
+| `next` | A home page and supporting files for a static App or Pages Router export. Include the App Router root layout. Mark interactive App components with `"use client"`. | Next.js 16 production build with webpack, static export and trailing slashes |
+
+### Example browser check
+
+Save this as `menu.pw.json` in the project after reviewing it. The site
+should have a button with ID `menu` and an initially hidden link with ID
+`articles`. For the example, `request.md` should describe the menu bug.
+
+```json
+[
+  {"goto": "/"},
+  {"click": "#menu"},
+  {"visible": "#articles"},
+  {"text": "#articles", "value": "Articles"}
+]
+```
+
+Every case starts with `goto` and needs a `visible`, `text` or `url`
+assertion. Text matches a visible element by substring. URL checks
+match an exact local path, including any query, fragment and trailing
+slash. Use a simple CSS selector that matches one element. You can also
+scroll an element into view with `{"scroll":"footer"}`, fill a field
+with `{"fill":"#search","value":"Docker"}` or press a key with
+`{"press":"#search","value":"Enter"}`. Choose one to four case files
+with at most 20 steps each. The combined group must also fit within
+four distinct cases. Keep credentials and personal data out of
+both examples and tests.
+
+The coordinator uses this `code` field for a small Next.js project.
+Change the context to include all imports needed for your build.
+
+```json
+{"request.md":{"profile":"next","editable":["app/page.jsx"],"context":["app/layout.jsx","menu.pw.json"]}}
+```
+
+### Preparation and results
+
+The coordinator uses the existing private journal and local Docker engine.
+To inspect the download plan manually, set `STATE` as described in
+[web preparation](#prepare-once-per-team) and choose one command.
+
+```sh
+alveo team web --store "$STATE" --profile react
+alveo team web --store "$STATE" --profile next
+```
+
+For `preview`, review both images, missing packages and checksums, then
+repeat the chosen command with `--approve-plan "$digest"` using its
+digest. For `ready`, nothing needs downloading. This step uses the
+[pinned toolchain](project/integrations.md#frontend-browser-profiles)
+and never installs from your project. Reuse the same store for chat.
+
+Under the selected approval mode, ALVEO builds in a private
+worktree and a disposable container. Only the static result and the
+original checks go to a second container. Playwright drives Chromium at
+1280 × 800 and 390 × 844, each with normal and reduced motion. One case
+therefore produces four checks. Each starts with clean browser storage.
+A failed build runs zero browser checks. A failed assertion, page error,
+unexpected resource request or horizontal overflow blocks delivery.
+An uncertain run requires inspection. On success, the reviewer sees the
+tested source. Integration reruns the union of checks and produces a
+source patch. Nothing is applied automatically.
+
+### Limits
+
+Use a self-contained subset with the same 64-path and 24,000-byte
+limits as other chat changes. No project configuration, extra npm
+packages, custom server, server-side rendering (SSR), Astro, remote fonts, APIs,
+public asset directories, dynamic route filenames or arbitrary Playwright
+scripts are loaded. Keep a single profile per group. Include a working
+home page in every independently built scope.
+
+The browser emulates viewport, touch and motion preferences. It does
+not judge the quality of an animation, compare screenshots or test
+physical devices. It observes the final interaction for a short window
+and can miss later errors. Use explicit assertions for the intended
+outcome. Docker supplies the isolation boundary. Use only reviewed
+inputs and keep real production credentials outside the selected files.
+
 ## Install from a local checkout
 
 ```sh
@@ -1249,3 +1734,87 @@ previews and can record one explicitly pinned decision. [Set up the Sidecar and 
 
 The OpenBot package commands verify the pinned CopilotKit source checkout and inspect a
 local package or preview a new bot declaration. [OpenBot integration](openbot-integration.md)
+
+## Delegate within one task from Codex
+
+Ask the coordinator in the project chat:
+
+> Give the homepage task to frontend. Split independent design questions
+> between temporary Codex subagents. Show me the group before you start.
+
+The coordinator identifies the accountable employee. A direct request to
+that employee works the same way. The employee prepares independent text
+assignments. One confirmation covers those exact prompts. The host can
+show individual threads. A child returns a proposal and checks to the
+employee. Only the parent is reviewed for acceptance.
+
+This requires the development build, its current project Skill, a registered
+software team and a Codex host with native fresh-context subagents. It does
+not require a Codex CLI login. A shell alone cannot start UI agents.
+ALVEO does not manage native tool permissions. Use only a host and context
+the owner has authorized. Require host restrictions on tools and further
+delegation. A prompt alone cannot enforce these controls. Keep work
+sequential when isolation, capacity or independence is unclear. For separate tasks assigned to OpenBot recipients see
+[OpenBot batches](client-delivery.md#send-independent-spec-kit-tasks-to-openbot).
+
+### How the chat handles a group
+
+The following example uses a registered project without a specification
+provider, an existing request and an owner-private journal outside the
+project. For Spec Kit, substitute `--feature specs/001-site --task T001`
+for `--request change.md`. The chat supplies this array on standard input.
+
+```json
+[
+  {"id":"menu","scope":"menu.md","brief":"Propose a keyboard navigation rule."},
+  {"id":"motion","scope":"motion.md","brief":"Propose a reduced motion rule."}
+]
+```
+
+```sh
+alveo run delegate --store ../alveo-state --role frontend --request change.md
+```
+
+After showing the preview and receiving approval, the assistant repeats
+the command with identical input and `--approve-plan DIGEST`. The CLI
+reserves one group in that journal. Only the chat host launches the
+subagents. Keep using that same journal across chats. Separate journals
+and other host activity cannot be accounted for automatically.
+
+The group reserves room for the coordinator and employee within the team
+limit. Scope names describe proposed deliverables. They grant no filesystem
+access. The CLI checks overlap, membership, source freshness and group size.
+The employee checks semantic independence. Configured hard limits that
+the host cannot guarantee block the handoff.
+
+```sh
+alveo run delegate --store ../alveo-state --status
+```
+
+If a journal is lost or restored, reconcile the original threads first.
+Never reuse approval from a missing or rolled-back journal. A local
+marker detects a missing database in an otherwise intact used directory.
+A reservation with an unknown outcome stays open. Check the original
+threads before reporting a terminal result. Never restart a reserved group.
+After both replies, report their actual outcomes using the approved digest.
+
+```sh
+printf '%s\n' '{"menu":"returned","motion":"returned"}' | \
+  alveo run delegate --store ../alveo-state --finish "$digest"
+```
+
+A failed or cancelled part blocks integration. The journal stores IDs,
+digests and reported outcomes. It does not retain child messages or
+independently attest that a host ran them. Compare the parent digest with
+a fresh run plan before using any result. Keep the canonical task open
+until independent verification and acceptance.
+
+## Daily team operations in the development build
+
+- [Resume work, propose a specialist and observe changes](coordinator.md)
+- [Open the team office](office.md)
+- [Review a static Astro build](astro.md)
+- [Generate a browser scenario and review screenshots](visual-checks.md)
+- [Accept a verified patch](accept.md)
+- [Link a Spec Kit task to a GitHub issue or pull request](github.md)
+- [Improve a Skill and reuse a signed release](daily-learning.md)

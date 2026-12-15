@@ -33,3 +33,7 @@
 
 - [x] T017 FR-003-018 — Verify bounded clarification, structured multilingual output and untrusted input handling in `tests/contract/test_brief.py`. [Evidence](evidence/brief-authoring.md).
 - [x] T018 FR-003-018 — Integrate interactive authoring with both clients and safe file handling. Verify SC-003-006 in `tests/integration/test_brief_authoring.py`, installed CLI help and refusal paths. Depends on T017. [Evidence](evidence/brief-authoring.md).
+
+## Daily work and team operations
+
+- [x] T019 FR-003-019 — P2.6 Link GitHub Issues and pull requests in chat with reviewed outbound changes and canonical task references. [Evidence](evidence/github.md).

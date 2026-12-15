@@ -86,3 +86,11 @@ as the T010 baseline. Freeze the same six synthetic tasks, access checks and
 before computing the median of the six relative reductions. Retain the initial
 and final observations and distinguish retrieval coverage from answer quality.
 [Local implementation decision](../../docs/project/adr.md#adr-022--local-context-previews-handoff-and-review)
+
+## Daily work and team operations
+
+Implement the new tasks under [ADR-043 and ADR-044](../../docs/project/adr.md#adr-043--daily-coordination-and-the-team-office). Reuse locked inputs and existing adapters. Parallel work must keep separate file ownership. Verify the approved preview, recovery, offline behavior and installed resources before acceptance. Keep live provider operations separate from synthetic tests.
+
+Extend the offline renderer under ADR-043. Cache the room and draw weather, public transit and work animations separately. Group work by the recorded next action. Reuse the current selection on view changes. Check both lighting modes, empty rooms, multiple rooms, file refresh, keyboard selection and reduced motion in the offline Chromium journey.
+
+For FR-008-013 reuse the bound workspace and real resolver, sweep depth and location with and without summaries, and report paired measures against complete inputs and a bounded recency strategy. Test invalidation and recovery with a changed source. Keep model-dependent claims separate under ADR-046.

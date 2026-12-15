@@ -23,3 +23,8 @@ Write the referenced test before implementation and verify the expected failure,
 ## Dependency order
 
 Use the global feature dependencies in the project index. Within the feature, finish shared typed interfaces and deterministic controls before workflows or integration cases. Parallel tasks require disjoint write scopes and frozen inputs.
+
+## Daily work and team operations
+
+- [x] T008 FR-009-008 — P2.4 Reuse approved portable agent experience across projects with provenance and no implicit imports. [Evidence](evidence/daily-learning.md).
+- [x] T009 FR-009-009 — P2.5 Automatically propose and evaluate improvements through Evolution while keeping activation owner-controlled. [Evidence](evidence/daily-learning.md).

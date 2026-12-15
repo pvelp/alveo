@@ -12,6 +12,7 @@ from alveo.providers.specs._inspection import local_path
 from alveo.storage import JsonValue
 
 _REQUEST_LIMIT = 64 * 1024
+CHAT_REQUEST_LIMIT = 8000
 
 
 def bind_local_request(root: Path, relative: str) -> tuple[ArtifactRef, dict[str, JsonValue]]:

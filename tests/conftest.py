@@ -81,7 +81,7 @@ def installed_command(tmp_path):
     """Run only the selected entry point, with no user site or provider clients on PATH."""
     root = tmp_path.resolve()
 
-    def run(command, *args, answers=""):
+    def run(command, *args, answers="", timeout=30):
         result = subprocess.run(
             [command, *args],
             cwd=root,
@@ -94,7 +94,7 @@ def installed_command(tmp_path):
             input=answers,
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=timeout,
             start_new_session=True,
         )
         assert result.returncode == 0, result.stderr

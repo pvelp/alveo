@@ -6,7 +6,7 @@ Write the referenced test before implementation and verify the expected failure,
 
 ## User Story 1 — Install a portable command
 
-- [ ] T001 [US1] Deliver FR-001-001 in `src/alveo/cli/`. Verify SC-001-001 with `uv run --locked pytest tests/integration/test_uv_install.py` and record that clean tool stores on all supported operating systems run the installed console script, help, completion, version and doctor. [CLI help evidence](evidence/cli-first-use.md#command-discovery). [Partial evidence](evidence/clean-install.md).
+- [ ] T001 [US1] Deliver FR-001-001 in `src/alveo/cli/`. Verify SC-001-001 with `uv run --locked pytest tests/integration/test_uv_install.py` and record that clean tool stores on all supported operating systems run the installed console script, help, completion, version and doctor. [CLI help evidence](evidence/cli-first-use.md#command-discovery). [Partial evidence](evidence/clean-install.md). [Offline installation matrix](evidence/offline-matrix.md).
 - [x] T002 [US1] Deliver FR-001-002 in `src/alveo/cli/diagnostics.py`. Verify SC-001-002 with `uv run --locked pytest tests/integration/test_doctor.py` and record that offline doctor distinguishes absent runtimes, incompatible versions and unsupported capabilities using stable JSON and exit status. [Evidence](../011-release/evidence/sidecar-standalone.md#completed-task-evidence).
 
 ## User Story 2 — Configure any supported project
@@ -36,3 +36,20 @@ Write the referenced test before implementation and verify the expected failure,
 Use the global feature dependencies in the project index. Within the feature, finish shared typed interfaces and deterministic controls before workflows or integration cases. Parallel tasks require disjoint write scopes and frozen inputs.
 
 [Creation wizard verification](../011-release/evidence/verified-wizards-and-journal.md#verified-foundations).
+
+## Chat setup (US2)
+
+- [x] T015 [P] [US2] FR-001-012 — Share local diagnostic probes and distinguish unavailable, empty and available OpenBot sessions without disclosing recipients. Test failure and success paths. [Evidence](evidence/chat-setup.md).
+- [x] T016 [P] [US2] FR-001-012 — Resolve work focus to starter or solo recommendations and verified Superpowers pins. Test membership, integrity and no implicit grants. [Evidence](evidence/chat-setup.md).
+- [x] T017 [US2] FR-001-012 — Compose T015 and T016 in connect with existing project discovery, exact preview and approved setup. Test stale input, idempotency, ownership and ambiguous providers. [Evidence](evidence/chat-setup.md).
+- [x] T018 [US2] FR-001-012 — Deliver the chat Skill, optional reviewed project installation, guide and user instructions. Verify conflicts, wheel resources and the chat journey after T017. [Evidence](evidence/chat-setup.md).
+
+## US2 — Start a project in conversation
+
+- [x] T019 [US2] P0.3 FR-001-013 — Ship the cold-start guide and automatic project Skill via src/alveo/cli/start.py. Verify Skill contents in a wheel and safe reuse. [Evidence](evidence/chat-start.md#platform).
+- [x] T020 [US2] P0.4 FR-001-016 — Expose a single chat entry via src/alveo/cli/__init__.py. Test stdin, guided recovery and unsupported inputs after T021–T025. [Evidence](evidence/chat-start.md#platform).
+- [x] T021 [P] [US2] P0.5 FR-001-014 — Build and preserve structured documents in src/alveo/bootstrap/start_documents.py. Test missing inputs, collisions, unsafe names and Spec Kit ownership. [Evidence](evidence/chat-start.md#platform).
+- [x] T022 [P] [US2] P0.6 FR-001-015 — Select a goal-specific team in src/alveo/bootstrap/start_team.py. Test sizes, explicit roles, registration and reviewer constraints. [Evidence](evidence/chat-start.md#platform).
+- [x] T023 [US2] P0.7 FR-001-015 — After T022 bind verified practices to active roles, make the selected procedures available in chat and test integrity and scope in tests/unit/test_start_team.py. [Evidence](evidence/chat-start.md#platform).
+- [x] T024 [US2] P0.8 FR-001-016 — After T021–T023 and T025 compose one confirmed start in src/alveo/bootstrap/start.py. Check approval drift, no overwrites, safe restart and reserved chat intents. [Evidence](evidence/chat-start.md#platform).
+- [x] T025 [P] [US2] P0.9 FR-001-016 — Inspect and prepare a private journal and explicit pinned tools in src/alveo/bootstrap/start_environment.py. Test missing Docker, scope changes and reuse. SC-001-013 covers T019–T025. [Evidence](evidence/chat-start.md#platform).
