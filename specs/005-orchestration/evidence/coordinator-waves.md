@@ -94,3 +94,10 @@ c5e60dc2d061191a7631a0df8862759aae1b65cc4d275212f16c8035e48b18fb  src/alveo/orch
 d029fa16f7c83e93503e64ea7fa8f8ae645d1d3e71a0df3210a13e4d71b2a027  tests/integration/test_coordinator_waves.py
 83f09386a064cd8c18b2db1bf4e2e0c89c8025f6f4e34cd7652c26548c5db14f  tests/integration/test_chat_accept.py
 ```
+
+## Release review regression check
+
+For FR-005-034, the readiness and forecast test reproduced premature scheduling
+for an abbreviated task range, an owner signoff and a possessive approval.
+All three cases failed before the fix. After treating these forms as manual
+gates, all 53 tests in `tests/integration/test_coordinator_waves.py` passed.

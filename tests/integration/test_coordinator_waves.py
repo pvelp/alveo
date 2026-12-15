@@ -342,6 +342,9 @@ def test_dependency_reference_case_does_not_change_its_target():
     "phrase",
     [
         "After T001 and owner acceptance",
+        "After T001–003 create src/api.py",
+        "After T001, owner signoff",
+        "After T001, owner’s approval",
         "После T001 и одобрения владельца",
         "После T001, приёмки владельцем",
         "After T001 and separate approval",

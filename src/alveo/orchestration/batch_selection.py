@@ -38,12 +38,12 @@ _DEPENDENCY = re.compile(
 )
 _ITEM = re.compile(r'[`\[(]*T[0-9]+\b["`\])]*\s*', re.I)
 _JOIN = re.compile(r"(?:&|\+|and\b|и\b)\s*", re.I)
-_RANGE = re.compile(r"(?:[-–—]|\.\.|to\b|through\b|до\b)\s*[`\[(]*T[0-9]", re.I)
+_RANGE = re.compile(r"(?:[-–—]|\.\.|to\b|through\b|до\b)\s*[`\[(]*T?[0-9]", re.I)
 _INCOMPLETE = re.compile(r"[`\[(]*(?:$|T(?:[0-9]|\b))", re.I)
 _MANUAL = re.compile(
     r'\bT[0-9]+\b["`\])]*\s*(?:,|&|\+|and\b|и\b)\s*'
-    r"(?:(?:the|owner(?:'s)?|client|user|manual|explicit|separate|получения|ручного)\s+){0,4}"
-    r"(?:approval|acceptance|(?:owner|client|user|contract)\s+review|sign[- ]off|confirmation"
+    r"(?:(?:the|owner(?:['’]s)?|client|user|manual|explicit|separate|получения|ручного)\s+){0,4}"
+    r"(?:approval|acceptance|(?:owner|client|user|contract)\s+review|sign[- ]?off|confirmation"
     r"|permission|consent|согласован\w*|утвержден\w*|одобрен\w*|при[её]мк\w*|подтвержден\w*"
     r"|разрешен\w*)\b",
     re.I,
