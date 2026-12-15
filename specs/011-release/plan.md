@@ -200,3 +200,15 @@ live worker or authorize any release.
 Keep the Astro proposal, inventory and Balanced routing contracts in
 Core journey 5. The installed Astro delivery rehearsal needs the local
 compiler and Linux cache. Only its exact Docker case belongs to Full.
+
+### T023 · GitHub Core alpha.4
+
+Use the protected Release Please proposal and the exact reviewed main
+revision under ADR-027 and ADR-032. Verify the three Core installation
+targets, workflow results, security checks, inventory, attestations and
+independent review before requesting a fresh GitHub-only owner signature.
+After protected deployment, compare all five release assets, install the
+wheel in a fresh uv tool directory and check interactive startup, stack
+advice, resume and the demo office on synthetic inputs. Preserve the prior
+release and the user's active CLI. PyPI and live provider acceptance retain
+their own gates.

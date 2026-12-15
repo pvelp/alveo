@@ -56,3 +56,4 @@ in both README files. [Diagram evidence](evidence/readme-colors.md).
 
 - [x] T021 [US2] P0 FR-011-013 — After ADR-051 stage a verified wheel and switch the dedicated uv CLI with one approved operation. Exercise real installs, invalid pins, failed updates and rollback. See T019 for the separate PyPI path. [Verification](evidence/local-update.md).
 - [x] T022 [US2] P0 FR-011-013 — Simplify switching between already prepared dedicated uv installations. Resolve the current launcher, show an exact preview and rollback, reuse the existing approval boundary and verify stale targets without using a registry. [Evidence](evidence/staged-update.md).
+- [ ] T023 [US2] FR-011-012 — Qualify and publish GitHub Core alpha.4 under [the release procedure](../../docs/releases/publishing.md). Compare the published inventory and verify installed startup, stack advice, resume and the demo office. Keep PyPI separate.
