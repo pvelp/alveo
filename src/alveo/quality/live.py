@@ -3,6 +3,7 @@
 import hashlib
 import json
 import time
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Annotated, Self
 
@@ -164,6 +165,17 @@ def load_campaign(directory: Path, expected: str, candidate: str) -> Campaign:
     return plan
 
 
+def _require_distinct_outputs(pins: Iterable[ArtifactPin]) -> None:
+    paths = {"campaign.json", *(case + ".json" for case in REQUIRED)}
+    digests: set[str] = set()
+    for pin in pins:
+        path = pin.path.casefold()
+        if path in paths or pin.sha256 in digests:
+            raise ValueError("Every live check requires a distinct output separate from metadata.")
+        paths.add(path)
+        digests.add(pin.sha256)
+
+
 def verify_observation(directory: Path, plan: Campaign, case: str, raw: bytes) -> Observation:
     """Only a successful dual-signed, externally observed check may pass.
 
@@ -187,10 +199,9 @@ def verify_observation(directory: Path, plan: Campaign, case: str, raw: bytes) -
         or result.checks.keys() != required
         or not result.observed_at <= time.time() < result.expires_at
         or result.expires_at - result.observed_at > 86400
-        or len({p.path.casefold() for p in result.checks.values()}) != len(required)
-        or len({p.sha256 for p in result.checks.values()}) != len(required)
     ):
         raise ValueError("Stale, incomplete or mismatched live evidence.")
+    _require_distinct_outputs(result.checks.values())
     signature = bytes.fromhex(envelope.witness)
     try:
         Ed25519PublicKey.from_public_bytes(bytes.fromhex(plan.witness)).verify(
@@ -226,6 +237,7 @@ def campaign_receipts(directory: Path, plan: Campaign, *, profile: str = "full")
     if not required:
         raise ValueError("The selected profile has no live campaign.")
     observations = {case: read_observation(directory, plan, case) for case in sorted(required)}
+    _require_distinct_outputs(pin for item in observations.values() for pin in item.checks.values())
     if min(item.expires_at for item in observations.values()) <= time.time():
         raise ValueError("The live campaign expired during review.")
     return {case: hashlib.sha256(item.message()).hexdigest() for case, item in observations.items()}

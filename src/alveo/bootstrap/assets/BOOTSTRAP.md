@@ -5,6 +5,10 @@ available. Identify the existing specification provider and preserve its
 constitution, specs, plan and backlog. Use the AI-DLC profile for software by
 default. A standalone task can use the direct solo profile.
 
+For software in a project chat, use the packaged alveo Skill and
+`alveo connect --json` first. Use the registration steps below for custom
+manifests, standalone projects or manual handoff.
+
 Prepare a manifest with the current schema. Collect only configuration needed
 for this project. The tool-less handoff includes a valid manifest, the commands
 below and a list of any selection the owner still needs to make.
@@ -28,10 +32,9 @@ alveo doctor --json
 
 For an explicit runtime, record the owner's automation preference in the corresponding
 `runtime.overrides` entry using `mode` set to `external`, `interactive` or `headless`.
-Keep authorization separate. The optional `dispatch_budget` sets per-attempt ceilings
-with `max_steps`, `max_tokens`, `max_cost_micros` and `max_time_ms`. Omit unrequested
-limits. A zero ceiling is binding. A work package needs a known upper bound for
-each configured metric. The interactive equivalent is `alveo setup --advanced --dry-run`.
+Keep authorization separate. Preserve existing restrictions. Ask about
+additional limits only when the owner requests them. For explicit controls
+use `alveo setup --advanced --dry-run`.
 
 Report the actual observations and any unavailable integration. Keep secret
 values out of the manifest, transcripts and previews.

@@ -205,3 +205,86 @@ Check the installed 0.89.0 Local scripts client against its tagged source,
 license and server protocol. Pin both known versions to the checked digest,
 retain the actual version in each identity and reject changes before send.
 Keep unknown versions unavailable. Separate fixture evidence from file probes.
+
+## P0 — Persistent chat code delivery
+
+[ADR-038](../../docs/project/adr.md#adr-038--scoped-code-work-from-persistent-codex-chats)
+extends the approved ADR-037 bridge. Keep one task source and one team
+journal. Use the existing team chat command with optional code scopes on
+assign, a next operation for one attempt and an integrate operation for
+a selected set. Report host results through observe. A normal assignment
+never implies file access. Approval pins the full command and preview.
+
+1. In providers/runtimes, reuse code_contract for typed, screened scope,
+   prompts, changes, review and patches. Persist artifacts through
+   _packet_store. Use a fresh private Git repository per materialization,
+   an empty template, no inherited Git or network configuration and a
+   linked worktree containing only the reviewed snapshot. Verify exact
+   bytes. Only testbox receives bytes for execution, without host mounts.
+2. In orchestration, extend chat_protocol, project_chats and the existing
+   claim/replay path. Keep attempt metadata, independent reviewer and
+   source hashes in the private event stream. Reserve local tests before
+   work and reopen the locked journal to check current inputs and record
+   the result. Uncertain execution blocks reuse. Never reuse an approval
+   for another interpretation. Preserve text history.
+3. Derive repair or review from the latest verified attempt. Revalidate
+   original task identity even when the recipient changes. Treat the
+   selected test files as immutable when named as read-only context.
+   Recheck all tested proposals before integration. Disallow duplicate
+   parents and cross-job writes into another job's scope. A combined
+   failure stops with private evidence. It requires a newly scoped
+   assignment to disclose any further files.
+4. Use test-first contract and CLI suites, installed Skill walkthrough,
+   real local Git and offline Docker with invented files, then independent
+   review. Preserve T018 as a separate live qualification. No production
+   chats, application to user files or publication in these checks.
+
+## Web profile for P0
+
+Follow [ADR-039](../../docs/project/adr.md#adr-039--offline-web-checks-for-persistent-chats).
+Use Superpowers test-first development and independent review. Extend
+the existing profile contract without changing the legacy Python default.
+
+1. Propagate scope.profile through the file broker, private Git snapshots,
+   repair prompts and review. Reject unselected paths and mixed bundles.
+2. Stage the fixed image and six verified archives in a separate owner
+   action. Pin locations, origins and hashes. Use private files with no
+   overwrite or host extraction. The existing journal remains canonical.
+3. Reuse the local Docker boundary. Bootstrap only pinned tools from
+   stdin in ephemeral storage. Run the packaged fixed Node runner with
+   type checking, HTML parsing, browser bundling and explicit Node tests.
+   Treat test failures and unverified infrastructure separately.
+4. Bind the profile and toolchain to the coordinator's claims, postimages
+   and test receipts. Revalidate on repair and integration. Exercise the
+   installed CLI, synthetic protocol, real offline checks and old Python
+   behavior. Keep the authenticated T018 campaign separate.
+
+## React and Next.js browser delivery
+
+[ADR-040](../../docs/project/adr.md#adr-040--react-and-nextjs-browser-checks-in-project-chats)
+extends the P0 delivery flow. The independent design review identified
+the prior single-engine transport, native compiler size and mutable input
+risks. Address them with these contracts before claiming qualification.
+
+1. Reuse scoped delivery. Require one or more immutable .pw.json context
+   files. Union scenarios by their verified paths at integration. Validate
+   a nonempty array of bounded steps beginning with a local goto. Require
+   visible, text or url assertions. Permit click, scroll, fill and press.
+   No scripts, project config, manifests or scenario changes.
+2. Lock Linux architecture-specific native dependencies, both images and
+   commands. Verify the private cache and preflight both before a claim.
+   Keep the web command unchanged. No downloads on test or assignment.
+3. Build from the approved snapshot with esbuild-wasm and React, or
+   Next.js production static export. Exclude scenarios. Use separate
+   native compiler storage and per-stage memory limits. Validate the
+   bounded static output map in memory with no host extraction.
+4. Remove the build container before Playwright starts. Route requests to
+   the immutable static map. Use fresh desktop and phone contexts with
+   both motion preferences. Require four passes per file. Revalidate
+   throughout, block on ambiguous effects and preserve independent review.
+5. Exercise the installed wheel and existing profiles, run adversarial
+   synthetic fixtures, review independently and record exact evidence.
+
+## Daily work and team operations
+
+Implement the new tasks under [ADR-043 and ADR-044](../../docs/project/adr.md#adr-043--daily-coordination-and-the-team-office). Reuse locked inputs and existing adapters. Parallel work must keep separate file ownership. Verify the approved preview, recovery, offline behavior and installed resources before acceptance. Keep live provider operations separate from synthetic tests.

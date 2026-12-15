@@ -95,3 +95,13 @@ pinned executable for the [offline Skill discovery check](../../specs/004-regist
 It uses a temporary home and denies network access. The
 [manual Codex exchange](../../specs/006-runtimes/evidence/manual-codex.md)
 has separate controls for the owner and reviewer.
+
+## Optional execution environments
+
+[ADR-045](../project/adr.md#adr-045--explicit-optional-execution-checks-for-core)
+lists provisioned Docker executions and the desktop Chromium interaction
+separately from base installation. Core and Core with Codex retain installed
+web, React, Next.js and visual review previews. Every selected case must
+pass. The report names each excluded execution, including the approved
+Astro inventory check. Full retains the original host and execution
+requirements. A Core result cannot certify a browser or a Docker host.

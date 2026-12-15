@@ -82,8 +82,8 @@ def batch(
     max_calls: Annotated[
         int | None, typer.Option(min=1, help="Total initial and correction calls.")
     ] = None,
-    max_tokens: int | None = None,
-    max_cost_micros: int | None = None,
+    max_tokens: Annotated[int | None, typer.Option(hidden=True)] = None,
+    max_cost_micros: Annotated[int | None, typer.Option(hidden=True)] = None,
     check: bool = False,
     rework: bool = False,
     reconcile: bool = False,
@@ -187,7 +187,7 @@ def batch(
         raise
     except (OSError, ValueError, KeyError, RuntimeError, sqlite3.Error, termios.error):
         typer.echo(
-            "Batch stopped. Check task readiness, bindings, session and call budget. "
+            "Batch stopped. Check task readiness, bindings, session and remaining calls. "
             "Use --check to inspect a previous dispatch before retrying.",
             err=True,
         )

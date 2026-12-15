@@ -19,6 +19,10 @@ def bootstrap_skill() -> bytes:
     return files("alveo").joinpath("catalog", "skills", BOOTSTRAP_SKILL_ID, "SKILL.md").read_bytes()
 
 
+def chat_skill() -> bytes:
+    return files("alveo").joinpath("catalog", "skills", "alveo", "SKILL.md").read_bytes()
+
+
 def draft_manifest(
     project_id: str,
     kind: BootstrapKind,
@@ -65,6 +69,7 @@ def guide(runtime: BootstrapRuntime) -> dict[str, object]:
     return {
         "runtime": runtime,
         "files": {
+            f"{skill_root}/skills/alveo/SKILL.md": chat_skill().decode("utf-8"),
             instruction_name: assets.joinpath("AGENTS.md").read_text(encoding="utf-8"),
             "BOOTSTRAP.md": assets.joinpath("BOOTSTRAP.md").read_text(encoding="utf-8"),
             f"{skill_root}/skills/{BOOTSTRAP_SKILL_ID}/SKILL.md": bootstrap_skill().decode("utf-8"),

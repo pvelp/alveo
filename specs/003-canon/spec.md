@@ -74,3 +74,9 @@ A lead or a downstream consumer can see approved intent, implementation evidence
 - **SC-003-004** A real new-software path can link constitution through convergence and release evidence. If an authenticated stage cannot run, the result records the exact capability limitation and remains incomplete.
 - **SC-003-005** A custom Spec Kit feature run through AI-DLC stage mappings produces no second authored spec, plan or backlog. An imported workspace missing a required stage, gate, digest or complete status mapping cannot continue automatically.
 - **SC-003-006** A Russian-language website idea yields questions and a reviewable proposal in Russian, including motion and accessibility checks. Cancellation, changed input, unsafe text, ambiguous delivery, invalid replies and write conflicts cannot overwrite existing files or start a run.
+
+## Daily work and team operations
+
+- **FR-003-019** P2.6 Link GitHub Issues and pull requests in chat with reviewed outbound changes and canonical task references.
+
+Verify each operation with a successful local journey and a denial, stale input or unavailable dependency. Separate real host evidence from fixtures. No automatic publication or implicit grants.

@@ -73,8 +73,11 @@ _PRACTICES = {
 
 
 def _asset(path: str, digest: str) -> bytes:
-    with _ASSETS.joinpath(*path.split("/")).open("rb") as stream:
-        raw = stream.read(65537)
+    try:
+        with _ASSETS.joinpath(*path.split("/")).open("rb") as stream:
+            raw = stream.read(65537)
+    except OSError:
+        raise RegistryError("A packaged Superpowers asset is unavailable.") from None
     if len(raw) > 65536 or hashlib.sha256(raw).hexdigest() != digest:
         raise RegistryError("Superpowers asset integrity check failed.")
     return raw
@@ -99,6 +102,24 @@ def _pin(name: str, pins: dict[str, str]) -> RevisionPin:
     )
 
 
+def _verified_files(pin: RevisionPin) -> dict[str, bytes]:
+    prefix = pin.path.removesuffix("SKILL.md")
+    return {
+        pin.path: _asset(pin.path, pin.sha256),
+        **{prefix + item.path: _asset(prefix + item.path, item.sha256) for item in pin.resources},
+    }
+
+
+def verified_superpowers_pins(names: tuple[str, ...]) -> tuple[RevisionPin, ...]:
+    """Verify selected procedures and companions locally, returning only their metadata."""
+    _asset("LICENSE", _NOTICE)
+    index = json.loads(_asset("pins.json", _INDEX))
+    pins = tuple(_pin(name, index) for name in names)
+    for pin in pins:
+        _verified_files(pin)
+    return pins
+
+
 def superpowers_bundle(name: str) -> tuple[bytes, bytes]:
     """Compile archive and lock bytes for RegistryLifecycle. Trust is supplied independently."""
     notice = _asset("LICENSE", _NOTICE)
@@ -110,11 +131,7 @@ def superpowers_bundle(name: str) -> tuple[bytes, bytes]:
         "LICENSE": notice,
         "upstream.json": json.dumps(_SOURCE, sort_keys=True).encode(),
         "catalog-index.json": json.dumps(index, sort_keys=True).encode(),
-        **{
-            key: _asset(key, digest)
-            for key, digest in pins.items()
-            if key.startswith(f"skills/{name}/")
-        },
+        **_verified_files(pin),
     }
     buffer = BytesIO()
     with tarfile.open(fileobj=buffer, mode="w", format=tarfile.USTAR_FORMAT) as tar:

@@ -65,3 +65,10 @@ Experience, LearningCandidate, SkillVersion, PowerVersion, Evaluation, Approval,
 ## Assumptions
 
 Use the [constitution](../../.specify/memory/constitution.md), [project index](../../docs/project/index.md) and [ADR](../../docs/project/adr.md). Capabilities that lack verified prerequisites remain explicitly unavailable.
+
+## Daily work and team operations
+
+- **FR-009-008** P2.4 Reuse approved portable agent experience across projects with provenance and no implicit imports.
+- **FR-009-009** P2.5 Automatically propose and evaluate improvements through Evolution while keeping activation owner-controlled.
+
+Verify each operation with a successful local journey and a denial, stale input or unavailable dependency. Separate real host evidence from fixtures. No automatic publication or implicit grants.

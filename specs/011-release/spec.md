@@ -65,3 +65,8 @@ Evidence, CheckResult, ReleaseRecord, Waiver, PlatformReceipt, SBOM, ArtifactAtt
 ## Assumptions
 
 Use the [constitution](../../.specify/memory/constitution.md), [project index](../../docs/project/index.md) and [ADR](../../docs/project/adr.md). Capabilities that lack verified prerequisites remain explicitly unavailable.
+
+## US2 — Chat-start qualification
+
+- **FR-011-012** Deliver the conversational path via the protected release flow. Verify the signed GitHub assets and installation by package name through uv on PyPI. Record each destination separately.
+- **SC-011-012** Demonstrate the installed startup journey in fixtures and the entire user journey in a separately authorized real project with native Codex chats. Distinguish the two. Retain the existing owner and platform gates.

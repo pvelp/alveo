@@ -92,3 +92,33 @@ Probe results expire after executable, configuration or boundary changes. A stre
 FR-006-013 and SC-006-005 cover both Desktop 0.88.0 and 0.89.0 on macOS.
 Both require matching bundle metadata and a pinned Local scripts CLI.
 A version change invalidates even a session with an unchanged CLI digest.
+
+## US4 — Scoped code work from project chats (P0)
+
+- **FR-006-015** Extend the persistent coordinator of FR-005-019 with opt-in Python work. Use the existing selected task, verified local team, approved named files, fixed offline unittest profile and private journal. Prepare independently editable assignments in parallel. Isolate each proposal in its own private Git worktree. Bind all operations to the same registration, task, source, role, host turn and revision. Keep ordinary text, temporary delegation and cross-client grants separate.
+- **FR-006-016** Automatically select the next step from verified results. Prepare review by a distinct reviewer after passing tests and scoped repair by the original employee after failed tests or change requests. Repeat verification on each revision. Require approval for every exact send group, test and integration. Combine reviewed, compatible changes in a new private worktree, rerun the tests and deliver an inspectable patch on success. Never edit the owner checkout, send real messages during local checks or imply acceptance.
+- **SC-006-007** Verify exact scope and approval, idle distinct recipients, parallel noninterference, replay protection, restart and stale inputs. Reject malformed or foreign receipts. Keep code, prompts and findings out of journal events. Verify real Git worktrees and unchanged source files.
+- **SC-006-008** Exercise red tests, review objections, repair, fresh testing, combined success and combined failure. Demonstrate the local offline container with synthetic input separately from fixture tests. No integration patch on failure. Missing evidence, unknown effects and runner failures must not permit review or integration. Verify installed CLI and Skill use without a live account.
+
+## US4 — Web projects in persistent chats (P0)
+
+- **FR-006-017** Extend FR-006-015 and FR-006-016 with an explicit web profile for JavaScript, TypeScript, HTML and CSS. Preserve the Python default and the separate client contracts. Allow approved file selections only, prevent mixed profiles and run the complete reviewed cycle including repair and combined testing. Keep user projects unchanged.
+- **FR-006-018** Provision an immutable Node 24 image and pinned tool archives only on explicit approval. Run the fixed browser build, HTML reference checks, strict TypeScript and Node tests in offline containers. No project package installation, lifecycle scripts, external sends or checkout mounts.
+- **SC-006-009** Prove file screening, cross-profile rejection, approval freshness, role separation, patch integrity, new files, repair and recombination. A Python-only grant must never accept web files.
+- **SC-006-010** Verify immutable tool pins, cache replacement resistance and no implicit download. Test an installed wheel with synthetic host turns, local Git and offline Docker. Demonstrate a passing site build and rejection of type, reference, build and test errors, empty and skipped suites. Record host coverage separately.
+
+## US4 — React and Next.js in Chromium (P0)
+
+- **FR-006-019** Extend chat delivery with explicit react and next profiles for JSX, TSX, JS, TS and CSS modules. Require owner-selected read-only .pw.json Playwright scenarios. Validate paths and scenarios before assignment. Keep all existing isolation, approval, role, repair and integration rules and legacy grants.
+- **FR-006-020** Prepare separately approved versioned React, Next.js, type checking, native compiler and Playwright tools on a pinned local Node and Chromium runtime. Never install from the project or use a host browser. Build production client bundles or a static Next.js site offline. Treat generated assets as bounded untrusted bytes.
+- **FR-006-021** Run every selected scenario in fresh desktop and mobile Chromium contexts with normal and reduced motion coverage in an independent offline container. Require a real assertion and reject browser exceptions, missing resources, unexpected origins and layout overflow. Retest each revision and combined changes. Return only advisory counts, state and verified source patches via existing delivery.
+- **SC-006-011** Reject tool drift, mutable scenarios, profile confusion, unsupported inputs, empty or unsafe assertions, malformed builds and incomplete execution. Verify the two Docker phases, revalidation, cleanup and old profiles.
+- **SC-006-012** Verify real React and Next.js builds and actual Chromium interactions with synthetic inputs. Exercise type and browser failures, repair, review and combined output. Demonstrate installed CLI and Skill use, no checkout changes and no external sends. Distinguish simulated conversations from live account checks.
+
+## Daily work and team operations
+
+- **FR-006-022** P1.14 Derive test and browser scenarios for review from expected behavior without accepting untrusted commands.
+- **FR-006-023** P1.16 Verify lockfile dependencies and provision a bounded static Astro build from cached packages in isolated Docker.
+- **FR-006-024** P1.17 Capture private Playwright screenshots for visual review and retain no shared image content.
+
+Verify each operation with a successful local journey and a denial, stale input or unavailable dependency. Separate real host evidence from fixtures. No automatic publication or implicit grants.

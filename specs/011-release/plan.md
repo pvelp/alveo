@@ -158,3 +158,14 @@ ADR-032 with a fresh Release PR, owner review, pinned package inventory
 and destination-specific decision. Retain all three Core platforms, scans,
 attestations and independent review. This delivery does not certify external
 worker accounts, publish to PyPI or reuse the first publication decision.
+
+## Chat-start qualification
+
+After platform and orchestration testing, verify an installed wheel with a fresh
+project. Require an owner-authorized live project for the independent native journey.
+Prepare only a clean public-base diff. Follow the [publication procedure](../../docs/releases/publishing.md)
+and verify GitHub and PyPI separately. No release approval can be inherited from setup.
+
+### Publication confirmation for T015, T018 and T019
+
+After protected publication, use read-only jobs to compare the destination with the approved inventory, install into isolated uv stores and verify conversational startup from the installed package. Require the GitHub verification before retiring the release proposal. Exercise local controls on a fresh distribution and keep the two hosted receipts separate.

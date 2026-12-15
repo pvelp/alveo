@@ -4,7 +4,7 @@ description: Preview local ALVEO adoption with the owner and preserve existing c
 ---
 Start with the owner's project goal and the authorized project root. Use read-only discovery
 to identify the current specification provider, project instructions, backlog and project ownership.
-Ask the owner about material ambiguities, runtime, budget and permissions. Keep credentials
+Ask the owner about material ambiguities, runtime and permissions. Keep credentials
 in their approved local store. Preserve the existing constitution and feature artifacts.
 
 Prepare a manifest using the installed CLI schema. Run `alveo config validate` on the

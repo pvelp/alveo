@@ -13,6 +13,54 @@ DOCKER = {
     "tests/integration/sidecar/test_compose.py::test_resolved_configuration",
     "tests/integration/sidecar/test_compose.py::test_real_compose_startup_and_ag_ui",
 }
+# ADR-045. List individual executable cases so a new local contract
+# in the same file is always mandatory until explicitly reviewed.
+PROVISIONED_EXECUTION = {
+    "tests/acceptance/test_astro_installed.py::test_real_astro_static_export",
+    "tests/acceptance/test_start_installed.py::test_installed_balanced_delivery",
+    "tests/contract/runtimes/test_astro.py::test_real_docker_protocol_fixture",
+    "tests/contract/runtimes/test_frontend_browser.py::"
+    "test_assertion_failure_is_distinct_from_an_unverified_run",
+    "tests/contract/runtimes/test_frontend_browser.py::"
+    "test_async_failure_after_last_interaction_fails",
+    "tests/contract/runtimes/test_frontend_browser.py::"
+    "test_fresh_context_per_scenario_and_setting_with_real_interactions",
+    "tests/contract/runtimes/test_frontend_browser.py::"
+    "test_horizontal_overflow_in_any_one_configuration_fails",
+    "tests/contract/runtimes/test_frontend_browser.py::"
+    "test_invalid_page_cannot_pass_even_when_assertion_succeeds",
+    "tests/contract/runtimes/test_frontend_browser.py::"
+    "test_transient_success_cannot_publish_screenshots_of_a_failed_save",
+    "tests/contract/runtimes/test_frontend_browser.py::"
+    "test_untrusted_asset_map_rejects_malformed_names_even_when_unused",
+    "tests/contract/runtimes/test_frontend_build.py::test_build_failure_stops_before_chromium",
+    "tests/contract/runtimes/test_frontend_build.py::test_documented_blog_menu_opens_in_next",
+    "tests/contract/runtimes/test_frontend_build.py::"
+    "test_next_builds_app_router_and_keeps_build_output_private",
+    "tests/contract/runtimes/test_frontend_build.py::test_next_builds_pages_router",
+    "tests/contract/runtimes/test_frontend_build.py::"
+    "test_react_loads_typed_components_and_scoped_styles",
+    "tests/contract/runtimes/test_frontend_build.py::test_react_root_entry_with_automatic_jsx",
+    "tests/contract/runtimes/test_visual_checks.py::"
+    "test_offline_capture_only_on_success_and_explicit_consent",
+    "tests/contract/runtimes/test_web_runner.py::"
+    "test_builds_browser_entries_and_counts_only_node_tests",
+    "tests/contract/runtimes/test_web_runner.py::"
+    "test_each_explicit_suite_must_report_complete_results",
+    "tests/contract/runtimes/test_web_runner.py::test_html_reference_boundaries",
+    "tests/contract/runtimes/test_web_runner.py::"
+    "test_interrupted_worker_cannot_supply_a_verified_result",
+    "tests/contract/runtimes/test_web_runner.py::test_one_suite_cannot_rewrite_later_tests",
+    "tests/contract/runtimes/test_web_runner.py::test_static_checks_block_an_otherwise_green_suite",
+    "tests/integration/test_frontend_delivery.py::test_two_next_routes_repeat_every_scenario",
+    "tests/integration/test_web_delivery.py::test_disjoint_web_jobs_recheck_both_suites",
+}
+INSTALLED_EXECUTION = {
+    "tests/acceptance/test_web_installed.py::test_installed_web_delivery[execute]",
+    "tests/acceptance/test_visual_checks_installed.py::test_installed_private_review[execute]",
+    "tests/acceptance/test_frontend_installed.py::test_frontend_wheel[execute-react]",
+    "tests/acceptance/test_frontend_installed.py::test_frontend_wheel[execute-next]",
+}
 OFFLINE_PROBE = (
     "tests/live/test_scoped_skill_activation.py::"
     "test_optimized_python_refuses_probe_before_touching_the_host"
@@ -21,6 +69,10 @@ OFFLINE_PROBE = (
 
 def exclusion_reason(node: str, *, native: bool) -> str | None:
     path = node.split("::", 1)[0]
+    if node in INSTALLED_EXECUTION or node.partition("[")[0] in PROVISIONED_EXECUTION:
+        return "Provisioned Docker execution"
+    if node == "tests/acceptance/test_office_browser.py::test_office_browser":
+        return "Local Chromium installation"
     if node in DOCKER:
         return "Docker Compose deployment"
     if node in NATIVE and not native:
@@ -120,6 +172,10 @@ def verify_suite(raw: bytes, profile: str, candidate: str, receipts: dict[str, s
         obs = observations.get(case)
         if not isinstance(obs, dict) or obs.get("status") != "pass" or obs.get("receipt") != digest:
             raise ValueError("The live scenario receipts changed.")
+    for case in observations.keys() - receipts.keys():
+        obs = observations[case]
+        if not isinstance(obs, dict) or obs.get("status") != "not-run" or "receipt" in obs:
+            raise ValueError("Unexpected live evidence outside the selected profile.")
     for index, row in zip(JOURNEYS, journeys, strict=True):
         passed = 0
         for path in JOURNEYS[index]:

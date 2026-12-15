@@ -86,7 +86,13 @@ def _environment(home: Path, work: Path) -> dict[str, str]:
 
 
 def _run(
-    argv: tuple[str, ...], cwd: Path, env: dict[str, str], data: bytes, deadline: float
+    argv: tuple[str, ...],
+    cwd: Path,
+    env: dict[str, str],
+    data: bytes,
+    deadline: float,
+    *,
+    stdout_limit: int = 1024 * 1024,
 ) -> tuple[int, bytes, bytes]:
     """Keep stderr only in memory to distinguish OS denial from a broken command."""
     exited = exit_probe()
@@ -134,7 +140,7 @@ def _run(
                         out.extend(chunk)
                     else:
                         err.extend(chunk)
-                    if len(out) > 1024 * 1024 or len(err) > 65536:
+                    if len(out) > stdout_limit or len(err) > 65536:
                         raise ValueError
         # Retain the leader's PID until group cleanup, even after EOF on both pipes.
         while not exited(child.pid):

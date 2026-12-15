@@ -1,4 +1,4 @@
-"""Bounded Python snapshots and review-only proposals for operator delivery."""
+"""Bounded code snapshots and review-only proposals. Python is the default."""
 
 import json
 import os
@@ -18,9 +18,26 @@ from alveo.learning.sanitize import credential_shaped_text
 from alveo.security.broker import relative_file
 from alveo.security.secrets import _CREDENTIAL_REFERENCE, validate_task_text
 
+from . import scenarios
 from ._proposal import decode_object
 
+type Profile = Literal["unittest", "web", "react", "next"]
+
 _LIMIT = 24_000
+_FRONTEND = {"react", "next"}
+_FRAMEWORK_FILES = {".js", ".mjs", ".cjs", ".ts", ".jsx", ".tsx", ".css"}
+_RESERVED_MODULES = {"middleware", "instrumentation", "instrumentation-client", "proxy", "manifest"}
+_EXTENSIONS = {
+    "unittest": {".py"},
+    "web": {".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".html", ".css"},
+    **dict.fromkeys(_FRONTEND, _FRAMEWORK_FILES),
+}
+_LANGUAGE = {"unittest": "Python", "web": "web", "react": "React", "next": "Next.js"}
+_EXAMPLE = {"unittest": "app.py", "web": "app.js", "react": "main.tsx", "next": "app/page.tsx"}
+_GUIDANCE = {
+    "react": "Use main.tsx, main.jsx, main.ts or main.js at root or in src to mount on #root. ",
+    "next": "Use a Next.js static export with App or Pages Router. ",
+}
 _SENSITIVE = re.compile(
     r"(?i)secret|credential|passwd|password|token|keychain|keyring|api[-_]?key|"
     r"private[-_]?key|sitecustomize|usercustomize|id_(?:rsa|ed25519|ecdsa)|"
@@ -33,31 +50,66 @@ _EXTRA_CREDENTIAL = re.compile(
 )
 
 
-def code_path(name: str) -> PurePosixPath:
-    """Restrict the broker's portable path subset to Python source and tests."""
+def code_path(name: str, *, profile: str = "unittest") -> PurePosixPath:
+    """Keep the broker's portable subset and screen each component of dotted web names."""
     path = relative_file(name)
+    if not isinstance(profile, str) or profile not in _EXTENSIONS:
+        raise ValueError("Select an approved code profile.")
+    stem = path.stem.split(".") if profile != "unittest" else [path.stem]
+    scenario = profile in _FRONTEND and name.endswith(".pw.json")
     if (
-        path.suffix != ".py"
+        (not scenario and path.suffix not in _EXTENSIONS[profile])
+        or (
+            profile in _FRONTEND
+            and (
+                any(part.lower() in {"public", "out"} for part in path.parent.parts)
+                or "config" in path.stem.lower().split(".")
+                or path.name.lower() == "next-env.d.ts"
+                or stem[0].lower() in _RESERVED_MODULES
+            )
+        )
         or credential_shaped_text(name)
         or _EXTRA_CREDENTIAL.search(name)
-        or any("." in part or _SENSITIVE.search(part) for part in (*path.parent.parts, path.stem))
+        or any(
+            not part or "." in part or _SENSITIVE.search(part)
+            for part in (*path.parent.parts, *stem)
+        )
     ):
-        raise ValueError("Select a safe relative Python source or test path.")
+        raise ValueError("Select a safe relative source or test path for the approved profile.")
     return path
 
 
-def _scope(names: tuple[str, ...]) -> None:
+def _distinct(names: tuple[str, ...]) -> None:
     if (
         len(names) > 64
-        or sum(len(code_path(name).as_posix()) for name in names) > _LIMIT
+        or any(not isinstance(name, str) for name in names)
+        or sum(map(len, names)) > _LIMIT
         or len({name.casefold() for name in names}) != len(names)
     ):
         raise ValueError("Select a bounded set of distinct source paths.")
+    # Different basenames can still alias the same parent on macOS and Windows.
+    parents: dict[str, str] = {}
+    for name in names:
+        parts = name.split("/")
+        if len(parts) > 16:
+            raise ValueError("Check source directory depth.")
+        for end in range(1, len(parts)):
+            prefix = "/".join(parts[:end])
+            if parents.setdefault(prefix.casefold(), prefix) != prefix:
+                raise ValueError("Use consistent directory spelling across the snapshot.")
+
+
+def _scope(names: tuple[str, ...], *, profile: str = "unittest") -> None:
+    if not isinstance(profile, str) or profile not in _EXTENSIONS:
+        raise ValueError("Select the unittest, web, react or next profile.")
+    _distinct(names)
+    for name in names:
+        code_path(name, profile=profile)
 
 
 def _screen(text: str) -> None:
     # Preserve code syntax such as floor division and decorators. Markdown/link
-    # restrictions for task descriptions do not describe Python source.
+    # restrictions for task descriptions do not describe source files.
     literal = normalize("NFKC", text)
     for value in (literal, unquote(literal)):
         if (
@@ -69,9 +121,12 @@ def _screen(text: str) -> None:
             raise ValueError("Unsafe text in the code snapshot.")
 
 
-def read_sources(fd: int, paths: tuple[str, ...], create: tuple[str, ...]) -> dict[str, str]:
+def read_sources(
+    fd: int, paths: tuple[str, ...], create: tuple[str, ...], *, profile: str = "unittest"
+) -> dict[str, str]:
     """Read only selected regular files. Never create missing directories or files."""
-    _scope(paths + create)
+    _scope(paths + create, profile=profile)
+    _check_targets(create)
     try:
         for name in create:
             path = PurePosixPath(name)
@@ -101,7 +156,7 @@ class _File(ConfigModel):
 
 class _Change(ConfigModel):
     files: list[_File] = Field(min_length=1, max_length=64)
-    test: Literal["unittest"]
+    test: Profile
 
 
 class _Report(ConfigModel):
@@ -120,10 +175,32 @@ class _Review(ConfigModel):
     findings: list[_Finding]
 
 
-def _snapshot(files: dict[str, str], targets: tuple[str, ...]) -> None:
-    _scope((*files, *(path for path in targets if path not in files)))
+def _check_targets(targets: tuple[str, ...]) -> None:
+    if any(path.endswith(".pw.json") for path in targets):
+        raise ValueError("Browser scenarios are read-only context.")
+
+
+def _check_scenarios(files: dict[str, str], profile: str) -> None:
+    if profile in _FRONTEND:
+        # Screen decoded values as well, including JSON Unicode escapes.
+        for steps in scenarios.parse(files).values():
+            for step in steps:
+                for value in step.values():
+                    _screen(value)
+
+
+def _snapshot(
+    files: dict[str, str], targets: tuple[str, ...], *, profile: str = "unittest"
+) -> None:
+    _scope((*files, *(path for path in targets if path not in files)), profile=profile)
+    _check_targets(targets)
     if len(set(targets)) != len(targets):
         raise ValueError("Duplicate code targets.")
+    _contents(files)
+    _check_scenarios(files, profile)
+
+
+def _contents(files: dict[str, str]) -> None:
     if sum(len(content.encode()) for content in files.values()) > _LIMIT:
         raise ValueError("Code exceeds the snapshot limit.")
     for content in files.values():
@@ -153,16 +230,27 @@ def _prompt(instructions: str, objective: bytes, **context: object) -> bytes:
     raise ValueError("Check the objective and code prompt size.")
 
 
+def _change_example(profile: str) -> str:
+    example = {"files": [{"path": _EXAMPLE[profile], "content": "..."}], "test": profile}
+    return _guidance(profile) + "Use " + json.dumps(example, separators=(",", ":")) + "."
+
+
+def _guidance(profile: str) -> str:
+    if profile in _FRONTEND:
+        return _GUIDANCE[profile] + "Keep .pw.json browser scenarios read-only. "
+    return ""
+
+
 def change_prompt(
     objective: bytes, files: dict[str, str], editable: tuple[str, ...], profile: str
 ) -> bytes:
-    if profile != "unittest" or not editable:
-        raise ValueError("Select editable files and the unittest profile.")
-    _snapshot(files, editable)
+    if not editable:
+        raise ValueError("Select editable files.")
+    _snapshot(files, editable, profile=profile)
     return _prompt(
-        "Propose a Python change for the objective. Return only changed editable paths "
-        "with complete replacement contents. An editable path absent from files is new. "
-        'Use {"files":[{"path":"app.py","content":"..."}],"test":"unittest"}.',
+        f"Propose a {_LANGUAGE[profile]} change for the objective. Return only changed editable "
+        "paths with complete replacement contents. An editable path absent from files is new. "
+        + _change_example(profile),
         objective,
         files=files,
         editable=editable,
@@ -182,7 +270,7 @@ def parse_change(
     """Accept an exact subset of approved targets and the fixed test profile."""
     try:
         change = _Change.model_validate(_response(answer))
-        _snapshot(files, editable)
+        _snapshot(files, editable, profile=profile)
         changes = {}
         for item in change.files:
             if (
@@ -201,10 +289,15 @@ def parse_change(
 
 
 def review_prompt(
-    objective: bytes, files: dict[str, str], changes: dict[str, str], test_report: dict[str, object]
+    objective: bytes,
+    files: dict[str, str],
+    changes: dict[str, str],
+    test_report: dict[str, object],
+    *,
+    profile: str = "unittest",
 ) -> bytes:
-    _snapshot(files, tuple(changes))
-    _snapshot(changes, ())
+    _snapshot(files, tuple(changes), profile=profile)
+    _contents(changes)
     try:
         report = _Report.model_validate(test_report)
         if report.status == "passed" and not report.tests:
@@ -214,22 +307,26 @@ def review_prompt(
     return _prompt(
         "Independently review the objective, original files, proposed full replacements "
         "or additions in changes and test report. Check correctness, regressions and coverage. "
-        'Return {"verdict":"approve","findings":[]} if no defects, otherwise '
-        '{"verdict":"request_changes","findings":[{"path":"app.py","line":1,'
+        + _guidance(profile)
+        + 'Return {"verdict":"approve","findings":[]} if no defects, otherwise '
+        '{"verdict":"request_changes","findings":[{"path":"' + _EXAMPLE[profile] + '","line":1,'
         '"message":"Describe a concrete defect."}]}. Cite exact paths and 1-based lines '
         "in the resulting files. Include at least one finding when requesting changes.",
         objective,
         files=files,
         changes=changes,
         test_report=report.model_dump(),
+        **({"test": profile} if profile != "unittest" else {}),
     )
 
 
-def parse_review(answer: str, files: dict[str, str]) -> dict[str, object]:
+def parse_review(
+    answer: str, files: dict[str, str], *, profile: str = "unittest"
+) -> dict[str, object]:
     """Check every reference against the postimage. The verdict is advisory."""
     try:
         review = _Review.model_validate(_response(answer))
-        _snapshot(files, ())
+        _snapshot(files, (), profile=profile)
         if bool(review.findings) != (review.verdict == "request_changes"):
             raise ValueError
         for finding in review.findings:
@@ -243,10 +340,12 @@ def parse_review(answer: str, files: dict[str, str]) -> dict[str, object]:
     raise ValueError("Expected a bounded review with exact source references.")
 
 
-def make_patch(files: dict[str, str], changes: dict[str, str]) -> bytes:
+def make_patch(
+    files: dict[str, str], changes: dict[str, str], *, profile: str = "unittest"
+) -> bytes:
     """Render a deterministic Git patch without touching any checkout."""
-    _snapshot(files, tuple(changes))
-    _snapshot(changes, ())
+    _snapshot(files, tuple(changes), profile=profile)
+    _contents(changes)
     if not changes or any(files.get(path) == content for path, content in changes.items()):
         raise ValueError("Expected changed files.")
     result = []

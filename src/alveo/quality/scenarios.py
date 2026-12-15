@@ -53,7 +53,7 @@ JOURNEYS: dict[int, tuple[str, ...]] = {
         "repair_exhaustion restore_and_ownership schedule_journal workflow_templates "
         "batch_selection batch_journal",
     )
-    + _cases("integration", "workspace_team openbot_batch"),
+    + _cases("integration", "workspace_team openbot_batch coordinator same_chat"),
     6: _cases("integration", "solo_mode finance_csv finance_schedule finance_reporting")
     + _cases("unit", "finance_ledger"),
     7: _cases(
@@ -109,7 +109,7 @@ JOURNEYS: dict[int, tuple[str, ...]] = {
         "registry_commands registry_authoring setup_parity alveo_migration release_claims",
     )
     + _cases("integration/runtimes", "exchange delivery task_packet packet_store")
-    + _cases("acceptance", "context_benchmark"),
+    + _cases("acceptance", "context_benchmark context_rot workspace_installed"),
 }
 
 
@@ -169,6 +169,7 @@ def candidate_digest(root: Path) -> str:
         for leaf in ("spec.md", "plan.md", "tasks.md"):
             files.add((directory / leaf).relative_to(root).as_posix())
     files.add("specs/008-knowledge/evidence/context-benchmark.json")
+    files.add("specs/008-knowledge/evidence/context-rot.json")
     return fingerprint(root, files)
 
 

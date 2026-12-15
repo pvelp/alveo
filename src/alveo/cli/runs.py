@@ -390,3 +390,47 @@ def deliver_task(
     emit(report)
     if report["state"] in ("failed", "cancelled", "interrupted", "uncertain"):
         raise typer.Exit(2)
+
+
+@app.command("delegate")
+def delegate_group(
+    store: Store,
+    root: ProjectRoot = Path("."),
+    role: Annotated[str | None, typer.Option(help="Accountable registered team role.")] = None,
+    feature: Annotated[str | None, typer.Option()] = None,
+    task: Annotated[str | None, typer.Option()] = None,
+    request: Request = None,
+    approve_plan: Annotated[str | None, typer.Option(help="Reserve this exact group once.")] = None,
+    status: bool = False,
+    finish: Annotated[
+        str | None, typer.Option(help="Report terminal outcomes for this digest.")
+    ] = None,
+) -> None:
+    """Preview a Codex host group from JSON on stdin. The CLI never launches agents."""
+    import sys
+
+    from alveo.orchestration.delegation import MAX_INPUT, delegate
+
+    try:
+        if not status and sys.stdin.isatty():
+            raise ValueError("Provide structured JSON on stdin from the project chat.")
+        emit(
+            delegate(
+                root,
+                store,
+                role=role,
+                feature=feature,
+                task=task,
+                request=request,
+                data=b"" if status else sys.stdin.buffer.read(MAX_INPUT + 1),
+                approval=approve_plan,
+                finish=finish,
+                status=status,
+            )
+        )
+    except (ValueError, TypeError, OSError, sqlite3.Error, RecursionError) as exc:
+        fail(
+            ValueError("Cannot delegate. Check the current plan, scopes and group status.")
+            if not isinstance(exc, ValueError) or type(exc) is not ValueError
+            else exc
+        )

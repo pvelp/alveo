@@ -36,7 +36,45 @@
 
 ## US2 · OpenBot task batches (FR-005-016)
 
-- [ ] T017 [P] Validate project role selection, dependency readiness, scopes and snapshot identity using canonical inputs.
-- [ ] T018 [P] Persist private bindings, dispatch reservations and verified result references with replay and concurrency protection.
-- [ ] T019 Connect CLI previews and bounded parallel Desktop execution, status, revalidation and rework. Depends on T017 and T018.
-- [ ] T020 Verify SC-005-016 with isolated loopback clients, document limitations and review integration. Depends on T019.
+- [x] T017 [P] Validate project role selection, dependency readiness, scopes and snapshot identity using canonical inputs. [Evidence](evidence/openbot-batches.md).
+- [x] T018 [P] Persist private bindings, dispatch reservations and verified result references with replay and concurrency protection. [Evidence](evidence/openbot-batches.md).
+- [x] T019 Connect CLI previews and bounded parallel Desktop execution, status, revalidation and rework. Depends on T017 and T018. [Evidence](evidence/openbot-batches.md).
+- [x] T020 Verify SC-005-016 with isolated loopback clients, document limitations and review integration. Depends on T019. [Evidence](evidence/openbot-batches.md).
+
+## US2 · Everyday assignment controls
+
+- [x] T021 [P] FR-005-017 — Simplify ordinary setup and assignment controls, retain explicit limit rejection, and verify packaged guidance and batch help. [Evidence](evidence/chat-delegation.md).
+
+## US2 · Task-scoped subagents
+
+- [x] T022 [P] FR-005-018 — Bind a coordinator assignment and proposed independent parts to the current parent, validated team and project capacity. [Evidence](evidence/chat-delegation.md).
+- [x] T023 FR-005-018 — After T022 implement one-time approved handoff, restart inspection and group completion records in the private event store. Test replay and ambiguous outcomes. [Evidence](evidence/chat-delegation.md).
+- [x] T024 FR-005-018 — After T023 integrate native Codex delegation, sequential fallback and existing OpenBot assignments in the Skill, verify the installed CLI and record the scope of host validation. [Evidence](evidence/chat-delegation.md).
+
+## US2 · Persistent Codex project chats
+
+- [x] T025 [P] FR-005-019 — Route ready tasks to eligible roles using locked inputs. Check Markdown, Spec Kit, conflicts and stale requests. [Evidence](evidence/project-chats.md).
+- [x] T026 [P] FR-005-019 — Persist reviewed roster operations, local project bindings and one-time claims. Test duplicates, registration identity, restart and uncertain creation. [Evidence](evidence/project-chats.md).
+- [x] T027 FR-005-019 — Integrate T025 and T026 with assignment, progress, direct activity, result correlation and reconciliation. Test stale, foreign and cancelled work. [Evidence](evidence/project-chats.md).
+- [x] T028 FR-005-019 — Integrate the project Skill and CLI, document host requirements and verify installed behavior and review findings after T027. [Evidence](evidence/project-chats.md).
+
+## US2 — Balanced groups
+
+- [x] T029 [P] [US2] FR-005-020, SC-005-020 — Implement Balanced group continuation in src/alveo/orchestration/project_chats.py and linked protocol modules. Exercise restart, approved follow-ups, denials, review and integration in tests/integration/test_balanced.py. [Evidence](../001-platform/evidence/chat-start.md#orchestration).
+
+- [x] T030 [US2] FR-005-021, SC-005-021 — Implement the opt-in legacy binding in src/alveo/orchestration/chat_team.py. Verify preservation and isolation in tests/integration/test_chat_team.py. [Evidence](../001-platform/evidence/chat-start.md#orchestration).
+
+## US2 — Automatic code planning
+
+- [x] T031 [US2] FR-005-022, SC-005-022 — After T029 and T030 derive a single scoped code plan, reject incompatible Astro requirements before dispatch and cover the installed coordinator flow. Verify tests/integration/test_chat_planning.py and the existing chat suites. [Evidence](evidence/automatic-planning.md).
+
+## Daily work and team operations
+
+- [x] T032 FR-005-023 — P1.11 Restore project state and determine the next safe action from the private journal when the coordinator returns. [Evidence](evidence/resume.md).
+- [x] T033 FR-005-024 — P1.12 Summarize staff, pending work, blockers, review and delivery in human and structured formats. [Evidence](evidence/resume.md).
+- [x] T034 FR-005-025 — P1.13 Detect required files for existing projects with safe explicit context proposals alongside new-file planning. [Evidence](evidence/resume.md).
+- [x] T035 FR-005-026 — P1.15 Simplify acceptance of a verified patch using exact approval, revalidation and non-destructive delivery. [Evidence](evidence/accept.md).
+- [x] T036 FR-005-027 — P1.18 Offer everyday coordination from natural language through the project Skill and existing tools. [Evidence](evidence/resume.md).
+- [x] T037 FR-005-028 — P2.2 Observe background progress locally until stopped and surface actionable transitions without implicit dispatch. [Evidence](evidence/resume.md).
+- [x] T038 FR-005-029 — P2.3 Identify missing specialists and prepare their reviewed addition within existing limits. [Evidence](evidence/resume.md).
+- [x] T039 FR-005-030 — Detect possible context drift and guide recovery inside the employee's existing chat. [Evidence](evidence/same-chat.md).

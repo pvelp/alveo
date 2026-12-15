@@ -157,7 +157,9 @@ jobs:
             SHA256SUMS constraints.txt sbom.cdx.json "alveo_cli-$PACKAGE-py3-none-any.whl" "alveo_cli-$PACKAGE.tar.gz"
 
   finalize:
-    needs: [verify, github]
+    needs: [verify, github, confirm]
+    if: >-
+      !cancelled() && needs.github.result == 'success' && needs.confirm.result == 'success'
     runs-on: ubuntu-24.04
     permissions:
       pull-requests: write
@@ -206,34 +208,96 @@ jobs:
           attestations: true
 
   confirm:
-    needs: [verify, pypi]
+    needs: [verify, github, pypi]
+    if: >-
+      !cancelled() && needs.verify.result == 'success' &&
+      ((inputs.destination == 'github' && needs.github.result == 'success') ||
+       (inputs.destination == 'pypi' && needs.pypi.result == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      PACKAGE: ${{ needs.verify.outputs.package }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: reviewed-core
           path: core
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
-        with:
-          version: '0.13.14'
-          enable-cache: false
-      - name: Compare both PyPI digests and install the pinned release
+      - name: Check approved distribution before inspecting either destination
         env:
-          PACKAGE: ${{ needs.verify.outputs.package }}
-          UV_TOOL_DIR: ${{ runner.temp }}/tools
-          UV_TOOL_BIN_DIR: ${{ runner.temp }}/bin
+          DIGEST: ${{ needs.verify.outputs.digest }}
+        run: |
+          echo "UV_TOOL_DIR=$RUNNER_TEMP/confirmed-tools" >> "$GITHUB_ENV"
+          echo "UV_TOOL_BIN_DIR=$RUNNER_TEMP/confirmed-bin" >> "$GITHUB_ENV"
+          cd core
+          echo "$DIGEST  SHA256SUMS" | sha256sum --check
+          sha256sum --check --strict SHA256SUMS
+      - name: Confirm the published GitHub revision and all five assets
+        if: inputs.destination == 'github'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify.outputs.tag }}
+          REVISION: ${{ needs.verify.outputs.revision }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$REVISION"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" | jq -e --arg tag "$TAG" '
+            .draft == false and .tag_name == $tag and .prerelease == ($tag | contains("-"))'
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir published
+          diff -qr core published
+      - name: Compare both PyPI digests with the approved inventory
+        if: inputs.destination == 'pypi'
         run: |
           cd core
           for attempt in {1..18}; do
             if curl -fsS --max-time 10 "https://pypi.org/pypi/alveo-cli/$PACKAGE/json" |
               jq -er '.urls[] | .digests.sha256 + "  " + .filename' | sort > ../published &&
               grep '  alveo_cli-' SHA256SUMS | sort | cmp - ../published; then
-              uv tool install --no-cache --python 3.13.18 --constraints constraints.txt "alveo-cli==$PACKAGE"
-              test "$("$UV_TOOL_BIN_DIR/alveo" --version)" = "alveo $PACKAGE"
-              cat ../published >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             sleep 10
           done
           exit 1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.13.14'
+          enable-cache: false
+      - name: Install from the verified destination
+        env:
+          DESTINATION: ${{ inputs.destination }}
+        run: |
+          test ! -e "$UV_TOOL_DIR"
+          case "$DESTINATION" in
+            github) source="published/alveo_cli-$PACKAGE-py3-none-any.whl" ;;
+            pypi) source="alveo-cli==$PACKAGE" ;;
+            *) exit 1 ;;
+          esac
+          uv tool install --no-config --no-cache --no-build --python 3.13.18 --constraints core/constraints.txt "$source"
+      - name: Verify installed resources and conversational startup
+        id: installed
+        shell: bash
+        working-directory: core
+        run: |
+          python3 -I - <<'PY'
+          import os
+          import zipfile
+          from pathlib import Path
+          package = os.environ["PACKAGE"]
+          store = Path(os.environ["UV_TOOL_DIR"]) / "alveo-cli"
+          (site,) = store.glob("lib/python*/site-packages")
+          with zipfile.ZipFile(f"alveo_cli-{package}-py3-none-any.whl") as wheel:
+              names = [name for name in wheel.namelist() if name.startswith("alveo/") and not name.endswith("/")]
+              if "alveo/ui/office.html" not in names or "alveo/catalog/skills/alveo/SKILL.md" not in names:
+                  raise SystemExit("Required office or Skill resource missing")
+              for name in names:
+                  if (site / name).read_bytes() != wheel.read(name):
+                      raise SystemExit("Installed resources differ from the approved wheel")
+          PY
+          cli="$UV_TOOL_BIN_DIR/alveo"
+          test "$("$cli" --version)" = "alveo $PACKAGE"
+          guide=$("$cli" start --guide)
+          grep -q -- '--approve-plan' <<<"$guide"
+          "$cli" start --practice frontend --focus web |
+            python3 -I -c 'import json,sys; p=json.load(sys.stdin); sys.exit(0 if p["role"]=="frontend" and not p["granted_permissions"] else 1)'
+          echo "Verified ALVEO $PACKAGE installed resources and chat startup" >> "$GITHUB_STEP_SUMMARY"
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"

@@ -122,3 +122,171 @@ def test_openapi_is_generated_by_the_installed_sidecar(distribution, clean_insta
         timeout=30,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_installed_chat_skill_and_registration(wheel_cli, installed_command, tmp_path):
+    def run(*options):
+        return json.loads(installed_command(wheel_cli, "connect", "--json", *options))
+
+    skill = run("--skill-only")
+    assert not list(tmp_path.iterdir())
+    added = run("--skill-only", "--approve-plan", skill["digest"])
+    assert added["changed"]
+    assert (tmp_path / skill["path"]).read_text() == skill["content"]
+    assert "name: alveo\n" in skill["content"]
+    args = ("--focus", "web", "--runtime", "openbot")
+    plan = run(*args)
+    assert "frontend" in plan["recommendations"]["roles"]
+    assert plan["diagnostics"]["task_sent"] is False
+    assert run(*args, "--approve-plan", plan["digest"])["changed"]
+    assert not run()["preview"]["changes"]
+
+
+def test_installed_chat_group_preview_and_receipt(
+    wheel_cli, installed_command, tmp_path, tmp_path_factory
+):
+    def run(*options, data=""):
+        return json.loads(installed_command(wheel_cli, *options, answers=data))
+
+    preview = run("connect", "--json")
+    run("connect", "--json", "--approve-plan", preview["digest"])
+    (tmp_path / "change.md").write_text("Plan accessibility checks for a fictional website.")
+    journal = tmp_path_factory.mktemp("chat-journal")
+    journal.chmod(0o700)
+    cli = ["run", "delegate", "--store", str(journal)]
+    command = [*cli, "--role", "frontend", "--request", "change.md"]
+    group = next(
+        block for block in examples("docs/cli-guide.md", "json") if '"scope":"menu.md"' in block
+    )
+    plan = run(*command, data=group)
+    receipt = run(*command, "--approve-plan", plan["digest"], data=group)
+    assert not receipt["launched"] and receipt["state"] == "reserved"
+    assert run(*cli, "--status")["ids"] == ["menu", "motion"]
+    result = run(*cli, "--finish", plan["digest"], data='{"menu":"returned","motion":"returned"}')
+    assert result["state"] == "review" and result["accepted"] is False
+
+
+def test_installed_project_chat_protocol(wheel_cli, installed_command, tmp_path, tmp_path_factory):
+    from uuid import UUID
+
+    def run(*options, body=None):
+        data = json.dumps(body) if body else ""
+        return json.loads(installed_command(wheel_cli, *options, answers=data))
+
+    guide = run("connect", "--skill-only", "--json")["content"]
+    for term in (
+        "alveo team chat",
+        "create_thread",
+        "send_message_to_thread",
+        "wait_threads",
+        "read_thread",
+        "turnStatus",
+        "unmatched",
+        "running_turn",
+    ):
+        assert term in guide
+    preview = run("connect", "--json")
+    run("connect", "--json", "--approve-plan", preview["digest"])
+    (tmp_path / "request.md").write_text("Review the API proposal.")
+    journal = tmp_path_factory.mktemp("project-chats")
+    journal.chmod(0o700)
+    cli = ["team", "chat", "--store", str(journal)]
+    project, coord, employee, turn, next_turn = (str(UUID(int=n)) for n in range(1, 6))
+
+    def reserve(body):
+        plan = run(*cli, body=body)
+        assert plan["state"] == "preview"
+        reserved = run(*cli, "--approve-plan", plan["digest"], body=body)
+        assert reserved["state"] == "reserved"
+        return reserved["calls"][0]
+
+    create = reserve(
+        {"action": "roster", "projectId": project, "coordinator": coord, "roles": ["backend"]}
+    )
+    assert create["tool"] == "create_thread"
+    thread = {
+        "id": employee,
+        "projectId": project,
+        "hostId": "local",
+        "cwd": str(tmp_path.resolve()),
+        "turn": turn,
+        "status": "idle",
+    }
+
+    def observe(op):
+        return run(
+            *cli,
+            body={
+                "action": "observe",
+                "thread": thread,
+                "coordinator": coord,
+                "turnStatus": "completed",
+                "token": op["token"],
+                "reply": op["token"] + "\nAcknowledged.",
+            },
+        )
+
+    assert observe(create)["state"] == "ready"
+    send = reserve(
+        {"action": "assign", "coordinator": coord, "threads": [thread], "request": "request.md"}
+    )
+    assert send["tool"] == "send_message_to_thread" and send["args"]["threadId"] == employee
+    thread.update(turn=next_turn, status="active")
+    run(
+        *cli,
+        body={
+            "action": "observe",
+            "thread": thread,
+            "coordinator": coord,
+            "turnStatus": "inProgress",
+            "token": send["token"],
+        },
+    )
+    thread["status"] = "idle"
+    before = run(*cli, "--status")
+    for marker in (send["token"], None, create["token"]):
+        for task in (None, "request.md", "other.md"):
+            check = {
+                "coordinator": coord,
+                "thread": thread,
+                "turnStatus": "completed",
+                "marker": marker,
+                "task": task,
+            }
+            report = run(
+                "team", "resume", "--store", str(journal), "--check-turn", "--json", body=check
+            )
+            expected = set()
+            if marker != send["token"]:
+                expected.add("missing-marker" if marker is None else "wrong-marker")
+            if task == "other.md":
+                expected.add("wrong-task")
+            assert {issue["signal"] for issue in report["context"]} == expected
+            assert not report["accepted"] and send["token"] not in json.dumps(report)
+    assert run(*cli, "--status") == before
+    assert observe(send)["state"] == "review"
+    status = run(*cli, "--status")
+    assert status["members"] == {"backend": employee} and not status["pending"]
+    assert status["accepted"] is False
+
+
+@pytest.mark.parametrize(("readme", "suffix"), [("README.md", ""), ("README.ru.md", "-ru")])
+def test_readme_illustrates_the_current_office_and_chat_workflow(readme, suffix):
+    import xml.etree.ElementTree as ET
+
+    images = {
+        child.attrGet("src")
+        for token in MarkdownIt().parse((ROOT / readme).read_text())
+        for child in token.children or []
+        if child.type == "image"
+    }
+    for view in ("office", "tasks"):
+        name = f"docs/assets/readme/{view}.png"
+        assert name in images
+        assert (ROOT / name).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    for diagram in ("balanced", "context"):
+        name = f"docs/assets/readme/{diagram}{suffix}.svg"
+        assert name in images
+        svg = ET.parse(ROOT / name).getroot()
+        assert svg.findtext("{http://www.w3.org/2000/svg}title")
+        assert not svg.findall(".//{http://www.w3.org/2000/svg}script")

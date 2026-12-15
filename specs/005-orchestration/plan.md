@@ -161,3 +161,74 @@ source, recipient and result, retain uncertainty through restart, and
 revalidate before a bounded, owner-confirmed rework. Treat results as
 proposals. No direct source access or change to the canonical checklist.
 Test using disposable clients, never provider accounts.
+
+## Everyday assignment controls
+
+For FR-005-017 keep existing policy, budget and registration formats. Remove
+budget questions from the guided default path and hide unsupported Desktop
+flags from normal help. Keep parsing them for a clear refusal. Check both
+the guide and the command surface plus existing no-send regression tests.
+
+## Task-scoped subagents
+
+Under [ADR-036](../../docs/project/adr.md#adr-036--coordinator-assignments-and-task-scoped-codex-subagents)
+reuse the registered team lock, canonical task readiness, request plan,
+scope validation and private event store. Accept structured parts on stdin.
+The parent role owns all results. Use one outstanding handoff per project
+in the selected journal. Pin the role, parent, exact text, deliverable
+names, journal and previous receipt. Hash-only receipts record presented
+terminal outcomes, never acceptance or verified execution. Keep the
+approved group blocked after an interruption until the host is reconciled.
+The Codex project Skill uses host subagents and returns proposals to the
+parent. External Desktop dispatch remains separate. Cover both task sources,
+replay and interruption, changed inputs, sequential fallback and host limits.
+
+## Persistent project chats
+
+Follow [ADR-037](../../docs/project/adr.md#adr-037--persistent-codex-project-chats).
+Use a typed JSON interface on stdin under the existing team command. Keep
+the user-facing interface in the ALVEO Skill. The CLI compiles exact host
+operations. The Skill calls the native host only after explicit approval.
+No background service or access to the application's internal storage.
+
+1. Reuse locked role definitions, task readiness, disjoint scopes, private
+   journal identity and request or Spec Kit run digests. Never infer an
+   unavailable recipient or an additional permission.
+2. Scope private events to the registration and local host project.
+   Bind the coordinator separately. Reserve a whole reviewed batch before
+   returning calls. Serialize with the project lock and expected journal
+   sequence. Persist IDs, progress and hashes, excluding prompts and replies.
+3. Correlate reported turns to reserved operations and stable thread IDs.
+   Recheck parent input before review. Keep unknown outcomes outstanding
+   for reconciliation. Treat unrelated owner activity as separate.
+4. Verify the Skill with cold walkthroughs and test the protocol from the
+   installed wheel. Preserve the existing temporary subagent path. The
+   host is a trusted reporter. Its metadata is not cryptographic proof.
+
+## Balanced continuation
+
+Apply [ADR-041](../../docs/project/adr.md#adr-041--chat-first-startup-and-bounded-balanced-delivery)
+to opt-in code groups. Bind the mode and scope to the initial claim. Replay the
+private journal and validate the authorized lineage and group before every
+continuation. Reuse existing reservation, test execution and revalidation.
+Leave old and Guided commands unchanged. Keep host and CLI responsibilities distinct.
+
+Use an immutable private chat-only binding for FR-005-021 when the starter
+is absent. Validate it in the existing selection policy only on the chat
+call path. Never make this grant available to other run or batch callers.
+
+## Automatic code planning
+
+Under [ADR-042](../../docs/project/adr.md#adr-042--automatic-planning-for-bounded-code-tasks),
+resolve the optional Balanced assignment shorthand before constructing
+the existing scoped claim. Reuse the ready wave and path validators. Allow
+a single named new-file task, choose a developer by profile and require a
+distinct reviewer. Check incompatible task requirements before code
+snapshot or reservation. Recompute the decision on approval. Verify
+with the CLI, an isolated wheel and the existing chat suites.
+
+## Daily work and team operations
+
+Implement the new tasks under [ADR-043 and ADR-044](../../docs/project/adr.md#adr-043--daily-coordination-and-the-team-office). Reuse locked inputs and existing adapters. Parallel work must keep separate file ownership. Verify the approved preview, recovery, offline behavior and installed resources before acceptance. Keep live provider operations separate from synthetic tests.
+
+For FR-005-030 under ADR-046 derive same-thread diagnostics from current evidence and the existing coordinator snapshot. Exercise clean, uncertain and inconsistent cases. Verify no source disclosure, implicit resend, reset, acceptance, role change or creation of another conversation.

@@ -19,7 +19,7 @@ from .skills import _frontmatter
 
 _PACKAGE_NAMESPACE = "alveo"
 _BOOTSTRAP_SKILL = DefinitionRef(
-    namespace=_PACKAGE_NAMESPACE, id="alveo-bootstrap", version="1.0.0"
+    namespace=_PACKAGE_NAMESPACE, id="alveo-bootstrap", version="1.0.1"
 )
 
 

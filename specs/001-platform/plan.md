@@ -224,3 +224,27 @@ For T001, exercise the checkout, a temporary local Git origin whose tip has
 changed, a wheel and an sdist in separate uv stores. Run the installed command
 outside the project with a clean environment and remove each launcher afterward.
 Retain WSL2 as a separate platform gate. [Installation evidence](evidence/clean-install.md).
+
+## Chat setup (FR-001-012)
+
+Follow [ADR-035](../../docs/project/adr.md#adr-035--chat-assisted-project-connection).
+Reuse installed client probes and environment diagnostics in the CLI, returning
+only a recipient count from local discovery. Resolve a structured focus from
+the conversation. Use the existing wizard defaults and setup compiler for
+project registration. Keep Skill selection advisory with integrity checked
+Superpowers pins. Keep the optional Codex Skill installation separate,
+bound to the project root, target state and exact packaged bytes. Use
+directory descriptors and no-replace publication. Verify via CLI contract
+tests, isolated wheel installation and a cold chat walkthrough. Check the
+integration against the existing CLI and provider suites.
+
+## Conversational startup
+
+Follow [ADR-041](../../docs/project/adr.md#adr-041--chat-first-startup-and-bounded-balanced-delivery).
+Use the current conversation for drafting and role selection. No extra inference service.
+Combine existing project_connection, skill_connection, verified practice resources
+and offline tooling into a digest-bound preview. Keep the approved directory identity
+and never replace user files. Plan the private journal outside the project. Verify
+a roster template before reserving native calls with the actual registration and
+journal identity. Keep assignment decisions separate. Test interrupted setup and
+repeated startup with an installed CLI. Run Superpowers checks in these artifacts.

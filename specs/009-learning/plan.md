@@ -82,3 +82,7 @@ import automatically on receipt, never on a timer alone. Preserve the manual
 gate path, minimal outcomes for disabled or invalid evidence and the original
 task and release. A restart can replay the same observation without publishing
 a second receipt. Use only disposable local sources for verification.
+
+## Daily work and team operations
+
+Implement the new tasks under [ADR-043 and ADR-044](../../docs/project/adr.md#adr-043--daily-coordination-and-the-team-office). Reuse locked inputs and existing adapters. Parallel work must keep separate file ownership. Verify the approved preview, recovery, offline behavior and installed resources before acceptance. Keep live provider operations separate from synthetic tests.

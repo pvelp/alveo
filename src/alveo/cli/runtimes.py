@@ -47,6 +47,54 @@ def profiles(
         raise typer.Exit(2)
 
 
+def _probe_clients(binary: Path | None) -> tuple[dict[str, object], dict[str, object]]:
+    from shutil import which
+
+    from alveo.providers.runtimes import codex_client, desktop
+
+    path = str(binary) if binary else which("codex")
+    codex: dict[str, object] = {
+        "installed": False,
+        "supported": False,
+        "required_version": "0.175.0",
+    }
+    if path:
+        try:
+            executable = Path(path).resolve(strict=True)
+            codex["installed"] = executable.is_file() and os.access(executable, os.X_OK)
+            codex.update(codex_client.probe(executable), supported=True)
+        except (ValueError, RuntimeError, OSError):
+            codex["notice"] = "Select a verified macOS ARM64 Codex 0.175.0 executable."
+    return codex, desktop.probe()
+
+
+def connection_diagnostics(binary: Path | None = None) -> dict[str, object]:
+    """Report local readiness without disclosing OpenBot recipients or sending work."""
+    from alveo.cli.diagnostics import environment_report
+    from alveo.providers.runtimes import desktop
+
+    environment = environment_report()
+    codex, bot = _probe_clients(binary)
+    codex["authentication_checked"] = False
+    bot.update(session="unsupported", agent_count=None)
+    if bot["supported"]:
+        try:
+            count = len(desktop.Desktop().agents())
+        except (OSError, ValueError, RecursionError):
+            bot["session"] = "unavailable"
+        else:
+            bot.update(session="available" if count else "empty", agent_count=count)
+    return {
+        "codex": codex,
+        "codex_ui": "not-checked",
+        "runtime_execution": environment["capabilities"]["runtime_execution"],
+        "openbot-desktop": bot,
+        "task_sent": False,
+        "sqlite": environment["sqlite"],
+        "tool_discovery": environment["tool_discovery"],
+    }
+
+
 @app.command()
 def clients(
     binary: Annotated[
@@ -64,22 +112,9 @@ def clients(
     json_output: JsonOutput = False,
 ) -> None:
     """Check installed delivery clients without sending any task."""
-    from shutil import which
+    from alveo.providers.runtimes import desktop
 
-    from alveo.providers.runtimes import codex_client, desktop
-
-    path = str(binary) if binary else which("codex")
-    codex: dict[str, object] = {
-        "installed": bool(path),
-        "supported": False,
-        "required_version": "0.175.0",
-    }
-    if path:
-        try:
-            codex.update(codex_client.probe(Path(path).resolve(strict=True)), supported=True)
-        except (ValueError, RuntimeError, OSError):
-            codex["notice"] = "Select a verified macOS ARM64 Codex 0.175.0 executable."
-    bot = desktop.probe()
+    codex, bot = _probe_clients(binary)
     if agents:
         try:
             bot["agents"] = desktop.Desktop().agents()
