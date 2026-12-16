@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-alpha.4](https://github.com/pvelp/alveo/compare/v0.1.0-alpha.3...v0.1.0-alpha.4) (2026-12-16)
+
+
+### Features
+
+* simplify project startup and run stack-independent checks with agent teams ([#9](https://github.com/pvelp/alveo/issues/9)) ([a76a996](https://github.com/pvelp/alveo/commit/a76a9967c5c184b0c21d175f0fe78f15cf83c2d2))
+
 ## [0.1.0-alpha.3](https://github.com/pvelp/alveo/compare/v0.1.0-alpha.2...v0.1.0-alpha.3) (2026-12-15)
 
 
