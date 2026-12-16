@@ -28,3 +28,8 @@ Use the global feature dependencies in the project index. Within the feature, fi
 
 - [x] T008 FR-009-008 — P2.4 Reuse approved portable agent experience across projects with provenance and no implicit imports. [Evidence](evidence/daily-learning.md).
 - [x] T009 FR-009-009 — P2.5 Automatically propose and evaluate improvements through Evolution while keeping activation owner-controlled. [Evidence](evidence/daily-learning.md).
+- [x] T010 FR-009-010 — P1 Discover accepted, compatible task lessons and explain proposed Skill changes. [Evidence](evidence/lesson-discovery.md).
+
+- [x] T011 FR-009-011 — P3 After verified project delivery, connect accepted work and recurring errors to reviewed Skill and Power suggestions with provenance and opt-out tests. [Verification](evidence/learning-delivery.md).
+- [ ] T012 FR-009-011 — P3 Compare old and candidate competencies on paired authorized tasks. Report employee outcomes, long-context correctness and uncertainty separately from input estimates. [Synthetic evidence](evidence/learning-delivery.md#paired-observations).
+- [ ] T013 FR-009-011 — P3 After T012 demonstrate reviewed transfer and withdrawal between two real projects without transferring source data or privileges.

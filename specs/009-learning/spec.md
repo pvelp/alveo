@@ -72,3 +72,9 @@ Use the [constitution](../../.specify/memory/constitution.md), [project index](.
 - **FR-009-009** P2.5 Automatically propose and evaluate improvements through Evolution while keeping activation owner-controlled.
 
 Verify each operation with a successful local journey and a denial, stale input or unavailable dependency. Separate real host evidence from fixtures. No automatic publication or implicit grants.
+
+- **FR-009-010** On request, discover relevant independently accepted experience for a baseline improvement within the reviewed authority. Trace each proposed improvement to evidence. Keep activation separate.
+
+## Next priority after daily delivery
+
+- **FR-009-011** P3 — Connect verified delivery outcomes to opt-in Evolution. Derive candidate improvements from recurring failures and accepted work. Compare versions using paired real tasks, separate model behavior from estimated context size, and support independently approved reuse.

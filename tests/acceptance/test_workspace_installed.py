@@ -71,6 +71,19 @@ def _declaration(workspace, role):
     }
 
 
+def _invoke(wheel_cli, home, *args):
+    result = subprocess.run(
+        [wheel_cli, *args, "--json"],
+        cwd=home,
+        env={"HOME": str(home), "PATH": str(wheel_cli.parent)},
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert "FAKEVALUE" not in result.stdout + result.stderr
+    return result
+
+
 def test_installed_migration_preserves_dirty_repositories_and_sibling_workspace(
     tmp_path, wheel_cli
 ):
@@ -84,16 +97,8 @@ def test_installed_migration_preserves_dirty_repositories_and_sibling_workspace(
 
     def workspace(*args, conflict=False):
         before = _snapshot(sources)
-        result = subprocess.run(
-            [wheel_cli, "workspace", *args, "--store", store, "--json"],
-            cwd=home,
-            env={"HOME": str(home), "PATH": str(wheel_cli.parent)},
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
+        result = _invoke(wheel_cli, home, "workspace", *args, "--store", store)
         assert _snapshot(sources) == before
-        assert "FAKEVALUE" not in result.stdout + result.stderr
         if conflict:
             assert result.returncode == 2 and "Migration conflict" in result.stderr
             return
@@ -164,6 +169,70 @@ def test_installed_migration_preserves_dirty_repositories_and_sibling_workspace(
     assert workspace(*rollback)["changed"]
     assert current.read_bytes() == saved and sibling.read_bytes() == isolated
     assert _snapshot(sources) == original
+
+
+def test_installed_request_edit_invalidates_only_one_shared_employee_brief(
+    tmp_path, wheel_cli, installed_command
+):
+    home = tmp_path.resolve()
+    store, journal = home / "store", home / "journal"
+    store.mkdir(mode=0o700)
+    journal.mkdir(mode=0o700)
+    roots = _sources(home / "sources")
+    projects = {"app": roots["api"], "office": roots["web"]}
+    declaration = _declaration("studio", "architect")
+    declaration["projects"]["app"]["repositories"] = ["api"]
+    declaration["projects"]["office"].update(kind="hybrid", repositories=["web"])
+    for project, root in projects.items():
+        installed_command(
+            wheel_cli, "setup", "--root", root, answers=f"software\n{project}\nstarter\ny\n"
+        )
+        (root / "change.md").write_text(f"Review the {project} delivery schedule.\n")
+
+    config = home / "studio.json"
+    config.write_text(json.dumps(declaration))
+    bind = ["workspace", "bind", "--config", config, "--store", store, "--json"]
+    for key, path in roots.items():
+        bind.extend(["--root", f"{key}={path}"])
+    digest = json.loads(installed_command(wheel_cli, *bind))["digest"]
+    installed_command(wheel_cli, *bind, "--approve", digest)
+
+    def run(project, *args, expected=0):
+        options = ["--root", projects[project], "--store", journal, "--workspace-store", store]
+        result = _invoke(wheel_cli, home, "run", *args, *options)
+        assert result.returncode == expected, (result.stdout, result.stderr)
+        assert "delivery schedule" not in result.stdout + result.stderr
+        return json.loads(result.stdout) if result.stdout else result.stderr
+
+    previews = {}
+    selection = ("--request", "change.md", "--workspace", "studio", "--employee", "alex")
+    for project, runtime in (("app", "codex"), ("office", "claude-code")):
+        plan = run(project, "plan", *selection)
+        queued = run(project, "enqueue", *selection, "--approve-plan", plan["digest"])
+        preview = run(project, "prepare", queued["run_id"])
+        assert preview["project"] == project and preview["employee"] == "alex"
+        assert preview["runtime"] == runtime and not preview["execution_available"]
+        previews[project] = preview
+
+    app, office = previews["app"], previews["office"]
+    assert run("app", "check", app["run_id"])["freshness"] == "current"
+    (projects["app"] / "change.md").write_text("Cancel the app delivery schedule.\n")
+    edited = _snapshot(home / "sources")
+    stale = run("app", "check", app["run_id"], expected=2)
+    assert stale["freshness"] == "stale"
+    assert "no longer current" in run(
+        "app", "prepare", app["run_id"], "--approve", app["approval"], expected=2
+    )
+    assert run("office", "check", office["run_id"])["freshness"] == "current"
+    prepare = ("prepare", office["run_id"], "--approve")
+    assert "Approval does not match" in run("office", *prepare, app["approval"], expected=2)
+    assert not list(journal.glob("*.md"))
+    receipt = run("office", *prepare, office["approval"])
+    packet = (journal / receipt["file"]).read_bytes()
+    assert hashlib.sha256(packet).hexdigest() == office["sha256"]
+    assert _snapshot(home / "sources") == edited
+    assert (projects["office"] / "change.md").read_bytes() in packet
+    assert b"app delivery schedule" not in packet and b"FAKEVALUE" not in packet
 
 
 def test_installed_context_measurements_match_retained_baseline(wheel_cli, installed_command):

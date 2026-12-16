@@ -168,3 +168,13 @@ for an existing worker.
 ## Daily work and team operations
 
 Implement the new tasks under [ADR-043 and ADR-044](../../docs/project/adr.md#adr-043--daily-coordination-and-the-team-office). Reuse locked inputs and existing adapters. Parallel work must keep separate file ownership. Verify the approved preview, recovery, offline behavior and installed resources before acceptance. Keep live provider operations separate from synthetic tests.
+
+### Combined acceptance
+
+Reuse the existing scoped task reader, canonical checklist parser, chat
+replay, exact digest, private backup and journal. Derive proposed task
+edits from the reviewed integration, never a caller-provided document
+path. Validate source and context before publishing the checklist last.
+A crash requires reconciliation. Legacy patch approvals grant no new
+rights. Exercise one and multiple tasks, invalid and stale input, private
+backups, owner races and the installed command in isolated projects.

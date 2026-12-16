@@ -114,6 +114,8 @@ def test_improve_requires_reviewed_signal_and_bound_grade(tmp_path):
     result = run.invoke(app, [*args, "--evidence", str(grade)])
     assert result.exit_code == 0, result.output
     assert json.loads(result.stdout)["evaluation"] == "passed"
+    paired = json.loads(result.stdout)["paired"]
+    assert paired["quality"]["wins"] == 4 and paired["long_context"] is None
     grade.write_text(packet.model_copy(update={"observations": ()}).model_dump_json())
     assert (
         json.loads(run.invoke(app, [*args, "--evidence", str(grade)]).stdout)["evaluation"]

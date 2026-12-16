@@ -1144,3 +1144,274 @@ validation against current authority. Never resend automatically, replenish
 an exhausted group, open a replacement thread, copy raw transcripts or
 turn an observation into approval. Distinguish retrieval stress measurements
 from model behavior. Keep the original paired benchmark and its references.
+
+## ADR-047 — Advisory coordination and offline project views
+
+Accepted as a reversible local extension on 2026-12-15. Reuse ADR-037,
+ADR-041 and ADR-046. Recommend eligible specialists from the current wave
+and show the reason. Preserve explicit assignments. Prepare role health
+and reminders from validated evidence only. Carry current task instructions
+in the next matching assignment preview for the original employee. The
+existing digest covers the entire message. No extra send, retry, reset or
+approval. Resolve ambiguous turns separately.
+
+Use the same minimized office projection for one-time export and watch.
+Only expose role, public practice names, coarse status, task IDs and
+context signals. Treat imported JSON as untrusted display data. Switching
+views stops live follow. Draft local requests for the coordinator, who must
+verify the correct project, feature, staff and task before the ordinary
+preview. No communication channel from the browser to the host.
+
+For Evolution, allow explicit discovery within the existing reviewed
+authority and frozen source boundaries. Keep evidence private. All existing
+evaluation, rights, signature and activation decisions remain mandatory.
+
+## ADR-048 — Feature-bound office requests
+
+Accepted as a reversible extension of ADR-047 on 2026-12-15. An explicit
+feature selection can include ready IDs and suggested roster roles in
+the private office. Use an opaque digest to detect selection of a different
+project, feature, revision or journal. It is a consistency check, never an
+approval or secret. No source text, feature paths or host IDs go to the
+page. Existing unscoped views keep the manual planning prompt.
+
+Pass worker selections as data to the coordinating chat. Combine the
+owner's choices with independently verified host observations. Recompute
+the eligible wave and use the normal Guided text assignment preview
+for one task or an independent group. Refuse stale inputs, conflicts,
+mixed scopes and attempts to add actions or authority. Require the exact
+existing team chat approval for any reservation. No browser-host channel,
+service, execution permission, new send or change to Balanced.
+
+## ADR-049 — Offline evidence readiness
+
+Accepted as a reversible implementation of FR-011-004. Let maintainers
+inspect the signed observation requirements from the installed CLI before
+running a qualification suite. Derive checks and versions from the live
+verifier. Read only explicitly selected evidence using the existing trust
+boundary and independently supplied candidate and campaign digests.
+Recheck observations across the group and the pinned plan before accepting
+the set. This detects drift between reads without promising an atomic
+filesystem snapshot. Report only fixed labels, counts and expiry.
+Readiness grants no authority, creates no receipts and never contacts a host.
+
+## ADR-050 — Daily project delivery in three parallel tracks
+
+Accepted 2026-12-15. The owner selected P0 startup, P1 coordination and
+P2 office interactions together, followed by P3 Evolution. Use the existing
+001, 003 and 011 features for startup, canonical acceptance and distribution,
+005 for coordination, 008 for the office and 009 for Evolution. Feature 006
+owns real client qualification. No duplicate project task list.
+
+Reuse the current project Skill, checked launch and review operations.
+Make a single project description useful without a managed account.
+Derive planning waves from canonical task state and keep human blockers
+visible. Office interactions remain local, keyboard accessible and subject
+to coordinator validation. An employee's activity reflects journal state.
+Do not start a new host, send data or write project files as a side effect
+of discovery, planning, visualization or selecting a task.
+
+## ADR-051 — Optional acceptance and reversible local updates
+
+Accepted by the owner on 2026-12-15. Extend ADR-044 with an explicit combined acceptance
+option. The preview must enumerate the verified patch and exact open
+Spec Kit task checkboxes for the same feature. The owner approves a
+single digest covering both changes. Recheck source, team, tests, reviewer,
+integration, registration and task bytes. Preserve the prior task file in
+private backup. Apply code before completion and stop for reconciliation
+on interruption. Reject stale or ambiguous targets. Keep plain patch
+acceptance, manual work and existing approvals unchanged. No Git operations.
+
+Allow a separate local CLI update using the existing uv installer and
+a user-selected, digest-checked wheel in an owner-controlled location.
+Use a fresh private installation, verify its version and health, retain
+the prior installation for rollback. Never overwrite another tool or
+install into system Python. Explicit opt-in only, offline with prepared
+dependencies. No PyPI publication, credential use, downloads or model calls.
+
+This decision is for implementation and disposable local tests only.
+Real project acceptance, live sends, persistent services, GitHub writes
+and releases each retain their own authorization boundaries.
+
+## ADR-052 — Milestone coordination and owner checkpoints
+
+Proposed 2026-12-15. Extend ADR-041 and ADR-051 with opt-in delegation
+for a reviewed milestone. Preserve Guided, Balanced and plain acceptance.
+A proposal is read-only. Derive a bounded sequence from one canonical
+feature, project registration, roster, task set, file scopes, test profiles
+and existing limits. Show what can run together, what must wait, the
+independent reviewer and the next human decision. Treat missing scopes,
+missing proof and ambiguous approval requirements conservatively.
+Forecasts and manually checked rows alone never authorize execution.
+
+One explicit grant may cover the displayed groups, scoped task handoffs,
+one same-chat reminder per affected task, existing bounded tests, review
+and repair, mechanical merge of unambiguous edits in isolation and
+retesting. Permit dependent work on verified intermediate results only
+within the isolated milestone. Keep the owner checkout and task list
+unchanged until final acceptance under ADR-051. Stop on changed inputs,
+unknown effects, cancellation, unresolved conflicts, failed recovery,
+unavailable isolation or missing independent verification. Reconcile
+receipts on resume. Never replay an uncertain effect.
+
+Allow an explicitly started, stoppable local coordinator with durable
+revocation, no startup hook, no listener and no ambient authority. Only
+a supported authenticated host may perform verified chat operations.
+No background access to private chats or accounts outside the grant.
+Implementation and disposable local tests only. No live sends, project
+writes, service installation or external operations by this decision.
+
+## ADR-053 — Explicit host navigation and reviewed CI follow-up
+
+Proposed 2026-12-15. Support an owner-selected employee's local chat
+through a trusted authenticated host. Require a fresh project, role,
+journal and thread match. Keep exports offline and free of host identifiers.
+Reject demo, imported, stale and foreign bindings. Do not send messages
+or read transcripts as a side effect of navigation.
+
+Support a separate opt-in for one repository, branch, revision and CI
+follow-up scope. Allow a draft PR only on the owner's specific authorization.
+Treat CI as untrusted evidence. Bind required checks and follow-up work
+to the exact head, reject stale records and never execute instructions
+from logs. No merge, review impersonation, release or change to repository
+permissions. Implementation and isolated tests only. A live connection
+or write requires its own authorization.
+
+## ADR-054 — Fewer coordinator round trips under existing grants
+
+Accepted as a reversible implementation of ADR-041, ADR-043 and ADR-050
+on 2026-12-15. An existing active Balanced group already authorizes its
+tests, internal review, bounded repair and integration. Let the original
+coordinator supply the current group, immutable status cursor and full
+fresh host observations. Select the next permitted operations locally.
+Stop after one fresh host reservation or the final local integration.
+Existing validation, cancellation, stale input and unknown outcome gates
+remain mandatory. The host still performs each reserved call exactly once.
+No new group, message type, execution profile or acceptance authority.
+
+Derive an advisory milestone boundary, pending decisions and retry
+eligibility from the same resume snapshot. Allow a foreground observer
+to filter routine activity. Compare a stale patch in memory for triage.
+Office role selections and CI observations may be checked as untrusted
+local data only. No chat navigation, merge, dispatch, service or GitHub
+operation follows from these checks. ADR-052 and ADR-053 govern new effects.
+
+For a requested batch, allow a read-only proposal of several new-file
+tasks in the first eligible wave. Keep single-task auto planning unchanged.
+Use one test profile, idle distinct authors with a matching specialty,
+a separate reviewer and the original exact group approval. Do not select
+an unrelated fallback role, read existing files implicitly or skip into
+a later wave. Defer transient check and reservation notifications only in
+the foreground decision filter. Unknown outcomes never authorize retry.
+
+## ADR-055 — Decisions before a Balanced wave
+
+Accepted 2026-12-15 as a reversible implementation of ADR-041, ADR-043,
+ADR-046, ADR-047 and ADR-054. Distinguish forecast dependency order
+from practical code readiness. Report the first reason a planned group
+would need intervention. Use only the selected canonical feature,
+approved local metadata and recorded staff. Do not look ahead into
+source contents or infer permission from task names. Reuse the normal
+read-only assignment preview for the first eligible group when the
+coordinator provides current observations. Bind proposals to the exact
+task, reviewer and roster. Keep later groups conditional. No cross-wave
+execution, automatic assignment approval or host calls.
+
+Within an already authorized author repair include a short checkpoint
+derived from the pinned task and verified result. An omitted file alone
+cannot trigger a send or grant an extra attempt. Do not send prior chat
+history, private paths or unverified instructions. Independent recovery
+messages still require the proposed ADR-052.
+
+The redacted availability report uses a separate domain-specific hash
+to match the full preview. It must not disclose the digest needed for
+approval. A busy author or reviewer holds the proposed code work. The
+existing Guided text contract remains the default for availability
+requests without a mode.
+
+## ADR-056 — Check Astro content collections in isolation
+
+Owner-approved 2026-12-15 for local checks. Extend the existing Astro snapshot check in ADR-044
+to accept an explicitly selected `src/content.config.ts` and selected
+Markdown fixtures inside `src/content/`. Permit the content loader to run
+only under the existing offline Docker constraints. Support reviewed
+assertions on static routes, visible content and draft exclusion with a
+separate empty-collection run. Keep user projects, global project config,
+host mounts, live chats, network and lifecycle scripts outside the grant.
+Validate the inputs, assertions and complete dependency inventory before
+execution. Do not present a build alone as a content check or mark tasks
+complete. This approval covers development and synthetic local verification
+only. A later change to chat execution profiles needs separate review.
+
+## ADR-057 — Delivery evidence for private improvement previews
+
+Accepted 2026-12-15 as a reversible refinement of the approved local
+Evolution workflow. An opt-in preview can use an independently verified
+scheduler acceptance with captured source rights. Recheck all contributing
+baseline references, frozen inputs and receipts. Repeated owner labels on
+distinct qualified tasks support hypotheses only. Neither classification
+nor a chat patch constitutes evidence for activation. No new collection,
+evaluation, transfer, publication, permission or event format.
+
+For existing, complete and comparable synthetic evidence, expose paired
+behavior and grader-reported resource counts in the local improvement
+preview. Match by fixture and repetition, report held-out projects only
+and describe the observed range of project means. Use the existing
+behavior assertion ID `long-context-correctness` only if explicitly
+present in the pinned plan. No inference from token count. Do not expose
+project identities, change pass criteria, accept real data or infer a
+population effect. A real cohort remains a separate reviewed decision.
+
+## ADR-058 — Reviewed Astro checks for a Balanced assignment
+
+Accepted 2026-12-15 for local implementation and synthetic tests following
+the owner's instruction to continue with the proposed step. ADR-056 covers
+a separate check of a selected snapshot. For the local prerequisite to
+T018, allow one explicitly selected Astro assignment in a Balanced group.
+Reuse the two offline builds from ADR-056. Keep ordinary web scopes and
+automatic task selection unchanged.
+
+Bind the exact editable, new and read-only sources, synthetic Markdown
+fixtures, private assertions, dependency inventory, runner, author and
+reviewer to the group preview. Fixtures, checks and dependency inputs
+remain immutable during the assignment. Keep cache paths, archives,
+host paths and unselected documents out of messages. Show every disclosed
+file and recipient before approval. Do not mount the checkout in Docker.
+Check the proposed bytes in isolation and repeat both builds on the
+integrated patch. Preserve one repair at most and independent review.
+Stop on changed inputs, missing archives, interrupted effects or unknown
+outcomes. Never fall back to a build without content assertions.
+
+Approval covers development and local tests with disposable projects,
+synthetic chat inputs and already cached dependencies only. A real project
+group, disclosure, dependency download, patch application, checklist change
+or publication needs separate authorization. No automatic transition to
+another wave.
+
+## ADR-059 — First-use conversation and stack advice
+
+Accepted 2026-12-16 as a reversible refinement of ADR-041 and ADR-050.
+Expose a plain-language interactive entry point and readable confirmation
+over the same structured startup request. Keep the existing noninteractive
+protocol. Use local project evidence to recommend checks and an appropriate
+team even for an unfamiliar stack. Keep explicit choices, local ownership
+and existing documents authoritative. A recommendation cannot enable
+downloads, commands, chat messages or execution. Treat missing and conflicting
+evidence as uncertainty. Use the same evidence for startup and coordination.
+Keep the first assignment separate from registration.
+
+## ADR-060 — Owner-selected offline project checks
+
+Accepted by the owner on 2026-12-16 for implementation and local verification.
+Extend Balanced with a stack-neutral test profile.
+Allow one explicit assignment checked by a locally available, digest-pinned
+Docker image. A private, owner-controlled adapter describes the image,
+fixed executable and argument vector, source extensions and test inputs.
+Keep the loader independent of language. Project files, task text and
+employees cannot configure the adapter. Show the exact check before
+approval. Transfer only the listed files, keep baseline tests immutable,
+isolate builds with no network or host mounts and never execute a project
+command on the host. Require an unambiguous bounded check result and repeat
+verification on the integrated patch. Stop on changed inputs, unsupported
+images, invalid reports or missing tools. No implicit downloads or service.
+Development and temporary local checks only. No user project or real chat.

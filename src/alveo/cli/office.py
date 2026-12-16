@@ -22,26 +22,46 @@ def office(
     output: Annotated[Path, typer.Option(help="New standalone HTML file.")],
     root: ProjectRoot = Path("."),
     store: Annotated[Path | None, typer.Option(help="Private team journal.")] = None,
+    feature: Annotated[
+        str | None, typer.Option(help="Show ready IDs from this Spec Kit feature.")
+    ] = None,
     demo: Annotated[bool, typer.Option("--demo", help="Use a labeled fictional team.")] = False,
     watch: Annotated[
         bool, typer.Option("--watch", help="Refresh a private sibling JSON file until Ctrl-C.")
     ] = False,
+    snapshot: Annotated[
+        bool,
+        typer.Option("--snapshot", help="Also write a private snapshot for switching projects."),
+    ] = False,
 ) -> None:
     """Explore a snapshot of your project team in a pixel-art office."""
-    if demo == (store is not None) or output.suffix.lower() != ".html" or watch and demo:
-        fail(ValueError("Choose --store [--watch] or --demo, and a new --output HTML file."))
+    if (
+        demo == (store is not None)
+        or (demo and feature is not None)
+        or output.suffix.lower() != ".html"
+        or sum((demo, watch, snapshot)) > 1
+    ):
+        fail(ValueError("Choose --store [--watch | --snapshot] or --demo and a new HTML file."))
     try:
-        feed = snapshots(root, store, watch) if store is not None else iter([example()])
+        feed = (
+            snapshots(root, store, watch, feature=feature)
+            if store is not None
+            else iter([example()])
+        )
         data = next(feed)
         updates = output.with_suffix(".office.json")
+        if (watch or snapshot) and os.path.lexists(updates):
+            raise FileExistsError
         if watch:
-            if os.path.lexists(updates):
-                raise FileExistsError
             data["session"] = secrets.token_hex(16)
         page = render(data)
         with _new(output) as file:
             file.write(page)
         typer.echo(f"Open {output} in your browser. This is a local snapshot.")
+        if snapshot:
+            with _new(updates) as stream:
+                json.dump({**data, "session": secrets.token_hex(16)}, stream)
+            typer.echo(f"Select {updates} from another office to view this snapshot.")
         if watch:
             with _new(updates) as stream:
                 typer.echo(f"Choose Follow and select {updates}. Stop with Ctrl-C.")

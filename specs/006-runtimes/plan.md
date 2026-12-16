@@ -288,3 +288,44 @@ risks. Address them with these contracts before claiming qualification.
 ## Daily work and team operations
 
 Implement the new tasks under [ADR-043 and ADR-044](../../docs/project/adr.md#adr-043--daily-coordination-and-the-team-office). Reuse locked inputs and existing adapters. Parallel work must keep separate file ownership. Verify the approved preview, recovery, offline behavior and installed resources before acceptance. Keep live provider operations separate from synthetic tests.
+
+### Real project exercise for T018
+
+Use the owner's selected site and existing scoped chats. Revalidate the
+retained reviewed integration, then seek approval for the specific change.
+Observe the next dependency wave. Separate Codex chat results from Desktop
+evidence. Any Desktop disclosure, new task group, site mutation or release
+requires its own approved boundary. Do not copy site contents into ALVEO.
+
+### Static collection verification
+
+Under [ADR-056](../../docs/project/adr.md#adr-056--check-astro-content-collections-in-isolation)
+reuse the T041 Astro runner, immutable dependency inputs and offline
+container boundary. Use the already pinned parse5 and entities archives
+from the local web store. Accept a bounded owner-authored assertion on
+stdin with route, published, draft, empty and absent_routes. Bind the
+checks, parser pins, selected sources and both runs to one digest. Remove
+Markdown inputs only from the second in-memory payload. No project edits,
+new downloads, chat profile, network, export or automatic task closure.
+Exercise real Astro and negative assertions on disposable data only.
+
+For T044 under [ADR-058](../../docs/project/adr.md#adr-058--reviewed-astro-checks-for-a-balanced-assignment)
+use the existing delivery loop for a single explicit Balanced Astro scope.
+Read owner-only astro.json from the private store. Bind its checks and
+the verified offline inventory to the preview and retain a digest in the
+assignment. Retain the normal source and toolchain pins. Validate proposals,
+repairs, review and integration against those inputs. Run both builds on
+the proposed and final bytes without copying project files to the host
+checkout. Test denial and freshness with local fixtures before exercising
+the wheel in Docker. Local rehearsal cannot satisfy the live T018 criterion.
+
+Under ADR-059 use a bounded, deterministic inventory of build markers for
+advice. Keep command strings out of executable inputs. Cover mixed roots,
+unknown stacks and unsafe files. ADR-060 governs any new execution profile.
+
+Under ADR-060, separate the file and adapter contract from execution.
+Owner-only project-check.json lives outside the repository. Use a single
+fixed executable with literal arguments. Deliver only approved text files
+via stdin. Require a bounded JUnit report. Reuse Docker confinement,
+cleanup and current-input checks from testbox. Verify malformed reports and
+scope denials before the installed Balanced journey in 005 T055.

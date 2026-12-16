@@ -124,3 +124,14 @@ the same development environment ran all paths in
 This selection includes actual isolated local wheel installation, private
 synthetic workspaces, synthetic loopback traffic, benchmark and recovery
 tests. The live client approval and release gates remain outstanding.
+
+## Stable Core run with ADR-049
+
+The [complete Core record](readiness.md#integrated-core-result) includes
+379 passing checks across 29 files for journey 13. All three installed
+Workspace cases passed using the same wheel as the cross-platform matrix.
+They covered migration and restoration, employee isolation and reproduction
+of all six benchmark pairs. The retained median estimated input reduction
+was 46.82 percent under the same budget, using the UTF-8 byte estimator.
+It measures input selection only. An owner-approved live handoff for this
+exact candidate is still needed for T009.

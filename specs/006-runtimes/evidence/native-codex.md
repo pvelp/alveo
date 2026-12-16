@@ -117,3 +117,35 @@ These are native observations only. The dedicated operator login, managed
 dispatch, egress confinement and independent signed campaign remain
 unverified. No live OpenBot request was sent. T018 remains open for a real
 product cycle through both authorized clients.
+
+## Real project readback on 2026-12-15
+
+Partial T018 exercise with the owner-selected existing Astro site. The
+private project journal retained one reviewed integrated patch from the
+earlier Codex employee chats. The fresh installed wheel recognized the
+existing task, two bound employees and coordinator. Its patch and completion
+preview matched the development CLI. No new model requests were made.
+
+The temporary checkout contained the selected existing page, manifest and
+lockfile. The previously approved change and four tests were extracted
+from the exact reviewed patch after checking its digest. Node 24 in
+offline Docker passed all four cases. The offline Astro builder checked
+266 local packages and produced one page. The current page did not yet
+import the new helper. This is separate from verifying published collections
+on the site.
+
+The installed and development office snapshots agreed on activity, work,
+queue and employees. Their per-export session markers differed as intended.
+Offline Chromium displayed the frontend patch and reviewer approval.
+The first attempted startup with explicit chat-only roles required a host
+binding. A repeat with the existing host binding preserved a different
+project Skill and refused replacement. The supported continuation was
+`team resume`, followed by the separate acceptance preview. Applying the
+proposed checklist edit in memory made the next dependency eligible and
+retained the manual design gate. The original source and checklist were
+unchanged.
+
+The read-only client check recognized an explicitly selected Codex
+0.175.0 binary and OpenBot Desktop 0.89.0. No authenticated worker
+or Desktop recipient was selected. This exercise cannot qualify the
+real two-client campaign, project mutation, or publication.

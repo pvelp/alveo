@@ -5,6 +5,7 @@ import re
 import stat
 from pathlib import Path, PurePosixPath
 from typing import Any
+from unicodedata import normalize
 
 from alveo.bootstrap.discovery import _directory
 from alveo.bootstrap.project import registered_manifest
@@ -13,7 +14,9 @@ from alveo.orchestration.batch_selection import _paths, _policy, _ready
 from alveo.orchestration.chat_events import ChatLog
 from alveo.orchestration.chat_planning import _new_files, _path_text, check_objective
 from alveo.orchestration.chat_protocol import Board
-from alveo.orchestration.chat_routing import _HINTS
+from alveo.orchestration.chat_routing import _match, independent, specialties
+from alveo.orchestration.coordinator_waves import Availability, forecast, recommend, wave_limit
+from alveo.orchestration.office_requests import queue
 from alveo.providers.runtimes.code_contract import _SENSITIVE, _distinct, _scope, _screen
 from alveo.providers.specs.speckit import _parsed_tasks, _read_task_context
 from alveo.registry.catalog import load_builtin_catalog
@@ -40,7 +43,6 @@ def _references(summary: str) -> list[str]:
 def _files(root: Path, task: str, summary: str) -> dict[str, Any] | None:
     """Classify explicit names without opening source files or following links."""
     try:
-        check_objective(summary)
         if re.search(r"/(?:[\s`]|$)", summary):
             return None
         names = sorted(_paths(_path_text(summary)))
@@ -75,6 +77,62 @@ def _files(root: Path, task: str, summary: str) -> dict[str, Any] | None:
     }
 
 
+def _code_checkpoint(
+    root: Path,
+    text: str,
+    sequence: dict[str, Any],
+    ready: dict[str, str],
+    board: Board,
+) -> dict[str, Any]:
+    """Describe code prerequisites. Never stat paths from a future assignment."""
+    summaries = {row.id: row.summary for row in _parsed_tasks(text) if not row.completed}
+    count = 0
+    writes: set[PurePosixPath] = set()
+    directories: set[PurePosixPath] = set()
+
+    def stop(task: str, reason: str) -> dict[str, Any]:
+        return {"conditional_tasks": count, "code_checkpoint": {"task": task, "reason": reason}}
+
+    for wave in sequence["waves"]:
+        for task in wave:
+            if count >= 32:
+                return stop(task, "limit")
+            summary = summaries[task]
+            try:
+                check_objective(summary)
+            except ValueError:
+                return stop(task, "astro")
+            if task in ready:
+                info = _files(root, task, summary)
+                if info is None:
+                    return stop(task, "explicit-scope")
+                if info["context"]:
+                    return stop(task, "existing-file")
+                if not info["suite"]:
+                    return stop(task, "test-scope")
+            try:
+                # A file projected for creation cannot be implicitly recreated later.
+                for path in _paths(_path_text(summary)):
+                    key = PurePosixPath(normalize("NFC", path.casefold()))
+                    if (
+                        key in writes
+                        or key in directories
+                        or any(parent in writes for parent in key.parents)
+                    ):
+                        return stop(task, "prior-target")
+                    writes.add(key)
+                    directories.update(key.parents)
+                scope = _new_files(summary)
+                check_objective(summary, scope)
+            except ValueError:
+                return stop(task, "explicit-scope")
+            author = "backend" if scope.profile == "unittest" else "frontend"
+            if author not in board.members or "quality-reviewer" not in board.members:
+                return stop(task, "staffing")
+            count += 1
+    return {"conditional_tasks": count, "code_checkpoint": None}
+
+
 def plan(
     log: ChatLog,
     store: Path,
@@ -82,6 +140,9 @@ def plan(
     feature: str | None,
     blockers: list[str],
     occupied: set[str],
+    *,
+    office: bool = False,
+    availability: Availability | None = None,
 ) -> dict[str, Any]:
     root = log.project.root
     ready = {}
@@ -92,16 +153,21 @@ def plan(
         context, text = _read_task_context(root, feature)
         if context.feature != feature:
             raise ValueError("Use the canonical project-relative feature directory.")
+        if context.missing_artifacts:
+            blockers.append("Restore the canonical feature plan before assignment.")
         ready = _ready(text)
         open_tasks = {task.id for task in _parsed_tasks(text) if not task.completed}
         if open_tasks and not ready:
             blockers.append("Check dependencies in the first open wave.")
         occupied = occupied.intersection(open_tasks)
-        ready = {k: v for k, v in ready.items() if k not in occupied}
+        if occupied:
+            ready = _ready(text, occupied=frozenset(occupied))
     files = None
+    code_limit = None
     references: list[str] = []
     missing: dict[str, str] = {}
     busy = {job.role for job in board.pending.values()}
+    candidates = {}
     for index, row in enumerate(ready.values()):
         if index >= 32:
             break
@@ -110,8 +176,14 @@ def plan(
         except ValueError:
             blockers.append(f"Check unsafe or ambiguous task text for {row.id}.")
             continue
+        candidates[row.id] = row.summary
         if index == 0:
-            files = _files(root, row.id, row.summary)
+            try:
+                check_objective(row.summary)
+            except ValueError as exc:
+                code_limit = f"{row.id} · {exc}"
+            else:
+                files = _files(root, row.id, row.summary)
             if files is None:
                 references = _references(row.summary)
             if files and occupied:
@@ -120,8 +192,7 @@ def plan(
             author = "backend" if files["profile"] == "unittest" else "frontend"
             needs = [author, "quality-reviewer"]
         else:
-            words = set(re.findall(r"[^\W_]+", row.summary.casefold()))
-            needs = [role for role, hints in _HINTS.items() if words & hints][:1]
+            needs = specialties(row.summary)[:1]
         for role in needs:
             if role != "lead" and role not in board.members and role not in busy:
                 missing.setdefault(role, row.id)
@@ -149,12 +220,60 @@ def plan(
             roles = [role for role in missing if role in policy.roles][: max(0, slots)]
     except ValueError:
         blockers.append("Check the registered team, private binding and project limits.")
-    return {
+    suggestions = []
+    if not board.pending and not blockers and board.members:
+        if files and files["suite"]:
+            author = "backend" if files["profile"] == "unittest" else "frontend"
+            if author in board.members and "quality-reviewer" in board.members:
+                suggestions.append(
+                    {"role": author, "task": files["task"], "reason": "code and test profile"}
+                )
+        else:
+            wave = independent(candidates, min(capacity, len(board.members)))
+            for task, role in _match(wave, tuple(board.members)).items():
+                reason = (
+                    "specialist match" if role in specialties(wave[task]) else "roster fallback"
+                )
+                suggestions.append({"role": role, "task": task, "reason": reason})
+    result: dict[str, Any] = {
+        "suggested_assignments": suggestions,
         "feature": feature,
         "open": len(open_tasks) if feature else None,
         "in_progress": sorted(occupied),
         "ready": list(ready)[:32],
         "files": files,
+        "code_limit": code_limit,
         "references": references,
         "staffing": {"missing": missing, "roles": roles, "parallel_limit": capacity},
     }
+    if feature is not None:
+        result["sequence"] = forecast(text, occupied, wave_limit(board, capacity))
+        if context.missing_artifacts and open_tasks:
+            result["milestone"] = {
+                "conditional_tasks": 0,
+                "code_checkpoint": {
+                    "task": next(iter(ready), min(open_tasks)),
+                    "reason": "missing-artifacts",
+                },
+            }
+        else:
+            result["milestone"] = _code_checkpoint(
+                root, text, result["sequence"], candidates, board
+            )
+    if availability is not None:
+        if feature is None or blockers:
+            raise ValueError("Select an unblocked feature to review availability.")
+        if availability.mode == "balanced" and occupied:
+            raise ValueError("Reconcile existing work before requesting a fresh code group.")
+        result.update(recommend(log, store, board, feature, availability, candidates, capacity))
+        if _read_task_context(root, feature) != (context, text):
+            raise ValueError("The feature changed. Refresh availability.")
+    if office:
+        if feature is None:
+            raise ValueError("Select the original Spec Kit feature for office planning.")
+        result["queue"] = (
+            queue(log, store, context, candidates, suggestions)
+            if not board.pending and not blockers and board.members
+            else []
+        )
+    return result

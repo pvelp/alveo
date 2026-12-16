@@ -248,3 +248,26 @@ and never replace user files. Plan the private journal outside the project. Veri
 a roster template before reserving native calls with the actual registration and
 journal identity. Keep assignment decisions separate. Test interrupted setup and
 repeated startup with an installed CLI. Run Superpowers checks in these artifacts.
+
+## One-sentence setup under ADR-050
+
+Extend the structured request under ADR-041 with an optional single-line
+`idea` plus bounded `answers`. Keep the structured `draft` alternative.
+Validate supplied strings before intent selection. Apply local focus rules for
+website, API, repair and review requests or use the general starter. A selected
+focus always wins. Derive a draft with the existing brief renderer, then pass
+it to the normal guarded documents path. Bind the reviewed answers and
+onboarding guidance to the existing digest. Derive lifecycle and provider
+from the compiled registration. Expose a next action without opening,
+submitting or completing work. Preserve registered workspaces, host identity
+checks and the project Skill conflict rule. No new storage or service.
+
+Consistency check against ADR-033, ADR-035, ADR-037, ADR-041 and ADR-050:
+the coordinator sends structured data locally, draft generation starts no
+model, provider records retain their authority and assignment stays separate.
+Check T026 before T027 and verify the installed path last.
+
+Under ADR-059, adapt the terminal and first chat guide to the existing
+StartRequest. Consume the same read-only stack advice as the coordinator.
+Verify the private protocol separately from the interactive path. Retain
+one exact startup approval and the independent assignment boundary.

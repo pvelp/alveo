@@ -16,7 +16,9 @@ _LIMIT = 512 * 1024
 
 
 def chat(
-    store: Annotated[Path, typer.Option(help="Private journal outside the project.")],
+    store: Annotated[
+        Path | None, typer.Option(help="Private journal. Defaults to the one from start.")
+    ] = None,
     root: ProjectRoot = Path("."),
     approve_plan: Annotated[
         str | None, typer.Option(help="Reserve the exact reviewed host plan once.")
@@ -26,11 +28,18 @@ def chat(
     ] = False,
 ) -> None:
     """Coordinate persistent Codex chats via the project Skill and JSON on stdin."""
-    from alveo.orchestration.chat_protocol import COMMAND, Command, Status
+    from alveo.orchestration.chat_protocol import COMMAND, Advance, Command, Status
     from alveo.orchestration.project_chats import coordinate
 
-    command: Command
+    command: Command | Advance
+    from alveo.bootstrap.discovery import _root_path
+    from alveo.bootstrap.start_environment import default_store
+
     try:
+        if store is None:
+            store = default_store(_root_path(root))
+            if not store.exists():
+                raise ValueError("Run alveo start in this folder or supply the original --store.")
         if status:
             command = Status(action="status")
         else:

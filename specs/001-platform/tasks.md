@@ -53,3 +53,11 @@ Use the global feature dependencies in the project index. Within the feature, fi
 - [x] T023 [US2] P0.7 FR-001-015 — After T022 bind verified practices to active roles, make the selected procedures available in chat and test integrity and scope in tests/unit/test_start_team.py. [Evidence](evidence/chat-start.md#platform).
 - [x] T024 [US2] P0.8 FR-001-016 — After T021–T023 and T025 compose one confirmed start in src/alveo/bootstrap/start.py. Check approval drift, no overwrites, safe restart and reserved chat intents. [Evidence](evidence/chat-start.md#platform).
 - [x] T025 [P] [US2] P0.9 FR-001-016 — Inspect and prepare a private journal and explicit pinned tools in src/alveo/bootstrap/start_environment.py. Test missing Docker, scope changes and reuse. SC-001-013 covers T019–T025. [Evidence](evidence/chat-start.md#platform).
+
+## US2 — One-sentence setup
+
+- [x] T026 [US2] P0 FR-001-017 — Compile an English or Russian chat idea and optional answers into a screened editable proposal. Check missing information, unsafe inputs, language, review drift and compatibility with authored drafts. [Evidence](evidence/one-sentence.md).
+- [x] T027 [US2] P0 FR-001-018 — Resolve focus, staffing, verified practices, lifecycle and provider ownership. Route to the first appropriate work source without extra permissions. Verify a new project and existing canonical files. [Evidence](evidence/one-sentence.md).
+- [x] T028 [US2] P0 SC-001-014 — Ship guidance with the project Skill and verify preview, approval, repeat setup and Spec Kit preservation from a clean installed wheel. [Evidence](evidence/one-sentence.md).
+- [x] T029 FR-001-019, SC-001-015 — P0 Start from a sentence with a readable interactive preview and approval. Preserve scripted startup and verify installation. [Verification](evidence/start-and-project-checks.md).
+- [x] T030 FR-001-018, FR-001-019 — P0 Derive initial team and check advice from project signals. Preserve explicit choices and document ownership. Verify revalidation. [Verification](evidence/start-and-project-checks.md).

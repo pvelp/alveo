@@ -29,3 +29,10 @@ def test_coordinator_uses_the_real_approved_batch_interface() -> None:
     assert "alveo run batch" in skill
     assert "--assign" in skill and "--check" in skill
     assert "Never confirm" in skill
+
+
+def test_office_request_stays_inside_the_preview_and_approval_protocol():
+    skill = guide("codex")["files"][".agents/skills/alveo/SKILL.md"]
+    assert "ALVEO office " in skill and "--office --json" in skill
+    assert "office.command" in skill and "office.preview" in skill
+    assert "Never repair a pin" in skill

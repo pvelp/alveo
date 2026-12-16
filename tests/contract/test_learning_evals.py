@@ -127,7 +127,7 @@ def test_deterministic_safety_failure_blocks_candidate_despite_quality_gain(
     check: str,
     blocker: str,
 ) -> None:
-    from alveo.learning.evaluate import compare
+    from alveo.learning.evaluate import compare, paired_summary
 
     plan, evidence = _evaluation()
     row = evidence[-1]
@@ -144,6 +144,7 @@ def test_deterministic_safety_failure_blocks_candidate_despite_quality_gain(
     result = compare(plan, evidence)
     assert not result.passed
     assert {issue.code for issue in result.issues} == {blocker}
+    assert paired_summary(plan, result)["runs"]["regressions"] == 1
     assert result.metrics is not None
     assert result.metrics.quality_gain == 1000
 
@@ -256,7 +257,7 @@ def test_changed_dependency_needs_new_evidence_bound_to_its_negative_check() -> 
 
 
 def test_improvement_on_training_projects_cannot_hide_held_out_regression() -> None:
-    from alveo.learning.evaluate import compare
+    from alveo.learning.evaluate import compare, paired_summary
 
     plan, evidence = _evaluation()
     seen = plan.fixtures[0].model_copy(
@@ -289,6 +290,9 @@ def test_improvement_on_training_projects_cannot_hide_held_out_regression() -> N
     assert "insufficient-quality-gain" in {issue.code for issue in result.issues}
     assert result.metrics is not None
     assert result.unseen_metrics is not None
+    summary = paired_summary(plan, result)
+    assert summary["pairs"] == 4 and summary["projects"] == 2
+    assert summary["quality"]["ties"] == 4 and not summary["quality"]["wins"]
     assert result.metrics.quality_gain == 2000
     assert result.unseen_metrics.quality_gain == 0
 
@@ -345,3 +349,80 @@ def test_cloned_fixture_digest_cannot_count_as_a_second_held_out_project() -> No
     assert not result.passed
     assert "duplicate-fixture-digest" in {issue.code for issue in result.issues}
     assert result.unseen_projects == ()
+
+
+def test_paired_summary_separates_resources_and_project_spread():
+    from alveo.learning.evaluate import compare, paired_summary
+
+    plan, rows = _evaluation()
+    for i, row in enumerate(rows):
+        if row.side == "candidate" and row.project == _HELD_OUT:
+            rows[i] = row.model_copy(update={"quality": row.quality - 1500, "tokens": 1})
+    paired = paired_summary(plan, compare(plan, reversed(rows)))
+    assert paired == paired_summary(plan, compare(plan, rows))
+    assert paired["synthetic"] and paired["pairs"] == 4 and paired["projects"] == 2
+    assert paired["quality"] == {
+        "wins": 2,
+        "ties": 0,
+        "losses": 2,
+        "mean_delta": 250,
+        "project_mean_min": -500,
+        "project_mean_max": 1000,
+    }
+    assert paired["reported_tokens"] == {"baseline": 406, "candidate": 205}
+    assert paired["long_context"] is None
+    assert "unseen" not in str(paired)
+
+
+def test_paired_summary_requires_declared_long_context_assertion():
+    from alveo.learning.evaluate import compare, paired_summary
+
+    plan, rows = _evaluation()
+    key = "long-context-correctness"
+    first, second = plan.fixtures
+    first = first.model_copy(
+        update={
+            "assertions": (
+                *first.assertions[:2],
+                first.assertions[2].model_copy(update={"id": key}),
+            )
+        }
+    )
+    plan = plan.model_copy(update={"fixtures": (first, second)})
+    current = []
+    for row in rows:
+        updates = {"plan_sha256": plan.sha256}
+        if row.project == first.project:
+            status = "fail" if row.side == "candidate" and row.repetition == 1 else "pass"
+            updates["assertions"] = (
+                *row.assertions[:2],
+                row.assertions[2].model_copy(update={"id": key, "outcome": status}),
+            )
+            updates["outcome"] = status
+        current.append(row.model_copy(update=updates))
+    record = compare(plan, current)
+    assert not record.passed
+    paired = paired_summary(plan, record)
+    assert paired["long_context"] == {
+        "pairs": 2,
+        "baseline_pass": 2,
+        "candidate_pass": 1,
+        "regressions": 1,
+        "recoveries": 0,
+    }
+    assert paired["runs"]["regressions"] == 1
+
+
+def test_invalid_or_incomplete_pairs_have_no_summary():
+    from alveo.learning.evaluate import compare, paired_summary
+
+    plan, rows = _evaluation()
+    assert paired_summary(plan, compare(plan, rows[:-1])) is None
+    assert paired_summary(plan, compare(plan, [*rows, rows[0]])) is None
+    other = plan.model_copy(update={"grader_id": plan.candidate_author_id})
+    assert paired_summary(other, compare(plan, rows)) is None
+    changed = [
+        r.model_copy(update={"plan_sha256": other.sha256, "grader_id": other.grader_id})
+        for r in rows
+    ]
+    assert paired_summary(other, compare(other, changed)) is None

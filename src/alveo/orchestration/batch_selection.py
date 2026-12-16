@@ -2,6 +2,7 @@
 
 import hashlib
 import re
+from bisect import bisect_right
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,8 +31,21 @@ from alveo.security.secrets import validate_task_text
 
 _REFERENCE = re.compile(r"\bT[0-9]+\b", re.I)
 _DEPENDENCY = re.compile(
-    r"\b(?:depends? on|dependenc(?:y|ies)|blocked by|after|requires?)\b"
-    r"(?![\s:=`\[(]*T[0-9]+\b)",
+    r"\b(?:depends? on|dependenc(?:y|ies)|blocked by|after|requires?|"
+    r"после|зависит от|зависят от|по\s+согласованию)\b"
+    r"[\s:=`\[(]*",
+    re.I,
+)
+_ITEM = re.compile(r'[`\[(]*T[0-9]+\b["`\])]*\s*', re.I)
+_JOIN = re.compile(r"(?:&|\+|and\b|и\b)\s*", re.I)
+_RANGE = re.compile(r"(?:[-–—]|\.\.|to\b|through\b|до\b)\s*[`\[(]*T?[0-9]", re.I)
+_INCOMPLETE = re.compile(r"[`\[(]*(?:$|T(?:[0-9]|\b))", re.I)
+_MANUAL = re.compile(
+    r'\bT[0-9]+\b["`\])]*\s*(?:,|&|\+|and\b|и\b)\s*'
+    r"(?:(?:the|owner(?:['’]s)?|client|user|manual|explicit|separate|получения|ручного)\s+){0,4}"
+    r"(?:approval|acceptance|(?:owner|client|user|contract)\s+review|sign[- ]?off|confirmation"
+    r"|permission|consent|согласован\w*|утвержден\w*|одобрен\w*|при[её]мк\w*|подтвержден\w*"
+    r"|разрешен\w*)\b",
     re.I,
 )
 
@@ -117,36 +131,91 @@ def _check_budget(budget: DispatchBudget | None, count: int) -> None:
         raise ValueError("Initial dispatches exceed the project step budget.")
 
 
-def _ready(text: str) -> dict[str, SpecKitTask]:
-    """Only the first pending serial row or the leading parallel group can run."""
+def dependency_groups(text: str) -> tuple[list[dict[str, SpecKitTask]], set[str]]:
+    """Preserve serial and phase barriers between open Spec Kit rows."""
     rows = tuple(_parsed_task_rows(text))
     if len(rows) > 4096 or any(not task.summary for task, _ in rows):
         raise ValueError("The canonical task list cannot be resolved.")
-    pending = [(task, offset) for task, offset in rows if not task.completed]
-    if not pending:
-        return {}
+    phases = [
+        pos for pos, line in _task_line_offsets(text, include_headings=True) if _PHASE.match(line)
+    ]
+    groups: list[dict[str, SpecKitTask]] = []
     accepted = {task.id for task, _ in rows if task.completed}
-    first, start = pending[0]
-    boundary = next(
-        (
-            pos
-            for pos, line in _task_line_offsets(text, include_headings=True)
-            if pos > start and _PHASE.match(line)
-        ),
-        len(text),
-    )
-    ready = {}
-    for task, offset in pending:
-        if offset >= boundary or (task != first and not (first.parallel and task.parallel)):
-            break
-        # A reference to a task in this wave cannot satisfy a prerequisite.
-        if (
-            _DEPENDENCY.search(task.summary)
-            or not set(_REFERENCE.findall(task.summary)) <= accepted
-        ):
+    last_parallel_phase = None
+    for task, offset in rows:
+        if task.completed:
             continue
-        ready[task.id] = task
-    return ready
+        phase = bisect_right(phases, offset)
+        if not task.parallel or phase != last_parallel_phase:
+            groups.append({})
+        groups[-1][task.id] = task
+        last_parallel_phase = phase if task.parallel else None
+    return groups, accepted
+
+
+def references(task: SpecKitTask) -> set[str]:
+    return {ref.upper() for ref in _REFERENCE.findall(task.summary)}
+
+
+def manual_gate(task: SpecKitTask) -> bool:
+    """An unexplained prerequisite needs human review regardless of task references."""
+    text = task.summary
+    if _MANUAL.search(text):
+        return True
+    for marker in _DEPENDENCY.finditer(text):
+        item = _ITEM.match(text, marker.end())
+        if not item:
+            return True
+        while item:
+            pos = item.end()
+            if _RANGE.match(text, pos):
+                return True
+            comma = text.startswith(",", pos)
+            if comma:
+                pos += 1
+                while pos < len(text) and text[pos].isspace():
+                    pos += 1
+            join = _JOIN.match(text, pos)
+            if not comma and not join:
+                break
+            item = _ITEM.match(text, join.end() if join else pos)
+            # A comma may introduce the actual instruction. An explicit
+            # conjunction or a partial ID requires another complete ID.
+            if not item and (join or _INCOMPLETE.match(text, pos)):
+                return True
+    return False
+
+
+def held_scopes(tasks: dict[str, SpecKitTask], occupied: frozenset[str]) -> set[str]:
+    """A pending review cannot confer permission to enter the same file scope."""
+    held = occupied.intersection(tasks)
+    if not held:
+        return set()
+    try:
+        scopes = {path for name in held for path in _paths(tasks[name].summary)}
+    except ValueError:
+        return set(tasks)
+    unavailable = set(held)
+    for name in tasks.keys() - held:
+        try:
+            if any(_paths_overlap(a, b) for a in _paths(tasks[name].summary) for b in scopes):
+                unavailable.add(name)
+        except ValueError:
+            unavailable.add(name)
+    return unavailable
+
+
+def _ready(text: str, *, occupied: frozenset[str] = frozenset()) -> dict[str, SpecKitTask]:
+    """Only the first pending serial row or the leading parallel group can run."""
+    groups, accepted = dependency_groups(text)
+    if not groups:
+        return {}
+    held = held_scopes(groups[0], occupied)
+    return {
+        name: task
+        for name, task in groups[0].items()
+        if name not in held and not manual_gate(task) and references(task) <= accepted
+    }
 
 
 def _paths(summary: str) -> set[str]:
@@ -169,7 +238,13 @@ def _paths(summary: str) -> set[str]:
 
 
 def select(
-    root: Path, feature: str, store: Path, assignments: dict[str, str], *, chat: bool = False
+    root: Path,
+    feature: str,
+    store: Path,
+    assignments: dict[str, str],
+    *,
+    chat: bool = False,
+    occupied: frozenset[str] = frozenset(),
 ) -> list[Selection]:
     """Check assignments against one snapshot and pin each task for individual rechecks."""
     if not assignments:
@@ -181,7 +256,7 @@ def select(
     context, text = _read_task_context(root, feature)
     if context.feature != feature:
         raise ValueError("Use the canonical project-relative feature directory.")
-    ready = _ready(text)
+    ready = _ready(text, occupied=occupied)
     if not assignments.keys() <= ready.keys():
         raise ValueError("Select open tasks with accepted dependencies from the first ready wave.")
     selected = []

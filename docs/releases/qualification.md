@@ -43,6 +43,50 @@ required local check prevents completion. Journeys share some checks.
 Journey 13 groups the workspace regression sequence. A local pass cannot
 authorize a managed profile, release or distribution.
 
+## Check live evidence before running the suite
+
+From the reviewed checkout, list the required profiles, versions and checks.
+The installed base CLI can also display this checklist. No credentials,
+host access or project registration are needed.
+
+```sh
+alveo audit readiness --profile core-codex
+alveo audit readiness --profile full --json
+```
+
+A checklist always reports zero verified observations. Core needs no live
+campaign. To check a managed set, use the registry extra and an independently
+reviewed candidate and campaign pin. Obtain the candidate from the reviewed
+checkout with the same digest function as the suite.
+
+```sh
+CANDIDATE=$(uv run --offline --no-sync python - <<'PYTHON'
+from pathlib import Path
+from alveo.quality.scenarios import candidate_digest
+
+print(candidate_digest(Path.cwd()))
+PYTHON
+)
+uv run --offline --no-sync alveo audit readiness --profile core-codex \
+  --candidate "$CANDIDATE" --campaign "$ALVEO_LIVE_EVIDENCE" \
+  --campaign-sha256 "$ALVEO_LIVE_CAMPAIGN_SHA256" --json
+```
+
+Supply all three arguments together. The directory must be absolute.
+The command ignores campaign environment variables unless passed explicitly.
+Exit 0 means the requested checklist was displayed or the selected evidence
+was verified. Automation must require `evidence_status` equal to `verified`.
+Exit 1 identifies an incomplete set. Exit 2 indicates incorrect usage or a
+missing verifier dependency. The earliest expiry covers verified observations
+only and is given in Unix seconds in JSON.
+
+For `untrusted-campaign`, recheck the candidate and independent file pin.
+For `reused`, provide distinct signed outputs for each affected profile.
+For missing, expired, changed or invalid observations, collect fresh evidence
+with the authorized reviewers. The verifier reads the set twice and rechecks
+the campaign pin. Keep the directory stable throughout qualification.
+This check never starts workers, produces release receipts or grants approval.
+
 ## Independent observations
 
 1. The owner selects the scope, disposable environment, permitted calls,

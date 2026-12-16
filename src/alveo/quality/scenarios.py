@@ -26,9 +26,11 @@ JOURNEYS: dict[int, tuple[str, ...]] = {
     1: _cases(
         "integration",
         "uv_install doctor setup_parity setup_manifest project_lifecycle "
-        "bootstrap_preimage package_commands package_recovery alveo_migration",
+        "bootstrap_preimage package_commands package_recovery alveo_migration "
+        "start_interactive start_stack",
     )
-    + _cases("contract", "ai_bootstrap schema"),
+    + _cases("contract", "ai_bootstrap schema stack_advice")
+    + _cases("acceptance", "start_interactive_installed"),
     2: _cases(
         "integration",
         "attach_ownership canonical_adoption feature_context_isolation "
@@ -53,7 +55,17 @@ JOURNEYS: dict[int, tuple[str, ...]] = {
         "repair_exhaustion restore_and_ownership schedule_journal workflow_templates "
         "batch_selection batch_journal",
     )
-    + _cases("integration", "workspace_team openbot_batch coordinator same_chat"),
+    + _cases(
+        "integration",
+        "workspace_team openbot_batch coordinator same_chat "
+        "specialist_wave office_assignments team_office office_chat_selection "
+        "coordinator_waves coordinator_decisions milestone group_advance repair_context "
+        "chat_planning chat_conflicts github_ci astro_balanced project_balanced",
+    )
+    + _cases(
+        "contract/runtimes",
+        "astro_scope astro_snapshot project_adapter project_checks project_scope",
+    ),
     6: _cases("integration", "solo_mode finance_csv finance_schedule finance_reporting")
     + _cases("unit", "finance_ledger"),
     7: _cases(
@@ -96,7 +108,7 @@ JOURNEYS: dict[int, tuple[str, ...]] = {
     + _cases(
         "integration",
         "aidlc_spec_kit_authority aidlc_upstream_contract evolution_capture "
-        "evolution_power_reuse learning_transfer",
+        "evolution_power_reuse learning_transfer learning_discovery learning_delivery",
     )
     + _cases("acceptance", "aidlc_evolution"),
     # CR v2.1 baseline and isolation regression, reported separately from the original twelve.

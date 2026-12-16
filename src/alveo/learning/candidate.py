@@ -226,20 +226,60 @@ class CandidateJournal:
                 terms.update(ref.path for ref in frozen.refs)
         return terms
 
-    def _licensed(self, refs: tuple[SourceRef, ...], license: str, attribution: str) -> bool:
+    def _licensed_digests(self, license: str, attribution: str) -> set[str]:
         rights = self._rights()
         if len(rights) > 1024:
             raise CandidateError("Source rights exceed the supported local policy bound.")
-        by_source = {item.source_sha256: item for item in rights}
-        return (
-            len(by_source) == len(rights)
-            and license in _LICENSES
-            and all(
-                (entry := by_source.get(ref.source_sha256)) is not None
-                and (entry.license, entry.attribution) == (license, attribution)
-                for ref in refs
-            )
-        )
+        if license not in _LICENSES or len({r.source_sha256 for r in rights}) != len(rights):
+            return set()
+        return {
+            entry.source_sha256
+            for entry in rights
+            if (entry.license, entry.attribution) == (license, attribution)
+        }
+
+    def _licensed(self, refs: tuple[SourceRef, ...], license: str, attribution: str) -> bool:
+        allowed = self._licensed_digests(license, attribution)
+        return all(ref.source_sha256 in allowed for ref in refs)
+
+    def _source_context(self, record: ExperienceRecord) -> tuple[str, str, str, str]:
+        _, state = self._feed._load_source(record.source_event_id, head=record.source_sequence)
+        frozen = state.package.frozen_inputs
+        if frozen is None:
+            raise CandidateError("The task lacks a frozen source binding.")
+        skills = [ref.sha256 for ref in frozen.refs if ref.role == "skills"]
+        policies = [ref.sha256 for ref in frozen.refs if ref.role == "policy"]
+        if len(skills) != 1 or len(policies) != 1:
+            raise CandidateError("The task requires exactly one Skill lock and one policy lock.")
+        registry = frozen.registry.model_dump_json() if frozen.registry else ""
+        return frozen.feature, skills[0], policies[0], registry
+
+    def related_sources(self, baseline: CandidateDraft) -> set[SourceRef]:
+        """Return accepted captures with matching rights and frozen procedure context."""
+        consent, _, policy = self._authority()
+        allowed = self._licensed_digests(baseline.license, baseline.attribution)
+        if not all(ref.source_sha256 in allowed for ref in baseline.sources):
+            raise CandidateError("The baseline source rights changed.")
+        contexts = {self._source_context(record) for record in self._sources(baseline.sources)}
+        related: set[SourceRef] = set()
+        cursor = 0
+        while True:
+            records, cursor = self._feed.read_page(after_sequence=cursor, limit=200)
+            for record in records:
+                if (
+                    record.outcome == "accepted"
+                    and record.source_sha256 in allowed
+                    and self._source_context(record) in contexts
+                ):
+                    related.add(
+                        SourceRef(
+                            event_id=record.source_event_id, source_sha256=record.source_sha256
+                        )
+                    )
+            if len(records) < 200:
+                break
+        self._recheck_authority(consent, _digest(asdict(policy)))
+        return related
 
     def preview(self, document: bytes) -> CandidateReceipt:
         """Resolve current inputs and decisions without writing a procedure or receipt."""

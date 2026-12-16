@@ -50,6 +50,10 @@ defines stable interfaces and no shared write scopes.
 ## Release evidence
 
 The owner ratified the constitution and approved the architecture on 2026-12-11.
+
+[ALVEO Core v0.1.0-alpha.3](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.3)
+is available on GitHub. See the [release verification](../../specs/011-release/evidence/core-alpha-3.md).
+
 [ALVEO Core v0.1.0-alpha.2](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.2)
 is available on GitHub. See the [published CLI verification](../../specs/011-release/evidence/core-alpha-2.md).
 

@@ -169,3 +169,46 @@ and verify GitHub and PyPI separately. No release approval can be inherited from
 ### Publication confirmation for T015, T018 and T019
 
 After protected publication, use read-only jobs to compare the destination with the approved inventory, install into isolated uv stores and verify conversational startup from the installed package. Require the GitHub verification before retiring the release proposal. Exercise local controls on a fresh distribution and keep the two hosted receipts separate.
+
+### T004 evidence preflight under ADR-049
+
+Share the live profile inventory, two-pass evidence review and cross-profile
+uniqueness checks between the installed audit command and scenario runner.
+Verify missing, replaced, invalid, reused and valid inputs with synthetic
+signatures in tests/live/test_runtime_acceptance.py. Test inventory with
+the base wheel. Signed host observations remain separate acceptance gates.
+
+### Local CLI update
+
+Reuse the dedicated uv installation lifecycle and immutable wheel hashes
+under ADR-051. Bind a dry run to the active installation, trusted package
+and destination. Install offline into a fresh private slot, verify CLI
+health, activate only through the existing rollback-aware package
+manager and report the exact recovery command. Avoid system-wide updates
+and silent network fallback. Test with actual uv tool stores.
+
+For already staged installations (T022), reuse bootstrap package upgrade
+without new write permissions. Infer the original base only from a
+dedicated bin/alveo launcher, including after switching. Keep an explicit
+installation override for recovery. Never infer a provider from PATH.
+
+Include the offline milestone, coordinator and office tests in journey 5
+and the opt-in delivery preview in journey 12. Verify the mapping with
+`tests/contract/test_core_scenarios.py`. These checks do not qualify a
+live worker or authorize any release.
+
+Keep the Astro proposal, inventory and Balanced routing contracts in
+Core journey 5. The installed Astro delivery rehearsal needs the local
+compiler and Linux cache. Only its exact Docker case belongs to Full.
+
+### T023 · GitHub Core alpha.4
+
+Use the protected Release Please proposal and the exact reviewed main
+revision under ADR-027 and ADR-032. Verify the three Core installation
+targets, workflow results, security checks, inventory, attestations and
+independent review before requesting a fresh GitHub-only owner signature.
+After protected deployment, compare all five release assets, install the
+wheel in a fresh uv tool directory and check interactive startup, stack
+advice, resume and the demo office on synthetic inputs. Preserve the prior
+release and the user's active CLI. PyPI and live provider acceptance retain
+their own gates.

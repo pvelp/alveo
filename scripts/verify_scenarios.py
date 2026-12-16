@@ -11,7 +11,11 @@ from time import monotonic
 
 import pytest
 
-from alveo.quality.live import campaign_receipts, inspect_local, load_campaign, read_observation
+from alveo.quality.live import (
+    inspect_local,
+    load_campaign,
+    review_observations,
+)
 from alveo.quality.profiles import NATIVE, exclusion_reason, live_profiles
 from alveo.quality.scenarios import (
     JOURNEYS,
@@ -69,32 +73,22 @@ def write_report(output, report):
         file.write("\n")
 
 
-def report_incomplete(output, directory, plan, candidate, profile):
+def report_incomplete(output, directory, plan, candidate, profile, pin=None):
     """Diagnose an incomplete campaign without disclosing any private inputs."""
     live = inspect_local(search_path=os.environ.get("PATH", ""))
     required = live_profiles(profile)
-    for name in required:
-        row = live[name]
-        if directory is None:
-            row["evidence"] = "absent"
-            continue
-        if plan is None:
-            row["evidence"] = "untrusted-campaign"
-            continue
+    if directory is None or plan is None:
+        states = dict.fromkeys(required, "absent" if directory is None else "untrusted-campaign")
+    else:
         try:
-            (directory / (name + ".json")).lstat()
-        except FileNotFoundError:
-            row["evidence"] = "absent"
-            continue
-        except OSError:
-            row.update(status="fail", evidence="unreadable")
-            continue
-        try:
-            read_observation(directory, plan, name)
-        except (ValueError, OSError, RecursionError):
-            row.update(status="fail", evidence="invalid")
-        else:
-            row["evidence"] = "verified"
+            states = review_observations(directory, plan, profile, pin_sha256=pin).states
+        except (OSError, ValueError, RecursionError):
+            plan = None
+            states = dict.fromkeys(required, "untrusted-campaign")
+    for name, state in states.items():
+        live[name]["evidence"] = state
+        if state not in {"absent", "untrusted-campaign", "verified"}:
+            live[name]["status"] = "fail"
     write_report(
         output,
         {
@@ -143,9 +137,9 @@ def main(argv=None):
         plan = None
         try:
             plan = load_campaign(directory, pin, before)
-            initial = campaign_receipts(directory, plan, profile=args.profile)
+            initial = review_observations(directory, plan, args.profile, pin_sha256=pin).receipts()
         except (OSError, ValueError, RecursionError):
-            report_incomplete(args.output, directory, plan, before, args.profile)
+            report_incomplete(args.output, directory, plan, before, args.profile, pin)
             return 1
     binary = os.environ.get("ALVEO_TEST_AIDLC_BINARY")
     archive = os.environ.get("ALVEO_TEST_AIDLC_RUNTIME")
@@ -163,13 +157,6 @@ def main(argv=None):
     status = pytest.main(["tests", "-q", "-rs", "--tb=short", "-o", "addopts="], plugins=[plugin])
     outcomes = plugin.results.outcomes()
     live = inspect_local(search_path=os.environ.get("PATH", ""))
-    stable = False
-    if campaign:
-        try:
-            checked = campaign_receipts(directory, plan, profile=args.profile)
-            stable = checked == initial and load_campaign(directory, pin, before) == plan
-        except (ValueError, OSError, RecursionError):
-            stable = False
     after = candidate_digest(root)
     if args.upstream and upstream_assets(args.upstream) != upstream:
         raise ValueError("Upstream changed.")
@@ -180,6 +167,13 @@ def main(argv=None):
     if plugin.offline and any("skip" in states for states in outcomes.values()):
         clean = False
     complete = clean and all(item.local == "pass" and item.passed for item in journeys)
+    stable = False
+    if campaign:
+        try:
+            checked = review_observations(directory, plan, args.profile, pin_sha256=pin).receipts()
+            stable = checked == initial
+        except (ValueError, OSError, RecursionError):
+            stable = False
     verified = stable and (complete if plugin.offline else clean)
     if campaign and verified:
         for key, digest in checked.items():

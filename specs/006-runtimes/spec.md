@@ -122,3 +122,10 @@ A version change invalidates even a session with an unchanged CLI digest.
 - **FR-006-024** P1.17 Capture private Playwright screenshots for visual review and retain no shared image content.
 
 Verify each operation with a successful local journey and a denial, stale input or unavailable dependency. Separate real host evidence from fixtures. No automatic publication or implicit grants.
+- **SC-006-023** Under ADR-056 a reviewed static collection snapshot may include only the selected content loader and Markdown fixtures. Verify the published marker and absence of draft content and selected draft routes, then repeat with no selected Markdown in a new container. A compilation alone is insufficient. Report only bounded counts and outcomes.
+- **SC-006-024** Under ADR-058 prove that a single explicit Balanced assignment binds the reviewed Astro inventory and private assertions, keeps fixtures immutable and retests the integrated result in isolation after independent review. Reject stale inputs, weaker profiles and scope expansion. No live activity follows from local qualification.
+
+- **FR-006-025** P1 Discover project-native verification options independently of employee roles and language. Distinguish evidence and available execution. Never interpret repository commands as authority.
+- **SC-006-025** Verify common and unfamiliar projects, ambiguous roots and changed evidence. Keep unsupported execution explicit and require approved isolation for every runner.
+- **FR-006-026** P1 Allow a private owner-defined check for selected plain text sources and immutable baseline tests. Require a local digest-pinned image, fixed argument vector, bounded output and offline confinement. Report evidence only.
+- **SC-006-026** Verify permissions, source scope, changed settings, image policy, invalid reports, zero-test refusal and real offline test results with synthetic inputs. No pull, network, host mounts or real employee calls.

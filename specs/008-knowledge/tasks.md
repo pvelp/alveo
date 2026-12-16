@@ -32,3 +32,13 @@ Use the global feature dependencies in the project index. Within the feature, fi
 - [x] T011 FR-008-011 — P2.1 Render an offline navigable team office with original animated staff, journal-driven task states, movement, accessible controls and clear simulation boundaries. [Evidence](evidence/office.md).
 - [x] T012 FR-008-012 — Extend the studio with a night skyline, ambient animation and a navigable read-only task board. Verify in desktop and phone Chromium and from a rebuilt wheel. [Evidence](evidence/night-studio.md).
 - [x] T013 FR-008-013 — Reproduce numeric history-stress measurements with paired retrieval, stale input and recovery checks. [Evidence](evidence/context-rot.md).
+- [x] T014 FR-008-014 — P2 Visualize work, context, practices and history across office floors. [Evidence](evidence/project-floors.md).
+- [x] T015 FR-008-015 — P2 Export and switch minimized snapshots and prepare a role-specific assignment request. [Evidence](evidence/project-floors.md).
+- [x] T016 FR-008-016 — P2 Select eligible tasks in the office and prepare scoped requests for a worker. [Evidence](evidence/office-queue.md).
+
+## P2 — Interactive office
+
+- [x] T017 FR-008-017 — Stage ready work by dragging or choosing a task and worker with the keyboard or touch. Verify draft equivalence, cancellation, stale input and denied targets. [Evidence](evidence/isometric.md).
+- [x] T018 FR-008-018 — Render an isometric office, original animated staff, meetings and role-specific work areas. Verify switching views, motion settings and narrow displays from an installed build. [Evidence](evidence/isometric.md).
+- [x] T019 FR-008-019 — Follow a selected employee through the recorded activity and show attention markers in the office without inventing task progress. [Evidence](evidence/isometric.md).
+- [ ] T020 FR-008-020 — After separate owner approval, resolve a current worker to its project chat through an authenticated local host. Verify stale and foreign bindings fail without leaking chat identifiers. [Local selection checks](../005-orchestration/evidence/checkpoints.md#limits-of-this-evidence).

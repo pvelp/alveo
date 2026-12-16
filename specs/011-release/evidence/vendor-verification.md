@@ -70,3 +70,18 @@ CopilotKit deployment readback were also skipped. No model or vendor service ran
 - 011 T004 needs the complete pinned campaign on the selected candidate,
   including the independent Work/Codex observation. Earlier manual and native
   runs retain their original scope.
+
+## ADR-049 follow-up on 2026-12-15
+
+The [readiness build](readiness.md) repeated the focused command above
+with only `ALVEO_TEST_CODEX_SKILL_BINARY` enabled, using the checked
+Darwin ARM64 0.175.0 binary. There were 61 passes and 10 skips in
+6.58 seconds. The offline discovery probe ran from the installed wheel.
+The eight unsigned or absent profiles correspond exactly to the Full
+checklist. The two remaining skips were the opt-in dedicated native
+worker and licensed deployment. No client task was sent.
+
+`alveo runtime clients` recognized that explicit Codex executable and
+the local OpenBot Desktop 0.89.0 installation. This only checks client
+compatibility. It establishes neither an authenticated agent session
+nor the separately licensed Intelligence service.

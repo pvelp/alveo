@@ -94,3 +94,27 @@ Implement the new tasks under [ADR-043 and ADR-044](../../docs/project/adr.md#ad
 Extend the offline renderer under ADR-043. Cache the room and draw weather, public transit and work animations separately. Group work by the recorded next action. Reuse the current selection on view changes. Check both lighting modes, empty rooms, multiple rooms, file refresh, keyboard selection and reduced motion in the offline Chromium journey.
 
 For FR-008-013 reuse the bound workspace and real resolver, sweep depth and location with and without summaries, and report paired measures against complete inputs and a bounded recency strategy. Test invalidation and recovery with a changed source. Keep model-dependent claims separate under ADR-046.
+
+Under ADR-047 use the FR-005-031 health projection and built-in role references. Extend the existing offline canvas, test desktop and mobile, and keep the live session pinned. Reject malformed or cross-session updates. Verify private create-only exports and user-requested assignment drafts.
+
+For FR-008-016 under ADR-048 use the same validated queue as FR-005-033. Exercise opt-in export, follow, static import, no-ready states, malformed files, keyboard operation and narrow screens. Verify requests work with the installed coordinator and remain inert until reviewed.
+
+### Isometric office and assignments
+
+Under ADR-043, ADR-047, ADR-048 and ADR-050, reuse the single offline
+canvas and the validated projection. Cache static isometric geometry and
+draw depth-ordered furniture and staff, keeping hit targets aligned with
+each avatar. Use the existing selected employee and exact queue object for
+both input paths. Permit only a current, in-page drag, never external data.
+Test on desktop and phone Chromium, including paused and live views,
+malformed or stale inputs, invalid targets, keyboard and cancellation.
+Verify packaged assets in the installed command. Chat navigation needs an
+approved host bridge and a new privacy review first. No direct sends,
+browser network, storage, hidden approvals or edits to project records.
+
+For T020 under ADR-054, prepare an inert request only on a fresh current
+office view. Bind it to the private journal, project, roster and role.
+Revalidate the request in the coordinator without echoing private host
+identifiers. The request is untrusted data and cannot authenticate a host,
+grant access or perform navigation. Actual navigation remains separate
+under ADR-053. Reject imported, demo, stale and foreign choices.

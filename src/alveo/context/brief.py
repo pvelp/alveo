@@ -140,7 +140,8 @@ def _plain(value: str) -> str:
     )
 
 
-def render(idea: str, answers: list[tuple[str, str]], raw: str) -> str:
+def render(idea: str, answers: list[tuple[str, str]], raw: str, *, compact: bool = False) -> str:
+    """Compact local drafts can already contain the exact idea as their goal or scope."""
     draft_prompt(idea, answers)
     draft = _parse(_Draft, raw)
     labels = _RU if re.search("[А-Яа-яЁё]", idea) else _EN
@@ -151,13 +152,16 @@ def render(idea: str, answers: list[tuple[str, str]], raw: str) -> str:
     ]
     for label, key in zip(labels[2:8], _ITEMS, strict=True):
         items = list(getattr(draft, key))
+        if compact and key == "scope" and items == [draft.goal]:
+            continue
         if key == "open_questions":
             items.extend(q for q, a in answers if not a and q not in items)
         if items:
             sections.append(f"## {label}\n\n" + "\n".join(f"- {_plain(item)}" for item in items))
-    sections.append(
-        f"## {labels[8]}\n\n" + "\n".join("> " + _plain(line) for line in idea.split("\n"))
-    )
+    if not compact or (draft.goal != idea and idea not in draft.scope):
+        sections.append(
+            f"## {labels[8]}\n\n" + "\n".join("> " + _plain(line) for line in idea.split("\n"))
+        )
     answered = [f"- {_plain(q)} — {_plain(a)}" for q, a in answers if a]
     if answered:
         sections.append(f"## {labels[9]}\n\n" + "\n".join(answered))

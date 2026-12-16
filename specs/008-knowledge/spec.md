@@ -71,3 +71,15 @@ Verify each operation with a successful local journey and a denial, stale input 
 - **FR-008-012** Let the owner switch between the animated studio and a task view, find a worker from a task, change the lighting and pause movement without changing the recorded workload. Use original artwork and the same minimized export in both views. Keep updates and controls usable on a phone and by keyboard.
 
 - **FR-008-013** Quantify context degradation under controlled history growth, competing decisions and different placements. Match inputs, authorization and budgets. Compare current fact coverage, obsolete exposure and mandatory constraints. Report overflow and stale evidence separately and retain reproducible measurements without claiming a model quality gain.
+
+- **FR-008-014** Show each employee's context, practice suggestions and work history. Illustrate handoffs, meetings, tests and review on distinct floors. Keep the underlying record and reduced-motion experience accessible.
+- **FR-008-015** Switch explicitly between minimized local project snapshots and draft an assignment to the selected employee for the coordinator without network access or changes to either project.
+
+- **FR-008-016** For one explicit Spec Kit feature, show selectable ready IDs and suggested staff in the offline office. Keep paths, task prose, host identifiers and authority out of the page. Clear old choices on changes, support worker overrides, preview a structured request and preserve unscoped controls.
+
+## Office interaction and inspection
+
+- **FR-008-017** Select a ready task and a worker on the map or roster by drag, tap or keyboard. Prepare the same scoped preview as FR-008-016. Never consume a dropped string or file. Cancel on Escape, session changes, roster or queue changes, and never permit a demo or coordinator to receive a task.
+- **FR-008-018** Provide an original isometric office alongside the existing studio and task board. Retain the selected employee, role-specific work areas, illustrative motion, context warnings, lighting and reduced-motion behavior across views and floors.
+- **FR-008-019** Filter recorded activity by employee, navigate its replies and expose contextual attention cues on the map. Show illustrative meetings and review alongside real status without fabricating events.
+- **FR-008-020** After separate approval, support navigation to the selected employee's actual project chat without exposing raw host identifiers in an export. Keep the existing local snapshot observer and require explicit selection of its source.

@@ -138,7 +138,8 @@ function neon(){
   }));
 }
 function room(){
-  seed=59;
+  seed=59+page;
+  if(isometric){isoRoom();return}
   ctx.setTransform(1,0,0,1,0,rise);
   skyline();
   r(0,-rise,480,6,ink);r(0,-23,480,1,"#685986");
@@ -157,6 +158,16 @@ function room(){
   }
   for(let y=85;y<175;y++)for(let x=10;x<480;x+=80)
     r(x-Math.floor((y-85)/2),y,56,1,"rgba(255,182,117,"+(175-y)/420+")");
+  if(page%2){
+    // The upper loft has a glass-tile floor and brass inlays.
+    for(let y=85;y<292;y+=18)for(let x=0;x<480;x+=32){
+      r(x,y,32,18,"#3d3856");r(x+1,y+1,31,17,rnd(2)?"#546087":"#505984");
+      r(x+1,y+1,30,1,"#8181a4");r(x+2,y+2,1,14,"#656a99");
+      r(x+3,y+3,9,1,"#6b80a5");r(x+3,y+4,5,1,"#6b80a5");
+      r(x,y,2,2,peach);
+    }
+    for(const y of [86,166,182,282])r(0,y,480,1,"#ecc89b");
+  }
   shelves(4,36,51);shelves(425,36,51);
   plant(21,34,1); plant(460,34,1);
   // Task board and the two pendant lights.
@@ -176,7 +187,7 @@ function room(){
   plant(68,85,2);plant(410,85,2);
   // Rugs with woven edges.
   for(const y of [94,193])for(const x of [84,240,396]){
-    let blue=x===240;
+    let blue=page%2?x!==240:x===240;
     r(x-62,y,124,59,ink);r(x-61,y+1,122,57,blue?"#34606c":"#573f69");
     r(x-58,y+4,116,51,blue?"#539597":"#9d6899");
     r(x-57,y+5,114,49,blue?"#385664":"#644976");
@@ -258,6 +269,52 @@ function desk(x,y,i,active,t){
   if(i%2)plant(x-35,y-30);else {r(x-39,y-31,10,5,ink);r(x-39,y-35,10,4,colors[i])}
   box(x+18,y-16,16,12,"#423452","#615175");r(x+20,y-6,12,4,ink);
 }
+function meeting(x,y,t){
+  // A pair of chairs, lit blueprint board, shared plan and speech bubbles.
+  for(const a of [-47,29]){
+    box(x+a,y-30,18,24,"#41375e","#f59c77");
+    box(x+a+2,y-22,14,10,"#b05962","#ffae88");
+  }
+  box(x-28,y-57,56,28,"#355e88","#9de4ec");
+  r(x-24,y-53,48,20,"#244368");
+  for(let i=0;i<4;i++){
+    const a=x-21+i*11, b=y-50+i%2*8;
+    r(a+3,y-47,1,9,"#87c6ee");r(a+3,y-43,11,1,"#87c6ee");
+    r(a,b,7,5,i===Math.floor(t*1.6)%4?mint:"#77a7e1");
+  }
+  r(x-42,y-10,84,8,"#21173388");
+  box(x-38,y-32,76,23,"#8c4753","#ffd194");
+  r(x-37,y-30,74,16,"#ed936f");r(x-37,y-15,74,1,"#ffc58c");
+  r(x-21,y-29,42,12,"#e9fff0");r(x-19,y-27,38,8,"#6493c3");
+  for(const a of [-14,-5,4,13]){
+    r(x+a,y-26,3,6,"#d1fff6");r(x+a-3,y-24,7,1,"#d1fff6");
+  }
+  for(const side of [-1,1]){
+    const a=x+side*41, b=y-45+Math.round(2*Math.sin(t*3+side));
+    box(a-8,b-5,16,10,"#ffdfb4","#fff0cb");
+    r(a-2,b+5,4,3,"#ffdfb4");
+    for(let k=0;k<3;k++)r(a-5+4*k,b-1,2,2,Math.floor(t*3)%3===k?wood:ink);
+  }
+}
+function workbench(x,y,type,t){
+  if(type==="Test bench"){
+    // The terminal sweeps through rows without implying a test result.
+    box(x+14,y-53,23,17,"#213651","#659ad1");
+    for(let k=0;k<3;k++){
+      const line=y-49+4*k;
+      r(x+17,line,3,2,colors[5]);r(x+22,line,8+k*2,2,"#48678b");
+      if(Math.floor(t*2)%3===k)r(x+22,line,3+Math.floor(t*18)%10,2,"#a4f5ff");
+    }
+    r(x+23,y-36,4,4,ink);
+  }else if(type==="Review desk"){
+    box(x+16,y-53,17,20,"#fbd99d","#fff6d0");
+    for(let k=0;k<5;k++)r(x+18,y-49+k*3,11-k,1,"#a7695e");
+    const a=x+24+Math.round(4*Math.sin(t*2)), b=y-44+Math.round(3*Math.cos(t*2));
+    for(let i=0;i<6;i++)r(a+3+i,b+3+i,3,3,ink);
+    box(a-5,b-5,10,10,"#6bc6d8","#d2fbff");
+    r(a-3,b-3,3,2,"#fff9e2");r(a-2,b+2,5,1,"#4487b0");
+  }
+}
 function avatar(c,x,y,i,t,walking,working){
   const skin=["#ffbb8f","#d78965","#fcd19d","#b56d52","#ffd1a8","#ef9e79"][i];
   const hair=["#473753","#643950","#934c3d","#352238","#3e4666","#805075"][i];
@@ -279,6 +336,9 @@ function avatar(c,x,y,i,t,walking,working){
   if(i===1||i===5){p(-8,-28,16,5,colors[i]);p(-6,-30,12,3,colors[i]);p(-8,-24,19,2,ink)}
   if(i===3){p(-10,-29,7,7,hair);p(4,-29,7,7,hair);p(-8,-28,4,2,colors[i])}
   if(i===0||i===4){p(-10,-23,3,7,ink);p(8,-23,3,7,ink);p(-10,-22,2,5,colors[i]);p(9,-22,2,5,colors[i])}
+  if(i===4){p(-7,-27,15,3,"#a279fb");p(-3,-29,7,3,"#c8acfc");p(5,-16,5,1,ink)}
+  if(i===5){p(-4,-29,5,4,"#f9d999");p(-1,-13,4,4,"#ffe9a8")}
+  if(i===1){p(6,-25,6,2,ink);p(-4,-13,8,3,"#5a5fb9")}
   if(i===2){p(-6,-21,13,4,ink);p(-5,-20,4,2,"#a7c6ea");p(2,-20,4,2,"#a7c6ea")}
   for(const a of [-4,3])p(a,-19,2,((t+i)%4)<.13?1:3,ink);
   p(-1,-15,3,1,"#9f4d58");
@@ -291,7 +351,7 @@ const labels={
   "not-sent":"Not sent","combined-failure":"Integration failed",integrate:"Integration needed",
   waiting:"Waiting",unknown:"Unknown",applied:"Patch applied",reconcile:"Check application"
 };
-function name(row){return row.role.split("-").map(word=>word==="qa"?"QA":word[0].toUpperCase()+word.slice(1)).join(" ")}
+function name(row){return row.role.split("-").filter(Boolean).map(word=>word==="qa"?"QA":word[0].toUpperCase()+word.slice(1)).join(" ")}
 function tint(s){
   if(["running","checking","approve","patch"].includes(s))return "#75f0c3";
   if(["reconcile","blocked","failed","exhausted","request_changes","repair","combined-failure"].includes(s))return "#ff8c91";
@@ -301,11 +361,10 @@ function tint(s){
 function node(parent,tag,text="",cls=""){
   const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el;
 }
-const people=board.people, media=matchMedia("(prefers-reduced-motion: reduce)");
+const media=matchMedia("(prefers-reduced-motion: reduce)");
+let data,people,roles,routes;
 let selected=0, page=0, paused=media.matches, time=0, last=0;
-let maxPage=Math.max(0,Math.ceil(people.length/6)-1);
-$("source").textContent=board.demo?"SIMULATION":"JOURNAL SNAPSHOT";
-$("logtitle").textContent=board.demo?"Example events":"Recent replies";
+let maxPage=0;
 const stages=[
   ["In progress",["running","checking","reserved","waiting"],"#91b7ff"],
   ["Review & tests",["review","proposed","approve","test","integrate"],"#ffd589"],
@@ -320,6 +379,10 @@ function showTasks(on){
   $("heading").textContent=on?"Task board":"Studio floor";
   if(!on)draw(time);
 }
+function locateWorker(at){
+  focus(at);showTasks(false);
+  $("pins").children[at%6].focus();
+}
 function tickets(){
   const target=$("lanes");
   target.replaceChildren();
@@ -329,23 +392,29 @@ function tickets(){
     node(col,"h2",title);
     return col;
   });
-  for(const w of board.work){
+  for(const w of data.work){
     let group=stages.findIndex(([,values])=>values.includes(w.state));
     if(group<0)group=2;
-    const at=people.findIndex(person=>person.role===w.role);
+    const at=roles.get(w.role)??-1;
     const card=node(columns[group],"button","","ticket");
     node(card,"code",w.task||"Private task");
     node(card,"b",labels[w.state]);
     node(card,"small",name(w));
     card.disabled=at<0;
-    card.onclick=()=>{
-      focus(at);showTasks(false);
-      $("pins").children[at%6].focus();
-    };
+    if(at>=0)card.onclick=()=>locateWorker(at);
   }
   for(const lane of columns)if(lane.childElementCount===1)node(lane,"p","No tasks");
-  $("tasks").textContent="Tasks · "+board.work.length;
+  $("tasks").textContent=(data.queue?"Assigned":"Tasks")+" · "+data.work.length;
 }
+function layout(iso){
+  isometric=iso;
+  document.querySelector(".scene").classList.toggle("iso",iso);
+  $("isometric").setAttribute("aria-pressed",iso);
+  $("classic").setAttribute("aria-pressed",!iso);
+  showRoom(page);
+}
+$("isometric").onclick=()=>layout(true);
+$("classic").onclick=()=>layout(false);
 $("map").onclick=()=>showTasks(false);
 $("tasks").onclick=()=>showTasks(true);
 $("lighting").onclick=()=>{
@@ -356,65 +425,249 @@ $("lighting").onclick=()=>{
 };
 function totals(){
   tickets();
-$("count").textContent=people.length+" members";
-const focused=s=>people.filter(p=>s.includes(p.state)).length;
-$("summary").textContent=people.length+" team members　·　"+focused(["running","checking"])+" active　·　"+board.work.filter(w=>w.state==="patch").length+" ready for handoff";
+  $("logtitle").textContent=data.demo?"Example events":"Recent replies";
+  $("count").textContent=maxPage?"":people.length+" members";
+  const active=people.filter(p=>["running","checking"].includes(p.state)).length;
+  const ready=data.queue?" · "+data.queue.length+" ready to assign":"";
+  const patches=data.work.filter(w=>w.state==="patch").length;
+  $("summary").textContent=people.length+" team members · "+active+" active"+ready+" · "+patches+" ready for handoff";
+}
+// A drag transports no project data. Only a task chosen on this page
+// from the current queue can open a draft. The coordinator rechecks it.
+let picked=null, dragging=false;
+function pick(item=null,drag=false){
+  picked=item;
+  dragging=!!item&&drag;
+  document.body.classList.toggle("placing",!!item);
+  document.querySelectorAll(".over").forEach(el=>el.classList.remove("over"));
+  for(const [index,el] of Array.from($("chips").children).entries()){
+    el.setAttribute("aria-pressed",data.queue[index]===item);
+  }
+  $("instruction").textContent=item?
+    "Choose a worker for "+item.task+". Press Escape to cancel.":
+    "Drag a task to a worker or select a task and then a worker. Preview only.";
+}
+function queueTray(){
+  $("chips").replaceChildren();
+  $("tray").hidden=!data.queue?.length||data.demo||!people.some(worker);
+  if(!$("tray").hidden)for(const item of data.queue){
+    const chip=node($("chips"),"button");
+    node(chip,"code",item.task);
+    if(item.role)node(chip,"small",name(item));
+    chip.draggable=true;
+    chip.onclick=()=>{
+      draft(false);
+      pick(picked===item?null:item);
+    };
+    chip.ondragstart=event=>{
+      if(!event.dataTransfer||!data.queue.includes(item))return false;
+      draft(false);
+      event.dataTransfer.effectAllowed="copy";
+      event.dataTransfer.setData("application/x-alveo-office","preview");
+      pick(item,true);
+    };
+    chip.ondragend=()=>{if(dragging)pick()};
+  }
+  pick();
+}
+function chooseWorker(at){
+  const item=picked;
+  pick();
+  focus(at);
+  if(item && !data.demo && data.queue?.includes(item) && worker(people[at])){
+    draft(true);
+    $("ready").value=item.task;
+    preview();
+    $("select").focus();
+  }
+}
+function target(el,at){
+  const eligible=worker(people[at]);
+  el.classList.toggle("eligible",!!eligible);
+  el.onclick=()=>chooseWorker(at);
+  if(!eligible)return;
+  el.ondragover=event=>{
+    if(!dragging)return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect="copy";
+    el.classList.add("over");
+  };
+  el.ondragleave=()=>el.classList.remove("over");
+  el.ondrop=event=>{
+    event.preventDefault();
+    if(dragging)chooseWorker(at);
+  };
+}
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape" && picked)pick();
+  if(event.key==="Escape" && !$("chatDraft").hidden){closeChat();$("chat").focus()}
+});
+// Native file or URL drops must never navigate away or act as assignments.
+document.addEventListener("dragover",event=>event.preventDefault());
+document.addEventListener("drop",event=>{event.preventDefault();if(dragging)pick()});
+function preview(){
+  const active=!$("draft").hidden && !$("planner").hidden && !$("plan").disabled;
+  const role=people[selected]?.role;
+  let prompt="";
+  $("recommendation").textContent="";
+  if(data.queue){
+    const item=data.queue.find(row=>row.task===$("ready").value);
+    if(active && item){
+      $("recommendation").textContent=item.role?"Recommended · "+name(item):"No recommendation";
+      prompt="ALVEO office "+JSON.stringify({task:item.task,role,pin:item.pin});
+    }
+  }else{
+    const task=$("task").value, valid=/^T[0-9]{3,8}$/.test(task);
+    $("task").setAttribute("aria-invalid",!!task&&!valid);
+    if(active && valid)prompt="Plan "+task+" for "+role+
+      " in this ALVEO project. Show the plan before sending.";
+  }
+  $("prompt").value=prompt;
+  $("select").disabled=!prompt;
+}
+function draft(open){
+  closeChat();
+  $("draft").hidden=!open;
+  $("plan").setAttribute("aria-expanded",open);
+  $("plan").textContent=open?"Close preview":"Plan a task";
+  $("task").value="";
+  $("ready").replaceChildren();
+  $("manual").hidden=!!data.queue;
+  $("queued").hidden=!data.queue;
+  $("previewLabel").textContent=open && data.queue?"Preview for "+name(people[selected]):"Preview";
+  $("prompt").rows=data.queue?6:4;
+  if(open && data.queue){
+    $("ready").add(new Option("Choose a task",""));
+    for(const row of data.queue)$("ready").add(new Option(row.task,row.task));
+  }
+  preview();
+  if(open)$(data.queue?"ready":"task").focus();
+}
+$("task").oninput=preview;
+$("ready").onchange=preview;
+$("select").onclick=()=>{$("prompt").focus();$("prompt").select()};
+$("plan").onclick=()=>{pick();draft($("draft").hidden)};
+// A matched local feed can prepare a request, never navigate or contact a host.
+function closeChat(){
+  $("chatDraft").hidden=true;
+  $("chat").setAttribute("aria-expanded",false);
+  $("chatPrompt").value="";
+}
+function chatAvailable(){
+  const person=people[selected];
+  return following && !imported && !data.demo && worker(person) &&
+    currentUpdate(lastUpdate) && data.chat && Object.hasOwn(data.chat,person.role);
+}
+function updateChat(){
+  $("chat").disabled=!chatAvailable();
+  $("chatHint").textContent=$("chat").disabled?
+    "Requires a bound worker and a current Follow session.":
+    "Request only. Copy the selected text to the original coordinator.";
+}
+$("chat").onclick=()=>{
+  if(!chatAvailable() || !$("chatDraft").hidden){closeChat();updateChat();return}
+  pick();draft(false);
+  const role=people[selected].role;
+  $("chat").setAttribute("aria-expanded",true);
+  $("chatDraft").hidden=false;
+  const prompt=$("chatPrompt");
+  prompt.value="ALVEO office "+JSON.stringify({action:"open-chat",role,pin:data.chat[role]});
+  prompt.focus();prompt.select();
+};
+const health={attention:"Context needs attention",unknown:"Context unknown",clear:"Context clear"};
+function station(person){
+  if(person.role.includes("architect"))return "Meeting table";
+  if(["test","checking"].includes(person.state)||person.role==="qa")return "Test bench";
+  if(person.state==="review"||person.role.includes("reviewer"))return "Review desk";
+  return "Studio desk";
+}
+function worker(person){
+  return person && !["coordinator","lead","specialist"].includes(person.role);
 }
 function focus(index){
+  if(index!==selected)draft(false);
   selected=index;
+  if(mine)events();
   if(Math.floor(index/6)!==page){showRoom(Math.floor(index/6));return}
   document.querySelectorAll("[data-index]").forEach(el=>el.setAttribute("aria-pressed",Number(el.dataset.index)===index));
   const person=people[index], panel=$("focus");
   panel.replaceChildren();
-  if(!person){node(panel,"p","No roster yet. Ask the coordinator to preview your team.");return}
-  node(panel,"div","Selected member","eyebrow");
+  $("planner").hidden=!worker(person);
+  updateChat();
+  const empty=data.queue?.length===0;
+  $("plan").disabled=empty || data.demo;
+  $("boundary").textContent=(data.demo?"Simulation":empty?"No ready tasks in this snapshot":"Local preview")+
+    " · Nothing is sent or assigned.";
+  if(!person){node(panel,"p","No roster yet. Ask the coordinator to preview your team.");draw(time);return}
+  node(panel,"div",station(person)+" · Floor "+(page+1),"eyebrow");
   node(panel,"b",name(person)+" · "+labels[person.state]);
-  const tasks=board.work.filter(w=>w.role===person.role);
-  if(!tasks.length)node(panel,"p","No pending assignment in this snapshot.");
+  const signal=person.health||"unknown";
+  node(panel,"span",health[signal],"health "+signal);
+  const skills=node(panel,"div","","skills");
+  node(skills,"small",person.skills?.length?"Suggested skills":"No suggested skills");
+  for(const skill of person.skills||[])node(skills,"code",skill);
+  const tasks=data.work.filter(w=>w.role===person.role);
+  if(!tasks.length)node(panel,"p","No pending assignment.");
   for(const w of tasks)node(panel,"p",(w.task||"Private task")+" · "+labels[w.state]);
-  const previous=board.history.filter(w=>w.role===person.role).at(-1);
-  if(previous)node(panel,"p","Last reply · "+[previous.task,labels[previous.state]].filter(Boolean).join(" · "));
   if(tasks.some(w=>w.state==="patch"))node(panel,"p","Review the patch separately before applying it.");
+  const history=data.history.filter(w=>w.role===person.role).reverse();
+  if(history.length){
+    const list=node(panel,"details","","history");
+    node(list,"summary","Reply history · "+history.length);
+    const entries=node(list,"div");
+    for(const w of history)node(entries,"p",(w.task||"Private task")+" · "+labels[w.state]);
+  }else node(panel,"p","No recorded replies.");
   draw(time);
 }
 function showRoom(n){
   page=n;
-  $("roomNumber").textContent=String(n+1).padStart(2,"0")+" / STUDIO";
-  $("room").textContent="Room "+(page+1)+" of "+(maxPage+1);
+  routes=handoffs();
+  ctx=bg.getContext("2d");room();ctx=floor.getContext("2d");
+  $("roomNumber").textContent=String(n+1).padStart(2,"0")+(n%2?" / LOFT":" / STUDIO");
+  $("room").textContent="Floor "+(page+1)+" of "+(maxPage+1);
   document.querySelector(".pages").hidden=!maxPage;
   $("prev").disabled=!page;$("next").disabled=page===maxPage;
   $("pins").replaceChildren();$("staff").replaceChildren();
   people.slice(n*6,n*6+6).forEach((w,i)=>{
     const at=i+n*6, title=name(w), pin=node($("pins"),"button","","pin");
     pin.style.setProperty("--lamp",tint(w.state));
+    pin.classList.toggle("attention",w.health==="attention");
     node(pin,"span",title==="Quality Reviewer"?"Reviewer":title.slice(0,15));
     const btn=node($("staff"),"button","","member");
     for(const b of [pin,btn]){
-      b.dataset.index=at;b.onclick=()=>focus(at);
-      b.setAttribute("aria-label",[title,w.task,labels[w.state]].join(" "));
+      b.dataset.index=at;target(b,at);
+      b.setAttribute("aria-label",[title,w.task,labels[w.state],health[w.health||"unknown"]].join(" "));
     }
     const pic=node(btn,"canvas");pic.width=pic.height=32;
     const c=pic.getContext("2d");c.fillStyle=colors[i]+"35";c.fillRect(0,0,32,32);
     avatar(c,16,34,i,1,false,false);
-    const span=node(btn,"span");node(span,"b",title);
+    const span=node(btn,"span"), titleNode=node(span,"b",title);
+    if(w.health==="attention")node(titleNode,"span","!","warning").title=health.attention;
     const small=node(span,"small");node(small,"i","","dot").style.background=tint(w.state);
     small.append(labels[w.state]);
     if(w.task)node(btn,"span",w.task,"task");
   });
   focus(selected);
 }
+let mine=false;
+$("mine").onclick=()=>{
+  mine=!mine;
+  $("mine").setAttribute("aria-pressed",mine);
+  events();
+};
 function events(){
 $("events").replaceChildren();
-board.history.slice().reverse().forEach((w,i)=>{
-  const at=people.findIndex(p=>p.role===w.role);
+data.history.slice().reverse().forEach((w,i)=>{
+  if(mine && w.role!==people[selected]?.role)return;
+  const at=roles.get(w.role)??-1;
   const el=node($("events"),at<0?"div":"button","","entry");
-  if(at>=0)el.onclick=()=>{focus(at);showTasks(false)};
-  node(el,"code",String(board.history.length-i).padStart(2,"0"));
+  if(at>=0)el.onclick=()=>locateWorker(at);
+  node(el,"code",String(data.history.length-i).padStart(2,"0"));
   node(el,"strong",name(w));const label=node(el,"span");
   node(label,"i","","dot").style.background=tint(w.state);
   label.append(labels[w.state]);if(w.task)node(el,"span",w.task,"task");
 });
-if(!board.history.length)node($("events"),"p","No recorded replies yet.");
+if(!$("events").childElementCount)node($("events"),"p","No recorded replies yet.");
 }
 $("prev").onclick=()=>focus((page-1)*6);
 $("next").onclick=()=>focus((page+1)*6);
@@ -443,25 +696,60 @@ function cat(t){
     r(232,h+1,2,2,"#ffd7ea");
   }
 }
+// A shared short ID is a cue for the illustration only. It cannot establish
+// the identity of a task or prove that a transfer actually took place.
+function handoffs(){
+  const latest=new Map(), links=[];
+  for(const entry of data.history){
+    if(!entry.task)continue;
+    const from=latest.get(entry.task), to=roles.get(entry.role);
+    if(from!==undefined && to!==undefined && from!==to && Math.floor(from/6)===page && Math.floor(to/6)===page)
+      links.push([from,to].map(at=>isometric?project(...isoSeats[at%6]):seats[at%6]));
+    latest.set(entry.task,to);
+  }
+  return links.reverse();
+}
+function envelope(t){
+  if(!routes.length)return;
+  const phase=t/4+.4;
+  const [[sx,sy],[ex,ey]]=routes[Math.floor(phase)%routes.length];
+  const path=u=>[sx+(ex-sx)*u,sy+(ey-sy)*u-12-29*Math.sin(Math.PI*u)];
+  const progress=(1-Math.cos(Math.PI*(phase%1)))/2;
+  for(let j=1;j<12;j++){
+    const [x,y]=path(j/12);
+    r(x,y,2,2,j/12<progress?"#ffdfa1":"#ffdea477");
+  }
+  const [x,y]=path(progress);
+  glow(x,y,17,"#ffa456aa");
+  box(x-8,y-5,16,10,"#ffc465","#fff0aa");
+  for(let j=0;j<7;j++){
+    r(x-7+j,y-4+j,2,1,wood);r(x+6-j,y-4+j,2,1,wood);
+  }
+  r(x-1,y,3,3,"#d75467");
+}
 // Walk through the open aisles. A second stop at the edge of a rug
 // keeps staff away from the desks, the couches and one another.
 function draw(t){
   ctx.setTransform(1,0,0,1,0,0);
   ctx.drawImage(bg,0,0);
+  if(isometric){isoDraw(t);return}
   ctx.translate(0,rise);
   transit(t);
   cat(t);
   seats.forEach(([x,y],i)=>{
     const row=people[page*6+i], active=row&&["checking","running"].includes(row.state);
-    desk(x,y,i,active,t);
+    const type=row?station(row):null;
+    if(type==="Meeting table")meeting(x,y,t);
+    else desk(x,y,i,active,t);
     if(!row)return;
+    workbench(x,y,type,t);
     const phase=(t*(active?1.4:1)+[8,1,11,5,0,13][i])%18;
     const walk=phase>=6&&phase<9||phase>=11&&phase<14;
     const u=Math.max(0,Math.min(1,(phase-6)/3,(14-phase)/3));
     const dx=Math.round(Math.max(0,u*59-16)*(i===2||i===5?-1:1));
     const dy=Math.round(Math.min(16,u*67));
     const a=x-7+dx,b=y+dy;
-    if(active && !u){
+    if(active && !u && type==="Studio desk"){
       // Small status lamp and paper animation while a task is active.
       r(x+14,y-36,9,10,"#f4e3bf");
       for(let j=0;j<=Math.floor(t*4)%4;j++)r(x+15,y-35+j*2,6,1,ink);
@@ -474,70 +762,161 @@ function draw(t){
       box(a+6,b-13,9,7,"#ffcc7a","#ffe2a9");
       r(a+8,b-15,4,2,"#eea969");
     }
+    if(row.health==="attention"){
+      const h=b-32+Math.round(Math.sin(3*t));
+      box(a+11,h,9,12,"#ffaf61","#ffe9b3");
+      r(a+15,h+2,2,5,ink);r(a+15,h+8,2,2,ink);
+    }
     const pin=$("pins").children[i];
     pin.style.left=a/480*100+"%";pin.style.top=(b+rise+3)/320*100+"%";
   });
+  envelope(t);
   for(let i=0;i<3;i++)r(458+i*3,144-((Math.floor(t*5)+i*3)%10),2,3,"#ffe7c2ac");
 }
-room();ctx=floor.getContext("2d");totals();events();showRoom(0);motion();
+motion();
 function frame(now){
-  if(!paused&&!$("studio").hidden&&!document.hidden&&now-last>=50){
+  if(!paused&&!dragging&&!$("studio").hidden&&!document.hidden&&now-last>=50){
     time+=Math.min(.1,(now-last)/1000);last=now;draw(time);
   }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-// The browser only gets a handle to the owner's selected, minimized feed.
-// It never reads the journal, watches a directory or needs a web server.
-if(board.session && location.protocol==="file:"){
-  const button=$("follow");
-  let handle=null, timer=null;
-  function stop(message){
-    clearTimeout(timer);
-    handle=null;
-    button.textContent="Follow";
-    $("source").textContent="JOURNAL SNAPSHOT";
-    $("fresh").textContent=message;
-  }
-  function valid(row){
-    return row && typeof row.role==="string" && /^[a-z][a-z0-9-]{0,62}$/.test(row.role) &&
-      typeof row.task==="string" && /^(T[0-9]{3,8})?$/.test(row.task) &&
-      typeof row.state==="string" && Object.hasOwn(labels,row.state);
-  }
-  async function poll(){
-    const current=handle;
-    try{
-      const file=await current.getFile();
-      if(file.size>2097152 || Math.abs(Date.now()-file.lastModified)>15000)throw Error();
-      const next=JSON.parse(await file.text());
-      if(handle!==current)return;
-      if(next.session!==board.session || next.demo!==false ||
-          ![next.people,next.history,next.work].every(rows=>Array.isArray(rows)&&rows.every(valid)))throw Error();
-      if(["people","work","history"].some(k=>JSON.stringify(next[k])!==JSON.stringify(board[k]))){
-        const role=people[selected]?.role;
-        people.splice(0,people.length,...next.people);
-        board.history=next.history;board.work=next.work;
-        maxPage=Math.max(0,Math.ceil(people.length/6)-1);
-        selected=Math.max(0,people.findIndex(row=>row.role===role));
-        totals();events();showRoom(Math.floor(selected/6));
-      }
-      $("source").textContent="FOLLOWING";
-      $("fresh").textContent="Last local update "+new Date(file.lastModified).toLocaleTimeString();
-      timer=setTimeout(poll,2300);
-    }catch{
-      if(handle===current)stop("Updates paused. Check the observer and select the matching file again.");
-    }
-  }
-  if(typeof window.showOpenFilePicker==="function"){
-    button.hidden=false;
-    $("fresh").textContent="Choose Follow and select the matching .office.json file.";
-    button.onclick=async()=>{
-      if(handle){stop("Updates paused.");return}
-      try{
-        [handle]=await window.showOpenFilePicker({multiple:false,types:[{description:"Office",accept:{"application/json":[".json"]}}]});
-        button.textContent="Stop following";poll();
-      }catch{stop("Choose the matching .office.json file to follow changes.")}
-    };
-  }else $("fresh").textContent="Snapshot only. Open in a browser with local file picker support to follow changes.";
+// The same narrow projection is accepted from a one-time file and a live feed.
+// Neither path uses a filename, session ID or imported role as a project identity.
+function fields(value,allowed){
+  return value && typeof value==="object" && !Array.isArray(value) &&
+    Object.keys(value).every(key=>allowed.includes(key));
 }
+function identifier(value){
+  return typeof value==="string" && value.length<=63 && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(value);
+}
+function rowValid(row,person=false){
+  return fields(row,person?["role","task","state","health","skills"]:["role","task","state"]) &&
+    identifier(row.role) && typeof row.task==="string" && /^(T[0-9]{3,8})?$/.test(row.task) &&
+    typeof row.state==="string" && Object.hasOwn(labels,row.state) &&
+    (row.health===undefined || typeof row.health==="string" && Object.hasOwn(health,row.health)) &&
+    (row.skills===undefined || Array.isArray(row.skills) && row.skills.length<=8 && row.skills.every(identifier));
+}
+function validPin(pin){
+  return typeof pin==="string" && /^[0-9a-f]{64}$/.test(pin);
+}
+function queueValid(queue,roster){
+  if(!Array.isArray(queue) || queue.length>32)return false;
+  const workers=new Set(roster.filter(worker).map(person=>person.role));
+  return queue.every(row=>fields(row,["task","role","pin"]) &&
+    typeof row.task==="string" && /^T[0-9]{3,8}$/.test(row.task) &&
+    (row.role==="" || workers.has(row.role)) && validPin(row.pin)) &&
+    new Set(queue.map(row=>row.task)).size===queue.length;
+}
+function chatValid(chat,roster,work){
+  if(!chat || typeof chat!=="object" || Array.isArray(chat))return false;
+  const eligible=new Set(roster.filter(p=>worker(p) && p.state!=="stale" && p.health!=="attention")
+    .map(p=>p.role));
+  for(const row of work)if(row.state==="stale")eligible.delete(row.role);
+  return Object.entries(chat).every(([role,pin])=>eligible.has(role) && validPin(pin));
+}
+async function readSnapshot(file){
+  if(!file.name.endsWith(".office.json") || file.size>2097152)throw Error();
+  const next=JSON.parse(await file.text());
+  if(!fields(next,["session","demo","people","work","history","queue","chat"]) || typeof next.demo!=="boolean" ||
+    (next.session!==undefined && (typeof next.session!=="string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(next.session))) ||
+    !Array.isArray(next.people) || !next.people.every(row=>rowValid(row,true)) ||
+    new Set(next.people.map(p=>p.role)).size!==next.people.length ||
+    (next.queue!==undefined && !queueValid(next.queue,next.people)) ||
+    ![next.work,next.history].every(rows=>Array.isArray(rows)&&rows.every(row=>rowValid(row))) ||
+    (next.chat!==undefined && (next.demo || !chatValid(next.chat,next.people,next.work))))throw Error();
+  return next;
+}
+function displaySnapshot(next,preserveSelection=false){
+  const role=preserveSelection?people[selected]?.role:null;
+  data=next;people=next.people;
+  roles=new Map(people.map((p,i)=>[p.role,i]));
+  maxPage=Math.max(0,Math.ceil(people.length/6)-1);
+  selected=roles.get(role)??0;
+  draft(false);
+  queueTray();totals();events();showRoom(Math.floor(selected/6));
+}
+const follow=$("follow");
+const canFollow=board.session && !board.demo && location.protocol==="file:" &&
+  typeof window.showOpenFilePicker==="function";
+let generation=0, timer=null, following=false, imported=false, lastUpdate=0;
+function currentUpdate(timestamp){
+  return Math.abs(Date.now()-timestamp)<=15000;
+}
+function stopFollowing(){
+  generation++;
+  clearTimeout(timer);
+  pick();
+  if(!following)return;
+  draft(false);
+  following=false;
+  lastUpdate=0;
+  updateChat();
+  follow.textContent="Follow";
+  $("source").textContent="JOURNAL SNAPSHOT";
+  $("fresh").textContent="Updates paused. Select the matching file to follow again.";
+}
+function openProject(next){
+  stopFollowing();
+  displaySnapshot(next);
+  imported=next!==board;
+  follow.hidden=imported || !canFollow;
+  $("return").hidden=!imported;
+  $("source").textContent=data.demo?"SIMULATION":imported?"IMPORTED SNAPSHOT":"JOURNAL SNAPSHOT";
+  $("fresh").textContent=imported?"Local file only. Project identity is unverified.":
+    canFollow?"Choose Follow and select the matching .office.json file.":"Read-only snapshot.";
+  $("error").hidden=true;
+}
+$("switch").onclick=()=>$("snapshot").click();
+$("snapshot").onchange=async()=>{
+  const input=$("snapshot"), file=input.files[0];
+  if(!file)return;
+  input.value="";
+  stopFollowing();
+  const request=generation;
+  $("error").hidden=true;
+  try{
+    const next=await readSnapshot(file);
+    if(request===generation)openProject(next);
+  }catch{
+    if(request!==generation)return;
+    $("error").textContent="Could not open snapshot. Choose an ALVEO .office.json file up to 2 MiB.";
+    $("error").hidden=false;
+  }
+};
+$("return").onclick=()=>{openProject(board);$("switch").focus()};
+
+// Invalidate outstanding pickers and reads together, even across a quick
+// switch away and back. Only the embedded session can ever be followed.
+async function poll(handle,request){
+  try{
+    const file=await handle.getFile();
+    const next=await readSnapshot(file);
+    if(request!==generation)return;
+    if(!currentUpdate(file.lastModified) || next.session!==board.session ||
+       next.demo!==false || (data.queue && !next.queue))throw Error();
+    lastUpdate=file.lastModified;
+    if(["people","work","history","queue","chat"].some(k=>JSON.stringify(next[k])!==JSON.stringify(data[k])))
+      displaySnapshot(next,true);
+    else updateChat();
+    $("source").textContent="FOLLOWING";
+    $("fresh").textContent="Last local update "+new Date(file.lastModified).toLocaleTimeString();
+    timer=setTimeout(()=>poll(handle,request),2300);
+  }catch{
+    if(request===generation)stopFollowing();
+  }
+}
+follow.onclick=async()=>{
+  if(!canFollow || imported)return;
+  if(following){stopFollowing();return}
+  const request=++generation;
+  try{
+    const [handle]=await window.showOpenFilePicker({multiple:false,types:[{description:"Office",accept:{"application/json":[".json"]}}]});
+    if(request!==generation)return;
+    $("error").hidden=true;
+    following=true;follow.textContent="Stop following";
+    poll(handle,request);
+  }catch{if(request===generation)stopFollowing()}
+};
+openProject(board);

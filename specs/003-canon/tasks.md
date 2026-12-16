@@ -37,3 +37,6 @@
 ## Daily work and team operations
 
 - [x] T019 FR-003-019 — P2.6 Link GitHub Issues and pull requests in chat with reviewed outbound changes and canonical task references. [Evidence](evidence/github.md).
+
+- [x] T020 FR-003-020 — P0 Prepare exact completion alongside a verified patch. Check the real canonical parser, single-feature coverage, preserved bytes and separation from legacy approvals. [Evidence](evidence/completion-preview.md).
+- [x] T021 FR-003-020, SC-003-007 — P0 After T020 and ADR-051, apply both through one explicit approval with recovery and installed CLI tests. [Verification](evidence/combined-acceptance.md).

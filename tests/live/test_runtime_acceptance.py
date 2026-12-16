@@ -194,6 +194,11 @@ def test_campaign_rejects_reused_outputs_across_profiles(tmp_path, copy):
     envelope.write_bytes(sign(record))
     with pytest.raises(ValueError, match="distinct"):
         campaign_receipts(tmp_path, plan, profile="core-codex")
+    (tmp_path / "campaign.json").write_text(plan.model_dump_json())
+    result = readiness(tmp_path, plan)
+    assert result.exit_code == 1
+    rows = json.loads(result.stdout)["observations"]
+    assert rows["codex"]["evidence"] == rows["skill-codex"]["evidence"] == "reused"
 
 
 @pytest.mark.parametrize("metadata", ["campaign.json", "skill-codex.json"])
@@ -312,3 +317,110 @@ def test_incomplete_campaign_reports_missing_and_invalid_without_disclosure(
     assert focused.returncode == 1
     assert "Cannot verify the selected live observation" in focused.stdout
     assert private not in focused.stdout + focused.stderr
+
+
+@pytest.fixture
+def managed_set(tmp_path):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from alveo.quality.profiles import live_profiles
+
+    keys = Ed25519PrivateKey.generate(), Ed25519PrivateKey.generate()
+    for case in sorted(live_profiles("core-codex")):
+        plan, record, sign = signed(tmp_path, case, identities=keys)
+        (tmp_path / f"{case}.json").write_bytes(sign(record))
+    (tmp_path / "campaign.json").write_text(plan.model_dump_json())
+    return plan
+
+
+def readiness(directory, plan, *, profile="core-codex", candidate=None, pin=None):
+    from typer.testing import CliRunner
+
+    from alveo.cli import app
+
+    result = CliRunner().invoke(
+        app,
+        [
+            "audit",
+            "readiness",
+            "--json",
+            "--profile",
+            profile,
+            "--candidate",
+            candidate or plan.candidate,
+            "--campaign",
+            str(directory.resolve()),
+            "--campaign-sha256",
+            pin or hashlib.sha256(plan.model_dump_json().encode()).hexdigest(),
+        ],
+    )
+    assert str(directory) not in result.output and plan.witness not in result.output
+    assert "private-detail" not in result.output and "receipt" not in result.output
+    return result
+
+
+def test_readiness_only_qualifies_the_selected_evidence(tmp_path, managed_set):
+    before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+    result = readiness(tmp_path, managed_set)
+    assert result.exit_code == 0, result.output
+    report = json.loads(result.stdout)
+    assert report["verified"] == 4 and report["evidence_status"] == "verified"
+    assert report["expires_at"] == json.loads(before["codex.json"])["observation"]["expires_at"]
+    assert report["release_authorized"] is False
+    full = readiness(tmp_path, managed_set, profile="full")
+    assert full.exit_code == 1
+    assert json.loads(full.stdout)["observations"]["openbot"]["evidence"] == "absent"
+    for kwargs in ({"pin": "0" * 64}, {"candidate": "0" * 64}):
+        bad = readiness(tmp_path, managed_set, **kwargs)
+        assert bad.exit_code == 1 and json.loads(bad.stdout)["verified"] == 0
+    assert readiness(tmp_path, managed_set, profile="core").exit_code == 2
+    assert before == {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+    (tmp_path / "codex.json").write_text('{"private-detail":true}')
+    bad = readiness(tmp_path, managed_set)
+    assert bad.exit_code == 1 and json.loads(bad.stdout)["verified"] == 3
+
+
+@pytest.mark.parametrize("target", ["codex-artifact", "campaign.json"])
+def test_group_revalidates_earlier_files(tmp_path, managed_set, monkeypatch, target):
+    from alveo.quality import live
+
+    original = live.read_observation
+
+    def changed(directory, plan, case):
+        observation = original(directory, plan, case)
+        if case == "work-codex":
+            (tmp_path / target).write_text("private-detail")
+        return observation
+
+    monkeypatch.setattr(live, "read_observation", changed)
+    if target == "codex-artifact":
+        original_bytes = (tmp_path / target).read_bytes()
+        with pytest.raises(ValueError):
+            live.campaign_receipts(tmp_path, managed_set, profile="core-codex")
+        (tmp_path / target).write_bytes(original_bytes)
+    result = readiness(tmp_path, managed_set)
+    assert result.exit_code == 1 and json.loads(result.stdout)["evidence_status"] != "verified"
+
+
+def test_expiry_during_final_plan_read_blocks_readiness(tmp_path, managed_set, monkeypatch):
+    from types import SimpleNamespace
+
+    from alveo.quality import live
+
+    clock = SimpleNamespace(time=live.time.time)
+    monkeypatch.setattr(live, "time", clock)
+    read = live.load_campaign
+    reads = 0
+
+    def advance(*args):
+        nonlocal reads
+        result = read(*args)
+        reads += 1
+        if reads == 2:
+            clock.time = lambda: float("inf")
+        return result
+
+    monkeypatch.setattr(live, "load_campaign", advance)
+    result = readiness(tmp_path, managed_set)
+    assert result.exit_code == 1
+    assert json.loads(result.stdout)["verified"] == 0

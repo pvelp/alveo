@@ -16,6 +16,7 @@ from alveo.orchestration.runs import _digest, _project
 from alveo.quality.converge import Trace, converge
 from alveo.quality.drift import Digest, DriftJournal, Revision
 from alveo.quality.evidence import Approval, CheckResult, EvidenceVerifier, Gate, verify_file
+from alveo.quality.live import CampaignReview, load_campaign, review_observations
 from alveo.quality.profiles import (
     Profile,
     live_profiles,
@@ -268,9 +269,11 @@ class ReleaseAssembler:
         if plan.profile:
             from alveo.quality.scenarios import candidate_digest
 
-            _inspect_profile(fd, plan, checks, campaign)
+            review = _inspect_profile(fd, plan, checks, campaign)
             if candidate_digest(self.journal.root) != plan.candidate_sha256:
                 raise ValueError("The reviewed source candidate changed.")
+            if review is not None:
+                review.receipts()
         return ReleaseRecord(
             candidate_sha256=plan.candidate_sha256,
             scope=plan.profile or "reviewed-inventory",
@@ -296,7 +299,7 @@ def _pinned(fd: int, pin: ArtifactPin) -> bytes:
 
 def _inspect_profile(
     fd: int, plan: ReleasePlan, checks: tuple[CheckResult, ...], campaign: Path | None
-) -> None:
+) -> CampaignReview | None:
     profile, candidate = plan.profile, plan.candidate_sha256
     if profile is None or candidate is None:
         raise ValueError("Missing release profile.")
@@ -323,14 +326,16 @@ def _inspect_profile(
         raise ValueError("The checksum inventory does not match the distribution.")
     packages = {names[k]: pins[k].sha256 for k in ("wheel", "sdist")}
     receipts = {}
+    review = None
     if live_profiles(profile):
-        from alveo.quality.live import campaign_receipts, load_campaign
-
         if campaign is None or plan.campaign_sha256 is None:
             raise ValueError("Missing signed observations.")
         try:
             reviewed = load_campaign(campaign, plan.campaign_sha256, candidate)
-            receipts = campaign_receipts(campaign, reviewed, profile=profile)
+            review = review_observations(
+                campaign, reviewed, profile, pin_sha256=plan.campaign_sha256
+            )
+            receipts = review.receipts()
         except ImportError:
             raise ValueError("Install the registry extra for live verification.") from None
     for result in checks:
@@ -347,3 +352,4 @@ def _inspect_profile(
                 verify_installations(
                     _pinned(fd, result.output), profile, result.id, plan.version, packages
                 )
+    return review

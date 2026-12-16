@@ -37,7 +37,12 @@ def _digest(obj: object) -> str:
 def fingerprint(root: Path, store: Path) -> str | None:
     """Anchor a chat-only role choice in each event's journal binding."""
     with _store_dir(store, owner_storage_location(store)) as fd:
-        data, _ = _read_managed_file(fd, ".chat-team-" + _digest(str(root)), private=True)
+        return fingerprint_at(root, fd)
+
+
+def fingerprint_at(root: Path, fd: int) -> str | None:
+    """Read the binding under the caller's existing private store lock."""
+    data, _ = _read_managed_file(fd, ".chat-team-" + _digest(str(root)), private=True)
     return hashlib.sha256(data).hexdigest() if data is not None else None
 
 

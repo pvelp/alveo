@@ -232,3 +232,88 @@ with the CLI, an isolated wheel and the existing chat suites.
 Implement the new tasks under [ADR-043 and ADR-044](../../docs/project/adr.md#adr-043--daily-coordination-and-the-team-office). Reuse locked inputs and existing adapters. Parallel work must keep separate file ownership. Verify the approved preview, recovery, offline behavior and installed resources before acceptance. Keep live provider operations separate from synthetic tests.
 
 For FR-005-030 under ADR-046 derive same-thread diagnostics from current evidence and the existing coordinator snapshot. Exercise clean, uncertain and inconsistent cases. Verify no source disclosure, implicit resend, reset, acceptance, role change or creation of another conversation.
+
+Under ADR-047 run per-worker signal aggregation and routing independently. Reuse the current wave, policy and prompt digest. Test matching and changed roles, stale inputs, contention, explicit overrides and no writes on preview. Preserve exact Balanced approvals.
+
+For FR-005-033 use ADR-048. Compute a minimized task selection in the existing resume snapshot. Recheck against the registered source and current journal under lock before returning the original assignment command and its ordinary preview. Verify grouped choices, manual overrides, rejected changes, absence of writes and clean wheel behavior. No approvals accepted by resume.
+
+## P1 — Coordinating successive waves
+
+Under ADR-050 derive bounded forecasts from the same task parsing and first-wave admission as chat and Desktop routing. Project later waves in memory only. Recompute at resume, including foreground observation. Stop at unresolved gates and separate file conflicts using the existing scope rules. Accept optional host observations through the existing strict stdin boundary. Reuse snapshot validation and role matching for Guided suggestions. Neither report nor owner preference is an execution grant. Test local and installed CLI, no writes, ambiguous inputs and changes between reads.
+
+FR-005-036 requires separate owner approval for authority extensions beyond ADR-050. Reuse existing scheduling, recovery, cancellation, verification and delivery boundaries. Test each authorized effect and interrupted recovery on disposable projects before any external use.
+
+### Forecast and fresh availability
+
+Run `alveo team resume --root ROOT --store STORE --feature FEATURE --json`.
+The current `ready` list contains individual candidates. `sequence.waves`
+contains projected groups, assuming predecessor acceptance and enough
+availability within the recorded roster and project limits. It stops at
+unresolved gates. `sequence.blocked` contains IDs and reasons. Both lists
+are bounded at 32 entries and `sequence.truncated` flags further work.
+Refresh the source and journal before acting, including after any acceptance.
+
+Use explicit task IDs in the checklist, e.g. `After T006` or `После T006`.
+Every referenced task must be checked before assignment. Keep pending
+owner requirements explicit, e.g. `After owner approval` or
+`После согласования`. The grammar recognizes common English and Russian
+phrases, including mixed task and approval prerequisites. Spell out each
+task in a list. Treat ranges and unfinished conjunctions as manual gates.
+Keep outstanding references visible even for a manual gate. Use the same
+roster limit in the completion preview and on resume. Check current reviews
+across text and code assignments before reserving a worker. The parser cannot
+infer arbitrary natural-language conditions. Resolve human gates in the
+authoritative project workflow. A generated forecast never grants consent.
+
+For an observed Guided text recommendation, add `--availability` and pipe
+one private JSON object with `coordinator` and `threads` as used by
+`team chat`. Include all bound workers exactly once with current local
+host snapshots. An optional `assigned` mapping such as `{"T001":"qa"}`
+pins the owner's preferred choices for this suggestion. Busy workers
+consume capacity. Independent eligible tasks may fill unused slots. The
+result omits messages, tokens and host identifiers. The coordinator must
+still preview the actual assignment, refresh availability and request
+approval before any host operation. The option never enables code scopes,
+automatic acceptance or background polling.
+
+### Owner checkpoints and partial automation
+
+Under [ADR-054](../../docs/project/adr.md#adr-054--fewer-coordinator-round-trips-under-existing-grants)
+reuse the Balanced group, project lock, action validators and test runner.
+Bind continuation to a fresh cursor. Automate only local steps inside the
+existing grant. Revalidate each claim and return at the next host action.
+Cover parallel results, review, repair, integration, waiting, stale cursors
+and unknown outcomes. Keep manual step controls available.
+
+T045 and T048 start with a read-only milestone and foreground decision
+filter. T046 and T049 reuse the pinned reviewer and return to the original
+author, with current evidence and a hard stop on a bad receipt. T047 can
+classify a stale patch but cannot apply a merge. T050 can evaluate a private
+CI observation against required checks but cannot authenticate or publish.
+For new effects require the relevant accepted decision and an explicit
+scoped grant. An advisory result never authorizes or reserves a call.
+
+T052 extends new-file planning on explicit batch requests only. Reuse
+the first independent wave, profile checks, specialty hints and final
+route validation. Test distinct staff, real approvals on temporary data,
+changed rows, incomplete scopes and incompatible inputs. Keep approvals
+bound to the actual proposals, never the projected milestone.
+
+Under ADR-055, distinguish the first practical code decision from the
+existing dependency forecast. Bound the analysis to 32 projected tasks.
+Use current file metadata only on ready rows. Do not emit future paths,
+summaries or host identifiers. For private Balanced availability requests
+return a real current group preview using the normal assignment validator
+and fresh thread metadata. Respect previous results, activity, profile
+compatibility and existing acceptance boundaries. Exercise missing inputs,
+stale permissions, journal changes and an installed CLI.
+
+For T049 test the same-chat checkpoint as part of the one permitted repair,
+including denial and exhausted authority. No automatic reminder message.
+
+Under ADR-059, reuse the startup location and stack detector for ordinary
+one-shot status. Do not poll project files for new stack information.
+Under ADR-060 use the runtime adapter from 006 T046–T047. Pin the private
+configuration in CodePin and the grant. Validate scope before reading inputs.
+Use the normal worktree, proposal, result, repair and review protocol. Check
+the pins before every continuation and before exposing the integrated patch.

@@ -35,6 +35,7 @@ from alveo.cli.skills import app as skills_app
 from alveo.cli.solo import app as solo_app
 from alveo.cli.start import start_command
 from alveo.cli.task_updates import app as task_updates_app
+from alveo.cli.update import update as update_command
 from alveo.cli.visual_checks import checks as checks_command
 from alveo.cli.wizard import agent_app, team_app
 from alveo.cli.workflows import app as workflow_app
@@ -86,6 +87,7 @@ app.add_typer(sidecar_app, name="sidecar", rich_help_panel=_ADMIN_TOOLS)
 app.add_typer(openbot_app, name="openbot", rich_help_panel=_ADMIN_TOOLS)
 app.add_typer(hooks_app, name="hooks", rich_help_panel=_ADMIN_TOOLS)
 app.add_typer(audit_app, name="audit", rich_help_panel=_ADMIN_TOOLS)
+app.command(name="update", rich_help_panel=_ADMIN_TOOLS)(update_command)
 
 
 def _version_option(value: bool) -> None:

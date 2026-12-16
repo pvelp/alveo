@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Literal
 
 from alveo.bootstrap.start_team import guidance
-from alveo.orchestration import balanced
+from alveo.orchestration import balanced, chat_astro, chat_project
 from alveo.orchestration.chat_events import ChatLog, chat_history
 from alveo.orchestration.chat_protocol import (
     EVENT,
@@ -23,7 +23,14 @@ from alveo.orchestration.chat_protocol import (
 )
 from alveo.orchestration.chat_routing import Assignment, route
 from alveo.orchestration.runs import _digest
-from alveo.providers.runtimes import chat_code, code_contract, testbox
+from alveo.providers.runtimes import (
+    astro,
+    chat_code,
+    code_contract,
+    project_checks,
+    testbox,
+    web_tools,
+)
 from alveo.providers.runtimes._packet_store import publish_packet, read_packet
 
 REVIEWER = "quality-reviewer"
@@ -72,10 +79,18 @@ def initial(
     return pin, _wrap(job.role, token, payload, focus)
 
 
-def _source(log: ChatLog, store: Path, job: Pending) -> tuple[bytes, dict[str, str]]:
+def _brief(log: ChatLog, store: Path, job: Pending) -> bytes:
     if not job.code or not job.task or not job.parent or log.cancelled(job.parent):
         raise ValueError("Check the original code task and cancellation status.")
     code = job.code
+    if code.scope.profile == "project":
+        if not code.project_inputs:
+            raise ValueError("Review private project checks before continuing.")
+        chat_project.review(code.scope, log.location, code.project_inputs)
+    if code.scope.profile == "astro":
+        if not code.astro_inputs:
+            raise ValueError("Review the Astro collection inputs before continuing.")
+        chat_astro.review(log.project.root, store, log.location, code.astro_inputs)
     if code.practices != _practices(code.focus, code.author):
         raise ValueError("The reviewed role guidance changed.")
     if (code.scope.profile != "unittest" or code.toolchain) and code.toolchain != _profile(
@@ -91,14 +106,27 @@ def _source(log: ChatLog, store: Path, job: Pending) -> tuple[bytes, dict[str, s
         assigned={job.task: code.author},
         limit=1,
     )
-    files = chat_code.snapshot(log.project.root, code.scope)
-    if row.digest != job.parent or _digest(files) != code.source:
+    if row.digest != job.parent:
         raise ValueError("The task or selected source files changed.")
-    return row.brief.encode(), files
+    return row.brief.encode()
+
+
+def _source(log: ChatLog, store: Path, job: Pending) -> tuple[bytes, dict[str, str]]:
+    objective = _brief(log, store, job)
+    assert job.code
+    files = chat_code.snapshot(log.project.root, job.code.scope)
+    if _digest(files) != job.code.source:
+        raise ValueError("The task or selected source files changed.")
+    return objective, files
 
 
 def superseded(
-    log: ChatLog, store: Path, board: Board, parent: str, scope: chat_code.Scope
+    log: ChatLog,
+    store: Path,
+    board: Board,
+    job: Assignment,
+    feature: str | None,
+    scope: chat_code.Scope,
 ) -> list[str]:
     """Only retire stale conflicting proposals as part of the new reviewed claim."""
     retire = []
@@ -108,9 +136,20 @@ def superseded(
             continue
         old = attempt.job
         assert old.code
-        if old.parent != parent:
-            if stage == "patch":
+        if stage == "patch":
+            from alveo.orchestration.chat_accept import application_state
+
+            if old.feature != feature or old.task != job.task:
                 continue
+            assert attempt.integration
+            state = application_state(log, attempt.integration)
+            if state == "reconcile":
+                raise ValueError("Reconcile the previous application before reassignment.")
+            if not feature and old.parent != job.digest:
+                continue
+            if state != "pending":
+                raise ValueError("Check the original application receipt before reusing a task.")
+        elif old.parent != job.digest:
             try:
                 chat_code.disjoint([old.code.scope, scope])
             except ValueError:
@@ -127,8 +166,14 @@ def superseded(
     return retire
 
 
+def _identity(profile: str) -> str:
+    if profile == "project":
+        return project_checks.identity()
+    return chat_astro.identity() if profile == "astro" else testbox.profile_identity(profile)
+
+
 def _profile(profile: str) -> str:
-    return _digest(testbox.profile_identity(profile))
+    return _digest(_identity(profile))
 
 
 @dataclass(frozen=True)
@@ -141,11 +186,18 @@ class Revision:
 
 
 def _revision(log: ChatLog, store: Path, attempt: Attempt) -> Revision:
+    return _read_revision(log, store, attempt, *_source(log, store, attempt.job))
+
+
+def _read_revision(
+    log: ChatLog, store: Path, attempt: Attempt, objective: bytes, files: dict[str, str]
+) -> Revision:
+    """Verify the original proposal and its evidence against the selected preimage."""
     from alveo.providers.runtimes.chat_worktree import path_for, verify
 
     job = attempt.job
-    assert job.code
-    objective, files = _source(log, store, job)
+    if not job.code or _digest(files) != job.code.source:
+        raise ValueError("The selected source files changed.")
     changes = code_contract.parse_change(
         read_packet(store, attempt.reply, expected_location=log.location).decode(),
         files,
@@ -163,7 +215,8 @@ def _revision(log: ChatLog, store: Path, attempt: Attempt) -> Revision:
             )
     review = None
     if attempt.review:
-        assert attempt.review.reply_sha256
+        if not attempt.review.reply_sha256:
+            raise ValueError("Check the original review evidence.")
         review = code_contract.parse_review(
             read_packet(
                 store, attempt.review.reply_sha256, expected_location=log.location
@@ -241,6 +294,24 @@ def selected(board: Board, token: str) -> Attempt:
     return attempt
 
 
+def _repair_reminder(job: Pending, revision: Revision, passed: int) -> str:
+    """Keep the original objective, filenames and findings in the checked payload only."""
+    task = job.task if job.feature and job.task and len(job.task) <= 32 else "the current request"
+    reason = "The reviewer requested changes." if revision.review else "The test run failed."
+    if not revision.review and revision.scope.profile == "astro":
+        variant = "empty" if passed else "populated"
+        reason = f"The {variant} collection build or content check failed."
+    missing = len(set(revision.scope.create).difference(revision.changes))
+    reminder = (
+        f"Continue {task} in this same chat. {reason} "
+        f"Use only the current receipt, objective and approved {revision.scope.profile} scope. "
+    )
+    if missing:
+        noun = "file" if missing == 1 else "files"
+        reminder += f"Check {missing} omitted new {noun} and include any required by the task. "
+    return reminder
+
+
 def follow(
     log: ChatLog, store: Path, board: Board, command: Next, token: str
 ) -> tuple[Pending, str]:
@@ -254,6 +325,8 @@ def follow(
     thread = next((t for t in command.threads if t.id == board.members.get(role)), None)
     if not thread or thread.status != "idle":
         raise ValueError("Wait for the intended employee to be available.")
+    if step == "repair" and (role != job.role or thread.id != job.thread):
+        raise ValueError("A repair requires the original author and chat.")
     rev = _revision(log, store, attempt)
     outcome: dict[str, object] = {"status": attempt.test.state, "tests": attempt.test.tests}
     if step == "repair":
@@ -265,6 +338,8 @@ def follow(
             rev.objective, rev.files, rev.changes, outcome, profile=rev.scope.profile
         )
     prompt = _wrap(role, token, data, job.code.focus)
+    if step == "repair":
+        prompt = _repair_reminder(job, rev, attempt.test.tests) + prompt
     pin = job.code.model_copy(update={"stage": step, "previous": command.token})
     return Pending(
         token=token,
@@ -318,7 +393,7 @@ def prepare(
     profile = pin.scope.profile
     patch = code_contract.make_patch(files, changes, profile=profile)
     snapshot = _digest([files, changes])
-    identity = testbox.profile_identity(profile)
+    identity = _identity(profile)
     key = _digest([log.binding, log.last, stage, tokens, snapshot, identity])
     event = Execution(
         key=key,
@@ -347,7 +422,17 @@ def prepare(
             return {**preview, "digest": digest, "state": "preview"}
         if approval != digest:
             raise ValueError("The reviewed execution changed. Preview again.")
-    if profile != "unittest":
+    if profile == "project":
+        if not automatic or not pin.project_inputs:
+            raise ValueError("Check the Balanced grant and local project image.")
+        adapter = chat_project.review(pin.scope, log.location, pin.project_inputs)
+        project_checks.preflight(adapter.settings.image)
+        if _bundle(log, store, board, tokens) != (files, changes):
+            raise ValueError("The reviewed project inputs changed.")
+    elif profile == "astro":
+        if not automatic or not pin.astro_inputs or not web_tools._present():
+            raise ValueError("Check the Balanced grant and local pinned Astro image.")
+    elif profile != "unittest":
         testbox.preflight(profile, store=store, expected=log.location)
     else:
         testbox.preflight(profile)
@@ -387,7 +472,8 @@ def execute(root: Path, store: Path, run: Run) -> dict[str, object]:
 
     try:
         with chat_history(root, store) as log:
-            _current(log, store, run)
+            board = _current(log, store, run)
+            code = selected(board, event.tokens[0]).job.code
         tree = materialize(
             store,
             event.key,
@@ -397,13 +483,35 @@ def execute(root: Path, store: Path, run: Run) -> dict[str, object]:
             expected_location=log.location,
         )
         current()
-        report = code_contract._Report.model_validate(
-            testbox.run_tests(
+        if run.profile == "project":
+            if not code or not code.project_inputs:
+                raise ValueError("Missing project check approval.")
+            settings = chat_project.review(code.scope, log.location, code.project_inputs).settings
+            outcome = project_checks.run(
+                settings.image, tuple(settings.argv), postimage, current=current
+            )
+        elif run.profile == "astro":
+            if not code or not code.astro_inputs:
+                raise ValueError("Missing Astro approval.")
+            reviewed = chat_astro.review(root, store, log.location, code.astro_inputs)
+            outcome = astro.run_snapshot(
+                root,
+                reviewed.cache,
+                store,
+                reviewed.checks,
+                reviewed.plan["digest"],
+                postimage,
+                current,
+            )
+            if outcome.get("status") == "passed" and outcome.get("tests") != 2:
+                raise ValueError("Both Astro checks are required.")
+        elif run.profile == "unittest":
+            outcome = testbox.run_tests(postimage, run.profile, current=current)
+        else:
+            outcome = testbox.run_tests(
                 postimage, run.profile, current=current, store=store, expected=log.location
             )
-            if run.profile != "unittest"
-            else testbox.run_tests(postimage, run.profile, current=current)
-        )
+        report = code_contract._Report.model_validate(outcome)
         if report.status == "passed" and not report.tests:
             raise ValueError("No tests ran.")
         current()

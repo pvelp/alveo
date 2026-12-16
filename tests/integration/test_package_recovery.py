@@ -120,3 +120,107 @@ def test_recovery_rejects_modified_package_and_unowned_launchers(tmp_path: Path)
     launcher.write_text("owner edits")
     invoke(*args, ok=False)
     assert launcher.read_text() == "owner edits"
+
+
+def test_daily_update_infers_dedicated_base_and_restores(tmp_path, monkeypatch):
+    base = tmp_path / "previous"
+    replacement = tmp_path / "replacement"
+    installation(base, "1.0")
+    installation(replacement, "2.0")
+    launcher = base / "bin/alveo"
+    monkeypatch.setattr(sys, "argv", [str(launcher)])
+
+    def command(*args, denied=False):
+        result = CliRunner().invoke(app, ["update", str(replacement), *args])
+        if denied:
+            assert result.exit_code == 2 and "No such command" not in result.output
+            return
+        assert result.exit_code == 0, result.output
+        return json.loads(result.stdout)
+
+    def version():
+        return subprocess.check_output([launcher], text=True).strip()
+
+    plan = command()
+    assert plan["installation"]["path"] == str(base)
+    assert plan["replacement"]["path"] == str(replacement)
+    assert version() == "1.0"
+    command("--approve-plan", "f" * 64, denied=True)
+    assert version() == "1.0"
+    assert command("--approve-plan", plan["digest"])["changed"]
+    assert version() == "2.0"
+    undo = command("--rollback", plan["digest"])
+    assert undo["operation"] == "rollback"
+    assert command("--rollback", plan["digest"], "--approve-plan", undo["digest"])["changed"]
+    assert version() == "1.0"
+
+
+def test_update_rejects_unmanaged_base_and_changed_slot(tmp_path, monkeypatch):
+    base = tmp_path / "previous"
+    replacement = tmp_path / "replacement"
+    installation(base, "1.0")
+    installation(replacement, "2.0")
+    monkeypatch.setattr(sys, "argv", ["alveo"])
+    args = ["update", str(replacement)]
+    result = CliRunner().invoke(app, args)
+    assert result.exit_code == 2 and "dedicated" in result.output
+    args += ["--installation", str(base)]
+    preview = CliRunner().invoke(app, args)
+    assert preview.exit_code == 0
+    digest = json.loads(preview.stdout)["digest"]
+    (replacement / "tools/alveo-cli/extra").write_text("different")
+    denied = CliRunner().invoke(app, args + ["--approve-plan", digest])
+    assert denied.exit_code == 2
+    assert subprocess.check_output([base / "bin/alveo"], text=True).strip() == "1.0"
+
+
+def test_installed_update_preserves_info_and_rollback(tmp_path, distribution):
+    (wheel,) = distribution.glob("*.whl")
+    previous, staged = tmp_path / "previous", tmp_path / "staged"
+    for base in (previous, staged):
+        base.mkdir(mode=0o700)
+        subprocess.run(
+            [
+                "uv",
+                "--offline",
+                "--no-config",
+                "tool",
+                "install",
+                "--no-python-downloads",
+                "--python",
+                sys.executable,
+                "--no-build",
+                "--link-mode",
+                "copy",
+                "--compile-bytecode",
+                "--constraints",
+                distribution / "constraints.txt",
+                wheel,
+            ],
+            check=True,
+            cwd=base,
+            env={
+                **os.environ,
+                "HOME": str(base),
+                "UV_CACHE_DIR": subprocess.check_output(["uv", "cache", "dir"], text=True).strip(),
+                "UV_TOOL_BIN_DIR": str(base / "bin"),
+                "UV_TOOL_DIR": str(base / "tools"),
+            },
+            timeout=90,
+        )
+    launcher = previous / "bin/alveo"
+
+    def run(*args):
+        return json.loads(
+            subprocess.check_output([launcher, *args], text=True, cwd=tmp_path, timeout=60)
+        )
+
+    forward = run("update", staged)
+    undo_args = forward["rollback_preview"][1:]
+    assert launcher.resolve().is_relative_to(previous)
+    assert run("update", staged, "--approve-plan", forward["digest"])["changed"]
+    assert launcher.resolve().is_relative_to(staged)
+    assert run("doctor", "--json")["service_required"] is False
+    undo = run(*undo_args)
+    assert run(*undo_args, "--approve-plan", undo["digest"])["changed"]
+    assert launcher.resolve().is_relative_to(previous)
