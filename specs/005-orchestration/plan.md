@@ -285,13 +285,13 @@ existing grant. Revalidate each claim and return at the next host action.
 Cover parallel results, review, repair, integration, waiting, stale cursors
 and unknown outcomes. Keep manual step controls available.
 
-T045 and T048 start with a read-only milestone and foreground decision
-filter. T046 and T049 reuse the pinned reviewer and return to the original
-author, with current evidence and a hard stop on a bad receipt. T047 can
-classify a stale patch but cannot apply a merge. T050 can evaluate a private
-CI observation against required checks but cannot authenticate or publish.
-For new effects require the relevant accepted decision and an explicit
-scoped grant. An advisory result never authorizes or reserves a call.
+Keep forecasts and CI observations advisory. Under ADR-052 require a
+separate reviewed grant for waves and handoffs. Record group revocation
+in the same event log. Start local monitoring explicitly. Preserve
+existing Guided and Balanced limits. For T047 bind a private merge to
+the reviewed versions and retest, then require independent review.
+For T050 under ADR-053 require separate grants for draft creation and
+read-only CI follow-up. Stop on unknown outcomes or a changed revision.
 
 T052 extends new-file planning on explicit batch requests only. Reuse
 the first independent wave, profile checks, specialty hints and final
@@ -309,7 +309,10 @@ compatibility and existing acceptance boundaries. Exercise missing inputs,
 stale permissions, journal changes and an installed CLI.
 
 For T049 test the same-chat checkpoint as part of the one permitted repair,
-including denial and exhausted authority. No automatic reminder message.
+including denial and exhausted authority. Only approved milestones can
+reserve one reminder per task on a verified receipt mismatch. Recheck
+the original prompt, thread, turn, source and prior evidence. Never infer
+delivery from missing text.
 
 Under ADR-059, reuse the startup location and stack detector for ordinary
 one-shot status. Do not poll project files for new stack information.
@@ -317,3 +320,25 @@ Under ADR-060 use the runtime adapter from 006 T046–T047. Pin the private
 configuration in CodePin and the grant. Validate scope before reading inputs.
 Use the normal worktree, proposal, result, repair and review protocol. Check
 the pins before every continuation and before exposing the integrated patch.
+
+### Milestone planning and delivery
+
+For T045–T049, derive the proposed waves from the current canonical feature,
+verified registration and private team journal. Start with disjoint new modules
+and tests using a single fixed Python or web test profile. Show the proposed
+authors, reviewer, immutable task versions, file scopes and dependency edges.
+Do not infer a handoff from unrelated work or silently cross a manual gate.
+Check the full assignment set before any grant and revalidate it on resume.
+Bind one milestone grant to the approved plan. Record each wave only
+after the preceding proposals pass tests and independent review. Transfer
+only the previewed dependency modules through private content-addressed
+packets. Recheck staged bytes and the full plan before dispatch. Combine
+new files once at the final barrier. Require separate owner acceptance.
+For T050 bind the draft preview to one repository, account, head, base and
+required checks. A preview cannot authorize a GitHub operation.
+
+For T056 reuse the bounded advisory forecast for both the next action
+and owner decision when the first open wave cannot proceed. Preserve
+existing action names, authorization checks and dispatch behavior.
+Show task IDs and a fixed action only. Keep other blockers visible
+and avoid guessing the nature of an unspecified prerequisite.

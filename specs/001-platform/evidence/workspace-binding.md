@@ -45,7 +45,7 @@ The Sidecar schema comparison passed. The full local suite with the Sidecar, MCP
 and registry extras and loopback available passed **1,167 tests** in 71.99 seconds
 with zero skips.
 
-At base the private baseline revision, reproduce the implementation
+At base `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`, reproduce the implementation
 and test-byte fingerprint with:
 
 ```sh
@@ -150,7 +150,7 @@ checks pinned roles and reviewed directories again under the writer lock.
 
 The following selection passed 249 tests with CPython 3.13.8 on macOS ARM64,
 SQLite 3.54.1, pytest 9.2.0 and uv 0.11.7. The local working tree was based on
-the private baseline revision.
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 
 ```sh
 uv run --locked --extra sidecar --extra mcp --extra registry --offline pytest -q -rs \

@@ -20,7 +20,7 @@ and remaining prerequisites. The policy evaluator contract suite covers one part
   offline doctor, explicit zsh completion and a real completion request, manifest validation,
   software dry-run and unregistered status. `uv tool uninstall agentfactory-cli` removed the
   binary in both environments. PyPI resolution was used for the clean installs.
-- Installation from a pinned pre-publication Git revision
+- Installation from the pinned local Git source `4805be726a91a67697d1b84413bbe146b3c13efe`
   completed through uv. The installed version and doctor ran, and uv removed the executable.
 
 The local suite does not establish support on Linux or WSL2. Project setup currently accepts

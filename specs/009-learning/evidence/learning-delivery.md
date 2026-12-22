@@ -34,7 +34,7 @@ no-change replay, opt-out, rights, policy, cancellation and unavailable
 verification. Ruff checks and formatting passed on all four files below.
 Strict mypy passed on the three product modules.
 
-Local working tree based on the private development baseline. Tested file SHA-256 digests follow.
+Local working tree based on `c701f80`. Tested file SHA-256 digests follow.
 
 ```text
 76b43b474e43530ed005fe5755c914e5a084d613031a69da06d7c464a65939b5  src/alveo/learning/delivery.py
@@ -83,7 +83,7 @@ in 47.04 seconds in the following overlapping selection.
 ```
 
 No real project comparison, uncertainty estimate for future projects or
-activation is claimed. T012 and T013 still require independent evidence.
+activation is claimed. See the [subsequent T012 study](paired-review.md). T013 requires a separate transfer decision.
 
 ```text
 57581af302a66b4514dbad44bd3965d1a9d72879f0173ea51a839b04018bd630  specs/009-learning/spec.md

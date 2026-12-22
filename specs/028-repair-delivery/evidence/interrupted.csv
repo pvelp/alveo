@@ -1,0 +1,7 @@
+goal,state,turns,elapsed_ms,greetings
+1,delivered,2,9310,2
+2,delivered,2,9340,0
+3,delivered,2,9216,0
+4,delivered,2,8982,0
+5,delivered,2,8196,0
+6,interrupted,2,,0

@@ -163,7 +163,17 @@ def test_repair_recheck_review_and_combine(tmp_path, monkeypatch):
     assert approve(p, step(p, repair))["next"] == "review"
     (review,) = approve(p, step(p, repair))["calls"]
     assert review["args"]["threadId"] == REVIEW and "return 3" in review["args"]["prompt"]
-    finding = {"path": "app.py", "line": 2, "message": "Expected one."}
+    finding = {
+        "path": "app.py",
+        "line": 2,
+        "message": "Expected one.",
+        "evidence": {
+            "severity": "normal",
+            "excerpt": "return 3",
+            "impact": "Wrong value",
+            "reproduce": "Call f()",
+        },
+    }
     result(p, review, {"verdict": "request_changes", "findings": [finding]}, LATER)
     call(p, integrate(repair), deny=True)
     (fix,) = approve(p, step(p, repair))["calls"]

@@ -2,7 +2,7 @@
 
 On 2026-12-12 the final focused suite passed **104 tests** on macOS ARM64,
 CPython 3.13.8, SQLite 3.54.1 and pytest 9.2.0. The working tree includes
-local changes on the private baseline revision.
+local changes on `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 See [ADR-024](../../../docs/project/adr.md#adr-024--scoped-delivery-employee-activation-and-worker-dispatch),
 [the operator contract](../../../docs/runtime-adapters.md#coordinator-integration)
 and [process boundary evidence](process-boundary.md). This run used no

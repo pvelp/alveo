@@ -388,8 +388,9 @@ def process_fixture(root, tmp_path, profile, invocation, home, plan):
 @WAL
 @pytest.mark.parametrize("provider", ["codex", "claude-code"])
 @pytest.mark.parametrize("status", [0, 7])
+@pytest.mark.parametrize("routing", ["default", "verified", "stale", "wrong-package", "expired"])
 def test_fixture_adapter_uses_private_home_and_collects_only_after_exit(
-    root, tmp_path, provider, status
+    root, tmp_path, provider, status, routing
 ):
     """Scripted wire format and synthetic receipts, no provider software or accounts."""
     from alveo.providers.runtimes.claude import ClaudeAdapter
@@ -448,6 +449,8 @@ def test_fixture_adapter_uses_private_home_and_collects_only_after_exit(
         "import os,sys\n"
         f"assert os.environ['HOME']=={str(home)!r}\n"
         f"assert sys.stdin.buffer.read()=={prompt!r}\n"
+        f"assert ('--model' in sys.argv) == {routing != 'default'}\n"
+        "if '--model' in sys.argv: assert sys.argv[sys.argv.index('--model')+1]=='engineer'\n"
         "open('invoked','a').write('x')\n"
         f"print({json.dumps(rows[0])!r}, flush=True)\n"
         "import time\n"
@@ -487,8 +490,48 @@ def test_fixture_adapter_uses_private_home_and_collects_only_after_exit(
     grant = HeadlessGrant(
         invocation, source, report.profile_id, auth_mode, hashlib.sha256(prompt).hexdigest()
     )
-    plan = adapter_type.plan(executable, prompt, None)
+    from alveo.orchestration.advisor import ModelReceipt, ModelRoute, VerifiedModel
+    from alveo.orchestration.teams import WorkerAssignment
+
+    route = None
+    if routing != "default":
+        route = ModelRoute(
+            name="engineer", role="role", runtime=provider, skills=(), evidence_sha256="f" * 64
+        )
+    plan = adapter_type.assignment_plan(executable, prompt, None, route)
     broker = process_fixture(root, tmp_path, profile, invocation, home, plan)
+    if route:
+        lease = broker.authorization.binding.lease
+        assignment = WorkerAssignment(
+            "api",
+            "automatic",
+            "a" * 64,
+            None,
+            lease.package_id,
+            "a" * 64 if routing == "wrong-package" else lease.package_digest,
+            broker.authorization.binding.admission_digest,
+            WORKER,
+            1,
+            datetime.now(UTC) if routing == "expired" else broker.authorization.grant.expires_at,
+            route,
+        )
+        grant = replace(grant, assignment=assignment)
+        original = broker.qualify
+
+        def qualified(probe):
+            observed = original(probe)
+            model = VerifiedModel(name="engineer", roles=("role",))
+            return ModelReceipt(
+                probe,
+                observed.flags,
+                observed.capabilities | {"model-selection"},
+                observed.evidence_sha256,
+                observed.observed_at,
+                observed.expires_at,
+                models=() if routing == "stale" else (model,),
+            )
+
+        broker = replace(broker, qualify=qualified)
     adapter = adapter_type(grant, current=lambda: grant, broker=broker, prompt=prompt)
     prepared = adapter.prepare_context(source, scope)
     assert adapter.provision_role(invocation.role, prepared) == invocation.role
@@ -505,6 +548,11 @@ def test_fixture_adapter_uses_private_home_and_collects_only_after_exit(
         assert kinds[0] == "started"
         return kinds
 
+    if routing in ("stale", "wrong-package", "expired"):
+        with pytest.raises(CapabilityUnavailable):
+            asyncio.run(consume())
+        assert not (root.path / "invoked").exists()
+        return
     kinds = asyncio.run(consume())
     assert (root.path / "invoked").read_text() == "x"
     evidence = adapter.collect(ref)

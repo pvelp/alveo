@@ -8,7 +8,7 @@ The owner deferred merging and both publication destinations.
 ## Inputs
 
 macOS ARM64, Python 3.13.8, uv 0.11.7, pytest 9.2.0, Ruff 0.17.7 and
-mypy 2.4.1. The development checkout is dirty relative to the private development baseline. The
+mypy 2.4.1. The development checkout is dirty relative to c701f80. The
 local Core wheel retains the checkout's 0.1.0a1 metadata. Its SHA-256 is
 `a2fbef49bed9c8747b9cfa87922145acb5c8084b94687c3925848dbfad14dffc`.
 All 306 package members matched their source files byte for byte.

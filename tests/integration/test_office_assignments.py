@@ -237,3 +237,12 @@ def test_live_queue_changes_without_new_host_turn(tmp_path, monkeypatch):
     (fresh,) = next(feed)["queue"]
     assert a["task"] == "T001" and b["task"] == fresh["task"] == "T002"
     assert b["pin"] != fresh["pin"]
+
+
+def test_feature_office_surfaces_coordinator_decision_without_private_details(tmp_path):
+    p = setup(tmp_path)
+    decision = view(p, "--feature", FEATURE)["decision"]
+    assert decision["owner_required"]
+    page = next(snapshots(*p, feature=FEATURE))
+    assert page["decisions"] == [{"role": "coordinator", "task": "", "action": decision["action"]}]
+    assert FEATURE not in str(page) and decision["detail"] not in str(page)

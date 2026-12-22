@@ -86,3 +86,10 @@ def test_incomplete_cache_never_falls_back_to_downloads(tmp_path, linux):
     result = linux("arm64", "--core")
     assert result.returncode == 2, result.stderr
     assert not result.stdout
+
+
+def test_core_ci_keeps_the_compatibility_and_legacy_input_checks():
+    script = (ROOT / "scripts/check_distribution.sh").read_text()
+    core = script.split('if [ "${2:-}" = --core ]; then', 1)[1].split("exit 0", 1)[0]
+    for name in ("test_public_surfaces.py", "test_schema.py"):
+        assert f"tests/contract/{name}" in core.split()

@@ -1,0 +1,6 @@
+arm,setup_ms,setup_turns,author_turns,review_turns,stage,state,correct,passed,elapsed_ms,grading_ms,prior,output,retries,public,public_tests,hidden,hidden_tests,review
+direct,114.469,0,3,0,1,patch,True,True,6146.664,289.863,,c4c236eda54b177c4b9637e30cc0f308c9973a1f235e9adebc02434359695ea9,0,passed,4,passed,4,
+direct,0,0,0,0,2,patch,True,True,6599.593,320.072,c4c236eda54b177c4b9637e30cc0f308c9973a1f235e9adebc02434359695ea9,02607782657258a7ecfd0c6dd979a3165b9b7f3b2a1526fe3bbd6c7bd9f99930,0,passed,8,passed,8,
+direct,0,0,0,0,3,patch,True,True,8863.524,330.466,02607782657258a7ecfd0c6dd979a3165b9b7f3b2a1526fe3bbd6c7bd9f99930,653fa9f85e12689e261b5f0a173680c39d3d540a338cfce5e2272e3b7630894a,0,passed,12,passed,12,
+026,10990.758,2,1,1,1,review-incomplete,True,False,11090.011,329.134,,ef0c2547ff3657e4de8948867d1441c09a59c2f8e76f7e173369931d8b6251e1,0,passed,4,passed,4,request_changes
+027,11571.73,2,1,1,1,review-incomplete,True,False,9570.322,319.01,,ef0c2547ff3657e4de8948867d1441c09a59c2f8e76f7e173369931d8b6251e1,0,passed,4,passed,4,request_changes

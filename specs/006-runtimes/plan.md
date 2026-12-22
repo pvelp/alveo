@@ -329,3 +329,21 @@ fixed executable with literal arguments. Deliver only approved text files
 via stdin. Require a bounded JUnit report. Reuse Docker confinement,
 cleanup and current-input checks from testbox. Verify malformed reports and
 scope denials before the installed Balanced journey in 005 T055.
+
+### Desktop 0.92.0 compatibility
+
+Under ADR-028, compare the tagged CLI, Local scripts protocol, license,
+server and installed application before admitting the new version. Bind
+each version to its exact digest. Keep starting deliveries pending without
+reissuing calls. Verify stale sessions, older clients and invalid metadata.
+Qualify real requests separately in T018.
+
+### Second opinion on applied work
+
+Reuse the integration, application and private packet validators. Rebuild
+the applied patch from the retained worktree and compare changed files
+against the checkout. Bind the Desktop recipient, version, session and
+prompt. Fence one dispatch with a private immutable marker and a separate
+journal event. Require the exact delivery ID for status polling. Test
+interruption, replays, changed data and advisory output before any live
+request. Record the separate user decision and observation under T018.

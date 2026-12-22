@@ -402,6 +402,9 @@ def delegate_group(
     request: Request = None,
     approve_plan: Annotated[str | None, typer.Option(help="Reserve this exact group once.")] = None,
     status: bool = False,
+    stop: Annotated[
+        str | None, typer.Option(help="Request interruption of this peer group.")
+    ] = None,
     finish: Annotated[
         str | None, typer.Option(help="Report terminal outcomes for this digest.")
     ] = None,
@@ -412,7 +415,7 @@ def delegate_group(
     from alveo.orchestration.delegation import MAX_INPUT, delegate
 
     try:
-        if not status and sys.stdin.isatty():
+        if not status and stop is None and sys.stdin.isatty():
             raise ValueError("Provide structured JSON on stdin from the project chat.")
         emit(
             delegate(
@@ -422,9 +425,10 @@ def delegate_group(
                 feature=feature,
                 task=task,
                 request=request,
-                data=b"" if status else sys.stdin.buffer.read(MAX_INPUT + 1),
+                data=b"" if status or stop is not None else sys.stdin.buffer.read(MAX_INPUT + 1),
                 approval=approve_plan,
                 finish=finish,
+                stop=stop,
                 status=status,
             )
         )

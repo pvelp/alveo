@@ -5,7 +5,7 @@ import json
 import os
 import re
 import stat
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -47,15 +47,26 @@ def _event(
     )
 
 
+@dataclass(frozen=True)
+class Application:
+    state: str
+    checklist: str | None = None
+    claim_sequence: int | None = None
+    receipt_sequence: int | None = None
+    claim_time: str | None = None
+    receipt_time: str | None = None
+
+
 def application_state(log: ChatLog, integration: Execution) -> str:
     """Read durable application history. Never infer success from the current source bytes."""
-    return _application(log, integration)[0]
+    return application(log, integration).state
 
 
-def _application(log: ChatLog, integration: Execution) -> tuple[str, str | None]:
+def application(log: ChatLog, integration: Execution) -> Application:
     journal = LocalEventStore(log.location[0], create=False, expected_location=log.location)
     digest = ""
     sequence = 0
+    claim_time = None
     checklist = None
     for kind in (_CLAIM, _RECEIPT):
         event = _event(log, integration, kind, digest, checklist)
@@ -65,13 +76,14 @@ def _application(log: ChatLog, integration: Execution) -> tuple[str, str | None]
                 receipt = _event(log, integration, _RECEIPT, digest)
                 if journal.get_event(log.project.scope, receipt.event_id):
                     raise ValueError("Missing original patch approval.")
-                return "pending", None
-            return "reconcile", None
+                return Application("pending")
+            return Application("reconcile", claim_sequence=sequence, claim_time=claim_time)
         payload = json.loads(row.payload_json)
         if not isinstance(payload, dict) or row.sequence <= sequence:
             raise ValueError("Check patch approval evidence.")
         if kind == _CLAIM:
             sequence = row.sequence
+            claim_time = row.created_at
             stored = payload.get("digest")
             if not isinstance(stored, str) or not re.fullmatch("[0-9a-f]{64}", stored):
                 raise ValueError("Check patch approval evidence.")
@@ -92,7 +104,11 @@ def _application(log: ChatLog, integration: Execution) -> tuple[str, str | None]
             or payload != event.payload
         ):
             raise ValueError("Check the original patch receipt.")
-    return "applied", checklist
+        if kind == _RECEIPT:
+            return Application(
+                "applied", checklist, sequence, row.sequence, claim_time, row.created_at
+            )
+    raise ValueError("Missing patch receipt.")
 
 
 def _integration(board: Board, task: str, feature: str | None) -> Execution:
@@ -135,8 +151,11 @@ def _reviewed_jobs(log: ChatLog, board: Board, event: Execution) -> list[Attempt
     jobs = [chat_delivery.selected(board, token) for token in event.tokens]
     if _project(log.project.root, provider=None) != log.project:
         raise ValueError("The reviewed registration changed.")
+    from alveo.orchestration.review_context import check_link
+
     for attempt in jobs:
         job = attempt.job
+        check_link(log, log.location[0], board, job)
         if (
             not job.code
             or not job.thread
@@ -147,12 +166,17 @@ def _reviewed_jobs(log: ChatLog, board: Board, event: Execution) -> list[Attempt
             or attempt.test.tokens != [job.token]
             or not attempt.test.tests
             or attempt.test.state != "passed"
+            or any(
+                gate.token not in attempt.test.regression_tests
+                or gate.token not in event.regression_tests
+                for gate in board.regressions(job.token)
+            )
             or not attempt.review
             or attempt.review.state != "approve"
             or not attempt.review.thread
             or attempt.review.thread == job.thread
-            or board.members.get(chat_delivery.REVIEWER) != attempt.review.thread
-            or board.members.get(job.code.author) != job.thread
+            or board.members.get(board.review_role(job)) != attempt.review.thread
+            or (board.members.get(job.code.author) != job.thread and not board.local_author(job))
         ):
             raise ValueError("Check the independent review and passing tests for every task.")
     return jobs
@@ -192,8 +216,14 @@ def _plan(
     *,
     complete: bool = False,
 ) -> tuple[dict[str, Any], dict[str, str], dict[str, str]]:
+    from alveo.orchestration.chat_conflicts import require_settled
+
     store = log.location[0]
     jobs = _reviewed_jobs(log, board, event)
+    for attempt in jobs:
+        job = attempt.job
+        assert job.code
+        require_settled(log, board, job.feature, job.task, job.code.scope)
     files, changes = chat_delivery._bundle(log, store, board, event.tokens)
     code = jobs[0].job.code
     assert code
@@ -374,7 +404,8 @@ def accept_patch(
     with chat_history(root, store) as log:
         board = chat_delivery.replay(log)
         event = _integration(board, task, feature)
-        state, checklist = _application(log, event)
+        prior = application(log, event)
+        state, checklist = prior.state, prior.checklist
         summary = {
             "integration": event.key,
             "patch_sha256": event.patch_sha256,
@@ -418,7 +449,7 @@ def accept_patch(
             if journal.head_sequence(log.project.scope) != claim.sequence:
                 raise ValueError
             _apply(log, board, event, plan, files, changes, context)
-            journal.append(
+            receipt = journal.append(
                 log.project.scope,
                 _event(log, event, _RECEIPT, approval, checklist),
                 expected_sequence=claim.sequence,
@@ -428,4 +459,6 @@ def accept_patch(
                 "Application needs reconciliation. Inspect the checkout and private backup "
                 "with team accept before further work."
             ) from None
-        return {**summary, "state": "applied"}
+        from alveo.learning.chat_lessons import after_application
+
+        return {**summary, "state": "applied", **after_application(log, board, receipt)}

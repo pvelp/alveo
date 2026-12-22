@@ -185,3 +185,41 @@ def test_skill_conflict_guides_return_without_replacing_owner_files(tmp_path):
         assert skill.read_bytes() == b"PRIVATE project instructions"
         assert not list(store.iterdir())
         assert (root / ".alveo/project.json").read_bytes() == before
+
+
+@pytest.mark.parametrize("limit", [0, 2])
+def test_new_balanced_project_pins_reviewed_repair_cap(tmp_path, limit):
+    root, store = tmp_path / "blog", tmp_path / "store"
+    root.mkdir()
+    default = start(root, store, StartRequest())
+    args = StartRequest(repair_limit=limit)
+    preview = start(root, store, args)
+    assert preview["registration"]["automatic_repairs"] == limit
+    assert preview["registration"]["max_repairs"] == limit
+    with pytest.raises(ValueError):
+        start(root, store, args, default["digest"])
+    assert not list(root.iterdir()) and not store.exists()
+    start(root, store, args, preview["digest"])
+    assert registered_manifest(root)[0].quality.max_repair_attempts == limit
+    for chat in (False, True):
+        with pytest.raises(ValueError, match="repair_limit"):
+            start(root, store, StartRequest(idea="Resume", repair_limit=2 - limit), chat=chat)
+    assert registered_manifest(root)[0].quality.max_repair_attempts == limit
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"mode": "guided", "repair_limit": 2},
+        {"size": 1, "repair_limit": 2},
+        {"repair_limit": 3},
+        {"repair_limit": -1},
+        {"repair_limit": True},
+    ],
+)
+def test_start_rejects_invalid_repair_limit(tmp_path, extra):
+    root, store = tmp_path / "blog", tmp_path / "store"
+    root.mkdir()
+    with pytest.raises(ValueError):
+        start(root, store, StartRequest.model_validate(extra))
+    assert not list(root.iterdir()) and not store.exists()

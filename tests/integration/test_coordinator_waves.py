@@ -409,3 +409,35 @@ def test_manual_gate_keeps_open_references_and_blocks_explicit_assignment(tmp_pa
         },
         deny=True,
     )
+
+
+@pytest.mark.parametrize(
+    ("text", "reason", "next_step"),
+    [
+        ("После согласования материалов продолжить", "manual", "Confirm the prerequisite"),
+        ("Requires owner review", "manual", "Confirm the prerequisite"),
+        ("After T999 build", "missing", "missing task T999"),
+        ("After T001 build", "cycle", "dependency cycle"),
+        ("After T002 build", "order", "task order"),
+    ],
+)
+def test_stopped_wave_explains_the_owner_decision_without_task_text(
+    tmp_path, text, reason, next_step
+):
+    p = site(tmp_path, spec=True)
+    bind(p)
+    tasks = p[0] / FEATURE / "tasks.md"
+    content = f"- [ ] T001 {text} PrivateMarker\n- [ ] T002 Later\n"
+    tasks.write_text(content)
+    before = call(p)
+    status = view(p, *ARGS)
+    assert status["sequence"]["blocked"][0]["reason"] == reason
+    assert status["next"]["action"] == "inspect"
+    detail = status["next"]["detail"]
+    assert "T001" in detail and next_step in detail
+    assert status["decision"]["owner_required"] and status["decision"]["detail"] == detail
+    assert detail in run(p, *ARGS)
+    assert "PrivateMarker" not in json.dumps(status)
+    assert "PrivateMarker" not in run(p, *ARGS)
+    assert not status["ready"] and not status["suggested_assignments"]
+    assert tasks.read_text() == content and call(p) == before

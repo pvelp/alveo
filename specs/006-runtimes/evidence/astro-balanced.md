@@ -42,7 +42,7 @@ text as safe to share. Review every proposed disclosure.
 
 ## Reproduction
 
-The working tree was based on the private development baseline.
+The working tree was based on `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 macOS 26.6.2 arm64, Python 3.13.8, uv 0.11.7, pytest 9.2.0,
 Ruff 0.17.7, mypy 2.4.1 and Node 24.10.0. Use a private temporary directory,
 an offline uv cache and the approved Astro 7.5.1 inventory of 266 packages.

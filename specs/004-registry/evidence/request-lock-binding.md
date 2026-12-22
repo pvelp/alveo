@@ -39,7 +39,7 @@ On 2026-12-12, the full suite passed 1,083 tests without skips on macOS ARM64,
 CPython 3.13.8, SQLite 3.54.1 and uv 0.11.7. Ruff lint and format, strict mypy and
 the Sidecar schema check passed.
 
-The base revision was the private baseline revision. This digest covers the
+The base revision was `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`. This digest covers the
 implementation and test bytes for the binding in the verified worktree.
 
 ```sh

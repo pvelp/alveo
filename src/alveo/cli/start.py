@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from alveo.bootstrap.agent import chat_skill
 from alveo.bootstrap.recommendations import Focus
 from alveo.bootstrap.start import StartRequest, start
-from alveo.bootstrap.start_team import practice
+from alveo.bootstrap.start_team import compare_practice, practice
 from alveo.cli._output import ProjectRoot, emit, fail
 from alveo.cli.start_interactive import local_setup
 from alveo.config.loader import _json_mapping, _reject_json_constant
@@ -26,9 +26,19 @@ def start_command(
     root: ProjectRoot = Path("."),
     store: Annotated[Path | None, typer.Option(help="Private journal outside the project.")] = None,
     guide: Annotated[bool, typer.Option("--guide", help="Print the packaged chat Skill.")] = False,
+    chat: Annotated[
+        bool, typer.Option("--chat", help="Preview a JSON goal or resume registered work.")
+    ] = False,
+    feature: Annotated[
+        str | None, typer.Option(help="Selected Spec Kit feature for --chat on return.")
+    ] = None,
     practice_role: Annotated[
         str | None, typer.Option("--practice", help="Read verified practices for a role.")
     ] = None,
+    compare: Annotated[
+        bool,
+        typer.Option("--compare-practice", help="Compare inert guidance for a brief on stdin."),
+    ] = False,
     focus: Annotated[Focus | None, typer.Option(help="Team focus or focus for --practice.")] = None,
     size: Annotated[int | None, typer.Option(help="Team size including the lead.")] = None,
     guided: Annotated[
@@ -43,7 +53,13 @@ def start_command(
 ) -> None:
     """Start from an idea or use --guide in chat."""
     try:
+        if compare and (practice_role is None or sys.stdin.isatty()):
+            raise ValueError("Use --compare-practice with --practice ROLE and a brief on stdin.")
         options = size is not None or guided or prepare
+        if feature is not None and not chat:
+            raise ValueError("Use --feature only with --chat.")
+        if chat and (guide or practice_role is not None or idea is not None or _interactive()):
+            raise ValueError("Use --chat with a single JSON request on stdin.")
         if guide or practice_role is not None:
             if (
                 (guide and (practice_role is not None or focus))
@@ -53,7 +69,12 @@ def start_command(
                 or options
             ):
                 raise ValueError("Read the guide or practices separately from startup.")
-            if practice_role is not None:
+            if practice_role is not None and compare:
+                raw_brief = sys.stdin.buffer.read(4097)
+                if len(raw_brief) > 4096:
+                    raise ValueError("Provide a brief of at most 4096 bytes.")
+                emit(compare_practice(focus or "general", practice_role, raw_brief.decode()))
+            elif practice_role is not None:
                 emit(practice(focus or "general", practice_role))
             else:
                 typer.echo(chat_skill().decode(), nl=False)
@@ -83,7 +104,7 @@ def start_command(
             raise ValueError(
                 "Provide one valid startup JSON object on stdin. See start --guide."
             ) from None
-        emit(start(root, store, request, approve_plan))
+        emit(start(root, store, request, approve_plan, chat=chat, feature=feature))
     except ValidationError:
         fail(ValueError("Check the project configuration and startup options."))
     except (ValueError, OSError) as exc:

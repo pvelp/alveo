@@ -53,7 +53,7 @@ environment was qualified.
 
 On 2026-12-12 all 274 cases below passed on macOS ARM64, Python 3.13.8,
 SQLite 3.54.1 and pytest 9.2.0. The source checkout was based on
-the private baseline revision. This includes the CLI checks
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc`. This includes the CLI checks
 for [advisor refresh](advisor-triggers.md) and [approval scope](team-scaling.md).
 The advisor compared a previous JSON checkpoint with a changed backlog and
 suppressed an unchanged proposal. The decision preview returned exactly the

@@ -375,6 +375,17 @@ def core_plan(candidate):
         "SECURITY.md",
         "specs/008-knowledge/evidence/context-benchmark.json",
         "specs/008-knowledge/evidence/context-rot.json",
+        "integrations/README.md",
+        "integrations/codex/.agents/plugins/marketplace.json",
+        "integrations/codex/plugins/alveo/.codex-plugin/plugin.json",
+        "integrations/codex/plugins/alveo/skills/alveo-start/SKILL.md",
+        "integrations/codex/setup.py",
+        "integrations/codex/mcp.example.json",
+        "integrations/openclaw/mcp.example.json",
+        "integrations/lobster/status.lobster",
+        "specs/014-universal-integration/measurements.md",
+        "specs/014-universal-integration/evidence/startup.json",
+        "specs/014-universal-integration/evidence/startup-default.json",
     ):
         file = root / path
         file.parent.mkdir(exist_ok=True, parents=True)
@@ -456,6 +467,21 @@ def core_plan(candidate):
         )
         check(name, "platform", environment=name, output=write(root, name + ".jsonl", data))
     return policy, run, root
+
+
+def test_core_client_changes_invalidate_candidate_but_local_config_is_private(core_plan):
+    from alveo.quality.scenarios import candidate_digest
+
+    policy, _, root = core_plan
+    before = policy["candidate_sha256"]
+    (root / "integrations/codex/plugins/alveo/.mcp.json").write_text("private")
+    assert candidate_digest(root) == before
+    for path in (root / "integrations").rglob("*"):
+        if path.is_file() and path.name != ".mcp.json":
+            path.write_text("changed")
+            assert candidate_digest(root) != before, path
+            path.write_text("test")
+    assert candidate_digest(root) == before
 
 
 def test_core_does_not_authorize_managed_or_full_release(core_plan):

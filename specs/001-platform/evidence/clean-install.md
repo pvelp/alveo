@@ -22,7 +22,7 @@ passed pipx 1.8.0 on ARM64 and emulated x86_64. SC-001-001 remains open.
 
 On 2026-12-13 the available host was Darwin 25.6.0 ARM64, Python 3.13.8,
 SQLite 3.54.1 and uv 0.11.7, with changes over
-the private baseline revision. No WSL2 receipt was available.
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc`. No WSL2 receipt was available.
 The following offline selection passed all 21 cases. The new collector
 identified the 18 installation and artifact cases in a repeat run. The three
 contract tests cover rejection of the local kernel before sync, skipped and

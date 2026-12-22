@@ -16,7 +16,13 @@ from alveo.orchestration.batch_selection import (
 from alveo.orchestration.chat_events import ChatLog
 from alveo.orchestration.chat_protocol import Assign, Board, Claim, Focus, HostId, Thread
 from alveo.orchestration.chat_routing import _match, independent, specialties
-from alveo.orchestration.project_chats import _check_idle_turns, _check_snapshots, _coordinate
+from alveo.orchestration.project_chats import (
+    _check_idle_turns,
+    _check_snapshots,
+    _coordinate,
+    incomplete_roster,
+)
+from alveo.providers.runtimes.chat_code import Scope
 from alveo.security.secrets import validate_task_text
 
 _LIMIT = 32
@@ -28,6 +34,7 @@ class Availability(ConfigModel):
     coordinator: HostId
     threads: list[Thread] = Field(min_length=1, max_length=_LIMIT)
     assigned: dict[str, StableId] = Field(default_factory=dict, max_length=_LIMIT)
+    code: dict[str, Scope] | None = Field(default=None, min_length=1, max_length=3)
 
 
 def _cyclic(task: str, edges: dict[str, set[str]]) -> bool:
@@ -173,7 +180,7 @@ def _balanced(
             feature=feature,
             code="auto-group",
         )
-        result = _coordinate(log, store, command, approval=None)
+        result = _coordinate(log, store, command, approval=None, board=board)
         if not isinstance(result, dict) or result["state"] != "preview":
             raise ValueError("Refresh the group preview.")
         claim = Claim.model_validate(result["operation"])
@@ -184,6 +191,33 @@ def _balanced(
             or not claim.pending
         ):
             raise ValueError("Check prior proposals and the current reviewer.")
+        availability.update(plan_id=result["plan_id"], slots=min(slots, len(free) - 1))
+        if (
+            len(claim.pending) == 2
+            and "qa" in free
+            and all(job.role != "qa" for job in claim.pending)
+        ):
+            # Show two distinct plans. Only a fresh full preview can authorize either.
+            settings = {"parallel_review": True, "overlap": True}
+            pair = command.model_copy(update=settings)
+            alternate = _coordinate(log, store, pair, approval=None, board=board)
+            if not isinstance(alternate, dict) or alternate.get("state") != "preview":
+                raise ValueError("Check the independent review preview.")
+            pipeline = Claim.model_validate(alternate["operation"])
+            if (
+                pipeline.pending != claim.pending
+                or not pipeline.grant
+                or not pipeline.grant.overlap
+            ):
+                raise ValueError("The proposed assignment changed. Refresh availability.")
+            roles = {ident: role for role, ident in board.members.items()}
+            availability["pipeline"] = {
+                "plan_id": alternate["plan_id"],
+                "settings": settings,
+                "reviewers": {
+                    task: roles[ident] for task, ident in pipeline.grant.reviewers.items()
+                },
+            }
         for job in claim.pending:
             if (
                 not job.code
@@ -202,7 +236,14 @@ def _balanced(
             suggestions.append(
                 {"role": job.role, "task": job.task, "reason": "balanced code preview"}
             )
-        availability.update(plan_id=result["plan_id"], slots=min(slots, len(free) - 1))
+        # The same request has already checked all bound threads, the registered
+        # roster, and the planned toolchain. Never treat a pin as a live preflight.
+        if not busy and not incomplete_roster(board):
+            availability["reuse"] = {
+                "roles": sorted(board.members),
+                "profile": scope.profile,
+                "preflight_required": True,
+            }
     return {"availability": availability, "suggested_assignments": suggestions}
 
 
@@ -223,6 +264,10 @@ def recommend(
     busy = sorted(role for role, ident in board.members.items() if ident in active)
     free = tuple(role for role in board.members if role not in busy)
     slots = max(0, min(len(free), capacity - len(busy)))
+    if activity.code is not None:
+        from alveo.orchestration.scoped_planning import recommend_edits
+
+        return recommend_edits(log, store, board, feature, activity, candidates, busy, capacity)
     if activity.mode == "balanced":
         return _balanced(log, store, board, feature, activity, candidates, busy, free, slots)
     if activity.focus is not None:

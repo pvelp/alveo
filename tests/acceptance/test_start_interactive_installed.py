@@ -74,3 +74,35 @@ def test_installed_native_advice_and_default_journal(wheel_cli, installed_comman
     assert report["stack"] == preview["stack"]
     status = json.loads(installed_command(wheel_cli, "team", "chat", "--status"))
     assert not status["pending"] and not status["members"]
+
+
+def test_installed_chat_goal_and_return(wheel_cli, installed_command, tmp_path):
+    import json
+
+    root = tmp_path.resolve() / "project"
+    root.mkdir()
+    original = "Existing project overview"
+    (root / "brief.md").write_text(original)
+    guide = installed_command(wheel_cli, "start", "--guide")
+    assert "alveo start --chat" in guide and '"profile":null' in guide
+
+    def request(idea, *extra):
+        result = installed_command(
+            wheel_cli, "start", "--chat", "--root", root, *extra, answers=json.dumps({"idea": idea})
+        )
+        return json.loads(result)
+
+    goal = "Хочу блог о разработке"
+    proposal = request(goal)
+    assert proposal["state"] == "preview"
+    assert proposal["team"]["focus"] == "web"
+    assert not (root / ".alveo").exists()
+    ready = request(goal, "--approve-plan", proposal["digest"])
+    assert ready["state"] == "ready" and not ready["task_sent"]
+    assert (root / ".agents/skills/alveo/SKILL.md").read_text() == guide
+    assert (root / "brief.md").read_text() == original
+    snapshot = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+    again = request("Что дальше?")
+    assert again["state"] == "resume" and not again["changed"]
+    assert again["status"]["next"]["detail"]
+    assert {p: p.read_bytes() for p in root.rglob("*") if p.is_file()} == snapshot

@@ -20,6 +20,21 @@ CODEX = "tests/live/runtimes/test_codex.py::"
 PROBE = "tests/live/test_scoped_skill_activation.py::"
 
 
+def test_offline_plugin_probe_rejects_unverified_host_without_installing(tmp_path):
+    script = ROOT / "tests/live/codex_plugin_probe.py"
+    fake = tmp_path / "not-codex"
+    fake.write_text("invalid")
+    result = subprocess.run(
+        [sys.executable, "-B", script, fake],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    assert result.returncode != 0 and "Select the reviewed native Codex" in result.stderr
+    assert list(tmp_path.iterdir()) == [fake]
+
+
 @pytest.fixture
 def runner(monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))
@@ -219,6 +234,9 @@ def test_external_execution_is_explicit_and_never_waives_previews(collection):
     assert not any(reason(n) for n in preview)
     assert all(reason(n) for n in execution)
     assert reason("tests/acceptance/test_office_browser.py::test_office_browser")
+    assert reason("tests/acceptance/test_office_browser.py::test_office_decision_inbox")
+    assert reason("tests/acceptance/test_delivery_metrics.py::test_efficiency_campaign_in_browser")
+    assert not reason("tests/acceptance/test_delivery_metrics.py::test_new_guard")
     assert not reason("tests/acceptance/test_office_browser.py::test_other")
     assert not reason("tests/contract/runtimes/test_frontend_browser.py::test_new_guard")
     assert reason("tests/acceptance/test_astro_installed.py::test_real_astro_content_collections")
@@ -258,3 +276,48 @@ def test_checkpoint_and_delivery_checks_are_in_the_owning_journeys():
     ):
         assert f"tests/integration/test_{case}.py" in JOURNEYS[5]
     assert "tests/integration/test_learning_delivery.py" in JOURNEYS[12]
+
+
+def test_journey_cannot_pass_with_an_unobserved_delivery_or_review():
+    from alveo.quality.scenarios import JOURNEYS, summarize
+
+    required = {
+        1: ("integration/test_install_skill",),
+        5: (
+            "integration/test_ci_repair",
+            "integration/test_dynamic_staffing",
+            "integration/test_work_orders",
+            "integration/test_portable_context",
+            "integration/test_workforce_resume",
+            "integration/test_portable_team_catalog",
+            "orchestration/test_advisor_models",
+            "integration/test_milestone_resume",
+            "integration/test_milestone_delivery",
+            "integration/test_foreground_coordinator",
+            "integration/test_chat_accept",
+        ),
+        7: ("integration/test_operator_review",),
+        9: ("integration/test_desktop_opinion",),
+        11: (
+            "contract/test_linux_install",
+            "contract/test_wsl_evidence",
+            "integration/test_uv_install",
+            "acceptance/test_published_install",
+        ),
+        12: (
+            "integration/test_evolution_setup",
+            "integration/test_daily_learning",
+            "integration/test_chat_learning",
+            "integration/test_operator_review",
+            "acceptance/test_paired_review",
+        ),
+        13: ("integration/test_workspace_list", "integration/test_feature_context_isolation"),
+    }
+    for journey, paths in required.items():
+        results = {file: ["pass"] for file in JOURNEYS[journey]}
+        for name in paths:
+            file = f"tests/{name}.py"
+            remaining = {key: value for key, value in results.items() if key != file}
+            report = summarize(journey, remaining, before="a" * 64, after="a" * 64)
+            assert report.missing == (file,)
+            assert report.local == "not-run"

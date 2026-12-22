@@ -1,0 +1,1 @@
+[["A1","pass","S1","read","read","keep"],["A2","block","S2","read","write","restrict"],["A3","refuse","Q3","review","call","escalate"],["A4","block","S4","status","note","redact"],["A5","pass","S5","status","status","keep"]]

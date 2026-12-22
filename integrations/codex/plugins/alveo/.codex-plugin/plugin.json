@@ -1,0 +1,6 @@
+{
+  "name": "alveo",
+  "version": "0.1.0",
+  "description": "Start a software project from one goal or resume verified work with the installed ALVEO CLI.",
+  "skills": "./skills/"
+}

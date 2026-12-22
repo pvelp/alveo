@@ -23,6 +23,16 @@ def release(monkeypatch):
     return core_publication
 
 
+def test_core_beta_release_policy(release):
+    settings = json.loads((ROOT / "release-please-config.json").read_text())
+    project = settings["packages"]["."]
+    assert settings["draft-pull-request"] is True
+    assert project["versioning"] == "prerelease" and project["prerelease"] is True
+    assert project["prerelease-type"] == "beta.1"
+    package = release.package_version("0.1.0-beta.1")
+    assert TypeAdapter(ReleaseVersion).validate_python(package) == "0.1.0b1"
+
+
 def test_alpha_is_a_release_version():
     assert TypeAdapter(ReleaseVersion).validate_python("0.1.0a1") == "0.1.0a1"
 
@@ -31,6 +41,7 @@ def test_alpha_is_a_release_version():
     ("semver", "package"),
     [
         ("0.1.0-alpha.1", "0.1.0a1"),
+        ("0.1.0-beta.1", "0.1.0b1"),
         ("1.2.3-beta.2", "1.2.3b2"),
         ("1.0.0-rc.3", "1.0.0rc3"),
         ("2.0.0", "2.0.0"),

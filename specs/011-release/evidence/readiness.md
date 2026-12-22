@@ -1,7 +1,7 @@
 # Read-only observation readiness
 
 On 2026-12-15 the local development snapshot over
-the private development baseline reported version
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc` reported version
 `0.1.0a1`. The package hashes below identify this test build.
 It has no release authorization.
 

@@ -2,7 +2,7 @@
 
 ## Integrated verification
 
-On 2026-12-11, local macOS ARM64 verification of the pre-publication source ran **632 tests with no skips** using
+On 2026-12-11, the local macOS ARM64 verification of `3d5f819` ran **632 tests with no skips** using
 CPython 3.13.8, SQLite 3.54.1 and uv 0.11.7. The suite exercised loopback HTTP and AG-UI
 and real MCP stdio. Ruff lint and format, strict typing and the generated Sidecar API schema
 check passed. A dirty-checkout, retired-team and resource-loading review found regressions

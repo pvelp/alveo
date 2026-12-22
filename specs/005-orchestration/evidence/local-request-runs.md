@@ -37,7 +37,7 @@ project with provider `none`. The installed console command previewed, enqueued,
 and cancelled its local request. The project had no Spec Kit directory. The wheel SHA-256
 was `5a35734ae946c980a78ed80db31a1b594ea03963527c779137f524463281f7c8`.
 
-The base revision was the private baseline revision. This digest covers the
+The base revision was `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`. This digest covers the
 local request implementation and test bytes in the verified worktree.
 
 ```sh

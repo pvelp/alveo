@@ -7,7 +7,7 @@
       "release-type": "python",
       "versioning": "prerelease",
       "prerelease": true,
-      "prerelease-type": "alpha.1",
+      "prerelease-type": "beta.1",
       "bump-minor-pre-major": true,
       "bump-patch-for-minor-pre-major": true
     }

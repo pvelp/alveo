@@ -1,0 +1,1 @@
+Trace each operation from actor to destination. Check the effective grant at the receiving boundary, including inherited rights. Compare fields visible on every route with the audience policy. Cite the controlling record and the residual risk. Propose the narrowest correction and a check for the owner. Never exercise the proposed access.

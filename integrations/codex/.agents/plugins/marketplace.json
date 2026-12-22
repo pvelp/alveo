@@ -1,0 +1,17 @@
+{
+  "name": "alveo-local",
+  "plugins": [
+    {
+      "name": "alveo",
+      "source": {
+        "source": "local",
+        "path": "./plugins/alveo"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

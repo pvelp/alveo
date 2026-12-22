@@ -22,6 +22,122 @@ Use `alveo team chat --store "$STORE" --status` for private host identifiers
 and turn markers. A missing command on an older installation is a reason
 to check the installed version. Keep the original setup and local Skill.
 
+## When work stops
+
+In the development build, ask the coordinator **“Where did we stop?”**
+The first line counts recorded code tasks across the project. For example,
+**2/3 verified · 1 applied · 1 unresolved** means one task has been applied,
+one is in a verified patch awaiting approval, and one still needs work.
+Several tasks can share a patch. Future tasks do not enter these counts.
+
+| What you see | What to do in the same chat |
+|---|---|
+| Docker unavailable or a download required | Ask to preview setup without a runner. You can still plan. Request a fresh preview before preparing test tools. |
+| Several groups or a different feature | Select the original group and Spec Kit feature. Check the recipients before proceeding. |
+| Unconfirmed or overdue delivery | Ask to check the original turn and receipt. Five minutes of silence calls for inspection. Keep the reservation until delivery is known. |
+| Chat service unavailable | Ask for one pass of approved local checks. After reconnecting, check the original receipts and refresh availability before any dispatch. |
+| Worker failed | Review a proposed replacement if available. A new recipient needs a fresh assignment approval. |
+| Verified patch | Review the diff, tests and independent review. Apply only the exact preview you accept. |
+
+For the same read-only decision in a terminal with the default journal, run
+
+```sh
+alveo team resume --decisions --json
+```
+
+Keep the original project and journal together across CLI changes. Check
+the [installation type and rollback procedure](local-update.md) before
+upgrading. A shared uv tool store needs a different installation path.
+Return to the project and compare the tasks, people and pending receipts
+with the previous decision before approving new work. If the journal
+cannot be found, locate the original store before continuing.
+
+## Ask for a complete stage in one message
+
+> ALVEO, continue this project. Show me the largest stage you can verify.
+> Once I approve it, handle tests, review and repairs. Stop at a patch
+> or a decision only I can make.
+
+Use the development build with its matching [Codex Skill](../integrations/README.md).
+In the original project chat, the coordinator checks the journal before
+proposing work. It uses the selected Spec Kit feature when available.
+If the feature has no task list yet, finish that list before asking for
+new work. An outstanding message takes priority over new assignments.
+
+Review the proposed [milestone](#run-a-reviewed-milestone) once. A busy
+reviewer can delay the next step without requiring a second approval.
+When the same chat returns, ask **“ALVEO, continue the approved stage.”**
+An uncertain delivery requires checking the original conversation before
+another send. Once the patch is ready, inspect the changes and results.
+Applying the patch is a separate decision.
+
+For changes to existing files or mixed stacks, review a narrower group
+with explicit file and check scopes. An unsupported milestone does not
+silently become a text assignment.
+
+## Get local notifications
+
+Ask **“Notify me here when a milestone finishes or you need my input.”**
+From a registered project you can also run
+
+```sh
+alveo team resume --notify --watch
+```
+
+Add `--quiet` to see only blocks and decisions, including patches awaiting
+approval. Add `--feature "$FEATURE"` to focus on one feature. Omit
+`--watch` for one check. With `--json` each report contains a
+`notifications` array of fixed labels, messages and counts.
+
+Completion requires recorded application of the final wave. A ready patch
+still needs review. The watcher suppresses repeats within this run. A block
+can appear again after it clears, and restarting reads the current state
+afresh. Stop with Ctrl-C. Nothing is sent outside the terminal or stored
+as notification history. Use `alveo team resume` for project details.
+
+## Ask about a decision
+
+“What needs me?” uses `alveo team resume --decisions`. Each code group
+shows the tasks, the current wave when applicable, how many tasks have
+passed checks and review, and whether a combined patch is ready.
+Stale proposals lose their readiness. A displayed checkpoint grants
+no permission to dispatch, retry or apply changes.
+
+“How did the team do?” uses `alveo team resume --quality`. Add
+`--feature specs/001-site` to narrow the results or `--json` to read
+the counts. Each author assignment counts once. Recorded repairs stay
+with it. Two passing checks on successive versions count as two checks.
+Each reviewer response is a separate observation. Pending operations
+and confirmed unsent work stay out of the samples. A reviewed patch
+becomes applied only with its application receipt. A closed text task
+reflects its canonical checkbox. Neither implies a measured quality gain.
+
+The report groups by role, task type and matching skill guidance.
+This identifies the instructions supplied to the role. The current
+journal cannot prove which model answered or whether it followed the
+guidance. Missing values are unknown. Avoid comparing small samples.
+
+“Which decisions apply?” uses `alveo team memory --json` in a registered
+Markdown project. In a Spec Kit project select a feature and optionally
+a task, for example `--feature specs/001-site --task T001`.
+Add a bullet such as `- Decision [storage]: SQLite` to the existing plan.
+Keep the returned revision and source lines. To check work in the same
+chat, pass an explicit report on stdin with the same selectors and
+`--check`. Replace the revision below with the original one.
+
+```json
+{
+  "revision": "<original revision>",
+  "observed": {"storage": "SQLite"},
+  "covered": ["FR-001-001"],
+  "complete": false
+}
+```
+
+Set `complete` only for an exhaustive requirement list. Unknowns,
+conflicts and stale revisions need inspection. The check compares
+explicit observations and keeps chat transcripts out of project memory.
+
 ## Read the report
 
 - **Staff** shows recorded bindings, direct activity, reservations and
@@ -89,14 +205,21 @@ needing retests from a manual decision or unavailable evidence.
 
 ## How the host advances a group
 
-The project Skill reads `team chat --status` after each operation. For an
-active Balanced group it passes `action` set to `advance`, the original
-coordinator, group and current `groups[group].cursor` to `team chat` on
-stdin. The cursor identifies the journal position. It cannot grant
-permission. Manual `next` and `integrate` commands remain available.
+The host verifies the local project and original coordinating chat, then
+reads `team chat --status`. For approved work it calls
+`alveo team coordinate --chat` with private JSON on stdin containing
+`coordinator` and `group`. On return it can omit the group to find one
+unambiguous outstanding grant. Keep that group for subsequent calls.
+The command runs eligible local checks and returns control to the host.
+At refresh, include the returned `cursor` and all fresh employee `threads`
+with those same two identifiers. A cursor identifies a journal position.
+It cannot grant permission. The lower-level `team chat` action `advance`
+is still available. Run only one coordinator.
 
 | Result | Coordinator action |
 |---|---|
+| `idle` or `select` | No outstanding group or multiple possibilities. Do not start a new one. |
+| `busy`, `stopped` or `reconcile` | Check the runner or original outstanding operation before continuing. |
 | `refresh` | Read status and every current host thread again. Supply fresh observations with the current cursor. |
 | `reserved` | Perform exactly the returned host call once. Observe the turn before continuing. |
 | `wait` or `waiting` | Wait for availability or the pending reply. |
@@ -291,3 +414,95 @@ When tests fail or the reviewer requests changes, an authorized repair
 reminds the original author of the current task, reason and omitted files.
 The reminder travels in the repair itself. It cannot grant an extra attempt,
 create a chat or trigger a message when files are missing.
+
+## Run a reviewed milestone
+
+> Plan the next two waves. Show who gets each task, which files travel
+> between them, and where you will stop. Leave the patch for my review.
+
+In a registered Spec Kit project the coordinator can ask for one approval
+covering several groups. For example, an author creates a parser and
+tests. Once the tests pass and a separate reviewer approves the parser,
+another author can build a formatter using its verified source. Both
+modules and their tests run together before you see a combined patch.
+The checkout and checklist stay untouched until [acceptance](accept.md).
+
+The host supplies action `milestone` to `team chat` with the original
+`coordinator`, `feature`, fresh idle `threads` and `"waves":"auto"` for
+the longest supported sequence of whole waves, up to eight. Use a number
+from 1 through 8 to request an exact count. `selection.more_work` flags
+remaining scope outside the approval. The preview lists every objective, author, reviewer,
+new file, read-only dependency, check profile and repair allowance. The
+normal approval procedure binds the complete input and journal position.
+The first reservation contains only the first wave. Continue with
+the same group. At `refresh` with step `wave`, refresh
+the whole roster before continuing. Multiple calls in one reservation
+can run in parallel. Each call is single-use.
+
+- Use a single standalone Python unittest or web profile and up to 32
+  tasks with disjoint new modules and their own tests. The combined
+  snapshot must fit the normal file and prompt limits.
+- Reference dependencies by task ID. All predecessors must be inside
+  the approved milestone. A checked box alone carries no code evidence.
+  An employee receives the listed ancestor modules as read-only inputs.
+  Predecessor tests and earlier conversations stay out of the handoff.
+- Keep existing-file changes, unsupported profiles, human decisions
+  and ambiguous prerequisites in separate reviewed assignments.
+- One failed receipt per task can trigger a same-chat reminder. The
+  original host must confirm the recorded running turn, exact original
+  prompt and a nonempty completed answer with a missing or wrong marker.
+  Supply `originalPrompt` with the normal `observe` input for this case
+  only. A fresh reservation repeats the pinned assignment with a short
+  reminder. Observe the new turn. A second mismatch blocks the group.
+  Never infer context loss from an absent result or an unrelated turn.
+
+### Wait or stop
+
+The original host can explicitly start
+`alveo team coordinate --root ROOT --store STORE` and pass a private
+JSON object with `coordinator`, `group` and the current `cursor` on stdin.
+This foreground process watches recorded running turns and drives local
+checks after receipts arrive. The host still records the replies. The
+process exits when it needs fresh host input, owner review or reconciliation.
+It installs no service. Ctrl-C stops local waiting. To resume, check status
+and start again at the current cursor. Never resend an uncertain call.
+
+### Continue after the chat closes
+
+Ask “Keep checking this approved group locally for ten minutes”.
+The coordinator adds `--detach --seconds 600` to the same command,
+with the same private input. The default lifetime is 900 seconds and
+the maximum is 3600. One group has one runner slot. The runner can
+finish local checks using recorded receipts. It cannot reach the chat
+host, apply a patch, start another group or install a service.
+
+For these follow-up commands provide only the original `coordinator`
+and `group` on stdin. Keep using the same project and store.
+
+- `alveo team coordinate --status` shows activity and the next step.
+  At `refresh`, return to the original chat for host observations.
+  At `reconcile`, check the original turn or unfinished check before
+  any further action. A lost response never justifies a second send.
+- `alveo team coordinate --stop` asks the runner to stop before the
+  next step. It does not undo a check in progress.
+- `alveo team coordinate --resume` reconstructs the position from the
+  journal. Add `--detach` only when explicitly requested again.
+
+The private runner file holds advisory state. The original journal
+remains authoritative. A process that disappears during a reservation
+requires reconciliation. A revoked group cannot restart.
+
+To withdraw further authority send action `revoke` with the same three
+fields to `team chat` using fresh status. Revocation survives restart.
+It cannot retract messages, undo an in-flight effect or erase a pending
+acceptance receipt. Reconcile any outstanding host operations.
+
+### Changed files and CI
+
+If an existing-file proposal conflicts with newer edits, preview
+`alveo team resolve --root ROOT --store STORE --task T001`. Add
+`--feature` to disambiguate task IDs. A separate `--approve-plan DIGEST`
+allows an unambiguous private merge and fresh checks. Review the
+new patch separately. Ambiguous changes need a human decision.
+See [draft PRs and CI follow-up](github.md#create-one-reviewed-draft-and-follow-its-ci)
+for separate, revision-bound approvals. A milestone grants no GitHub access.

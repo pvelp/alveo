@@ -1,0 +1,1 @@
+Reconcile the locked components against each platform inventory by name and version. Match each artifact to a passing receipt for that platform and revision. Keep a working build available for rollback. Withhold qualification on any gap and recommend the smallest rebuild or evidence check. Leave signing and release to the owner.

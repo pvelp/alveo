@@ -31,7 +31,10 @@ PolicyPin = Annotated[
     str, typer.Option("--promotion-sha256", help="Owner-reviewed promotion authority file digest.")
 ]
 Packet = Annotated[
-    Path | None, typer.Option("--evidence", help="Exact grader evidence packet for evaluation.")
+    Path | None,
+    typer.Option(
+        "--evidence", help="Exact grader evidence for evaluation or a final review summary."
+    ),
 ]
 _FILE = "promotion-authority.json"
 _ERRORS = (ValueError, TypeError, OSError, sqlite3.Error, RecursionError)
@@ -97,8 +100,15 @@ def preview(
     root: ProjectRoot = Path("."),
     evidence: Packet = None,
     observation: Annotated[str | None, typer.Option("--observation")] = None,
+    summary: Annotated[
+        bool,
+        typer.Option(
+            "--summary",
+            help="Show the operator review with the signed comparison. Requires --evidence.",
+        ),
+    ] = False,
 ) -> None:
-    """Print the exact UTF-8 bytes to review, sign externally and supply to apply."""
+    """Print signing bytes or a read-only operator review summary."""
     from typing import cast
 
     if action not in get_args(Action.__value__) or (
@@ -107,6 +117,12 @@ def preview(
         fail(ValueError("Select a documented promotion action and monitoring outcome."))
     try:
         journal = _journal(root, store, authority_sha256, promotion_sha256)
+        if summary:
+            packet = _evidence(evidence)
+            if action != "review" or observation is not None or packet is None:
+                raise ValueError("Expected review with its evaluation packet.")
+            emit(journal.review_summary(receipt, expires_at, packet))
+            return
         result = journal.preview(
             receipt,
             cast("Action", action),

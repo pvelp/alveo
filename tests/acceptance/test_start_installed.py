@@ -3,6 +3,8 @@
 import json
 from uuid import UUID
 
+import pytest
+
 _DRAFT = {
     "goal": "Технический блог",
     "brief": "Читатель видит список статей.",
@@ -41,12 +43,28 @@ def test_installed_start_from_chat(wheel_cli, installed_command, tmp_path):
     practice = json.loads(run("start", "--practice", "frontend", "--focus", "web"))
     assert practice["role"] == "frontend" and not practice["granted_permissions"]
     assert "test-driven-development" in practice["skills"][0]["markdown"]
+    comparison = json.loads(
+        installed_command(
+            wheel_cli,
+            "start",
+            "--practice",
+            "frontend",
+            "--focus",
+            "web",
+            "--compare-practice",
+            answers="Check keyboard focus in the UI.",
+        )
+    )
+    assert comparison["baseline"]["guidance"] == practice["guidance"]
+    assert comparison["candidate"]["guidance"] != practice["guidance"]
+    assert not comparison["activated"] and not comparison["granted_permissions"]
     preview = start()
     assert preview["state"] == "preview" and preview["mode"] == "balanced"
     assert preview["team"]["roles"] == list(employees)
     assert not list(root.iterdir()) and not store.exists()
     result = start("--approve-plan", preview["digest"])
     assert result["roster"]["state"] == "reserved" and not result["task_sent"]
+    assert result["roster"]["waves"] == [["frontend", "quality-reviewer"]]
     skill = root / ".agents/skills/alveo/SKILL.md"
     assert skill.read_text().rstrip() == guide.rstrip()
     assert _DRAFT["brief"] in (root / "brief.md").read_text()
@@ -55,23 +73,27 @@ def test_installed_start_from_chat(wheel_cli, installed_command, tmp_path):
     calls = result["roster"]["calls"]
     assert [op["role"] for op in calls] == list(employees)
     assert len(chat("--status")["pending"]) == len(employees)
+    threads = []
     for op in calls:
         assert op["tool"] == "create_thread" and op["args"]["target"]["projectId"] == project
         assert op["token"] in op["args"]["prompt"]
         if op["role"] == "frontend":
             assert practice["guidance"] in op["args"]["prompt"]
+        threads.append(
+            {
+                "id": employees[op["role"]],
+                "projectId": project,
+                "hostId": "local",
+                "cwd": str(root),
+                "turn": turn,
+                "status": "idle",
+            }
+        )
         observed = chat(
             body={
                 "action": "observe",
                 "coordinator": coordinator,
-                "thread": {
-                    "id": employees[op["role"]],
-                    "projectId": project,
-                    "hostId": "local",
-                    "cwd": str(root),
-                    "turn": turn,
-                    "status": "idle",
-                },
+                "thread": threads[-1],
                 "token": op["token"],
                 "reply": op["token"] + "\nReady",
                 "turnStatus": "completed",
@@ -80,6 +102,26 @@ def test_installed_start_from_chat(wheel_cli, installed_command, tmp_path):
         assert observed["state"] == "ready"
     status = chat("--status")
     assert status["members"] == employees and not status["pending"]
+    resume = json.loads(
+        run(
+            "start",
+            "--chat",
+            "--root",
+            root,
+            "--store",
+            store,
+            body={"idea": "Continue", "host": request["host"]},
+        )
+    )
+    assert resume["roster"]["state"] == "refresh" and not resume["task_sent"]
+    check = {
+        "action": "roster",
+        **request["host"],
+        "roles": resume["roster"]["roles"],
+        "threads": threads,
+    }
+    reuse = chat(body=check)
+    assert reuse["reusable"] and not reuse["calls"] and chat("--status") == status
     before = skill.stat()
     reopened = start("--approve-plan", start()["digest"])
     assert not reopened["roster"]["calls"] and not reopened["changed"]
@@ -150,12 +192,11 @@ def test_installed_start_keeps_openbot_and_spec_kit(wheel_cli, installed_command
         assert (feature / name).read_text() == "Owner's " + name
 
 
-def test_installed_balanced_delivery(wheel_cli, installed_command, tmp_path):
+@pytest.mark.parametrize("existing", [True, False], ids=["existing", "new"])
+def test_installed_balanced_delivery(wheel_cli, installed_command, tmp_path, existing):
     """Real Git and offline Docker with a synthetic author and reviewer."""
     import os
     from pathlib import Path
-
-    import pytest
 
     if os.environ.get("ALVEO_TEST_CHAT_DOCKER") != "1":
         pytest.skip("Set ALVEO_TEST_CHAT_DOCKER=1 for the offline Balanced journey.")
@@ -166,28 +207,24 @@ def test_installed_balanced_delivery(wheel_cli, installed_command, tmp_path):
     ]
     members = {"backend": dev, "quality-reviewer": reviewer}
     original = "def square(n): return n\n"
-    (root / "app.py").write_text(original)
-    (root / "test_app.py").write_text("""import unittest
+    suite = """import unittest
 from app import square
 class Squares(unittest.TestCase):
     def test_three(self): self.assertEqual(square(3),9)
-""")
+"""
+    if existing:
+        (root / "app.py").write_text(original)
+        (root / "test_app.py").write_text(suite)
     setup = {
         "focus": "api",
         "host": {"projectId": project, "coordinator": coord},
         "roles": list(members),
         "profile": "unittest",
-        "draft": {
-            "goal": "Square",
-            "brief": "Square an integer.",
-            "architecture": "Python function.",
-            "first": "Repair integer squaring in app.py",
-            "tasks": [],
-        },
+        "idea": "Build a Python API that squares integers in app.py and test it.",
     }
 
     def invoke(data, approval=None):
-        command = ["start"] if data == setup else ["team", "chat"]
+        command = ["start", "--chat"] if data == setup else ["team", "chat"]
         if approval:
             command.extend(["--approve-plan", approval])
         body = data if data == setup else {**data, "coordinator": coord}
@@ -219,15 +256,27 @@ class Squares(unittest.TestCase):
         )
 
     def proposal(expr):
-        return {
-            "files": [{"path": "app.py", "content": "def square(n): return " + expr + "\n"}],
-            "test": "unittest",
-        }
+        files = [{"path": "app.py", "content": "def square(n): return " + expr + "\n"}]
+        if not existing:
+            files.append({"path": "test_app.py", "content": suite})
+        return {"files": files, "test": "unittest"}
+
+    def unchanged():
+        if existing:
+            assert (root / "app.py").read_text() == original
+        else:
+            assert not (root / "app.py").exists() and not (root / "test_app.py").exists()
 
     plan = invoke(setup)
+    assert plan["state"] == "preview"
+    unchanged()
+    assert not (root / ".alveo").exists()
     assert not plan["environment"]["tools"]["pull"]
     ready = invoke(setup, plan["digest"])
     assert ready["environment"]["prepared"]
+    guide = installed_command(wheel_cli, "start", "--guide")
+    assert (root / ".agents/skills/alveo/SKILL.md").read_text() == guide
+    assert "status.decision.summary" in guide and "team coordinate --chat" in guide
     for op in ready["roster"]["calls"]:
         assert observe(op, members[op["role"]], before, "Ready")["state"] == "ready"
     assignment = {
@@ -236,9 +285,16 @@ class Squares(unittest.TestCase):
         "mode": ready["mode"],
         "focus": ready["team"]["focus"],
         "request": "request.md",
-        "code": {"request.md": {"editable": ["app.py"], "context": ["test_app.py"]}},
+        "code": {
+            "request.md": {"editable": ["app.py"], "context": ["test_app.py"]}
+            if existing
+            else {"create": ["app.py", "test_app.py"]}
+        },
     }
-    grant = invoke(assignment, invoke(assignment)["digest"])
+    preview = invoke(assignment)
+    assert preview["delivery"]["path"] == ("light" if existing else "full")
+    grant = invoke(assignment, preview["digest"])
+    assert grant["delivery"] == preview["delivery"]
     group = grant["group"]
 
     def advance(turn=None):
@@ -256,14 +312,41 @@ class Squares(unittest.TestCase):
 
     (work,) = grant["calls"]
     assert work["args"]["threadId"] == dev
+
+    def detached_check():
+        import time
+
+        def control(*flags):
+            return json.loads(
+                installed_command(
+                    wheel_cli,
+                    "team",
+                    "coordinate",
+                    "--store",
+                    store,
+                    *flags,
+                    answers=json.dumps({"coordinator": coord, "group": group}),
+                )
+            )
+
+        assert control("--detach", "--resume", "--seconds", "60")["active"]
+        end = time.monotonic() + 70
+        while (status := control("--status"))["active"]:
+            assert time.monotonic() < end
+            time.sleep(0.25)
+        assert status["state"] == "refresh" and not status["accepted"], status
+
     observe(work, dev, first, proposal("n+n"))
+    detached_check()
     assert advance()["step"] == "repair"
     (repair,) = advance(first)["calls"]
     assert repair["args"]["threadId"] == dev
     observe(repair, dev, second, proposal("n*n"))
+    detached_check()
     assert advance()["step"] == "review"
     (review,) = advance(second)["calls"]
     assert review["args"]["threadId"] == reviewer
+    assert "Full review." in review["args"]["prompt"]
     observe(review, reviewer, third, {"verdict": "approve", "findings": []})
     patch = advance()
     assert patch["state"] == "passed" and not patch["accepted"] and patch["tests"] == 1
@@ -272,7 +355,44 @@ class Squares(unittest.TestCase):
     )
     assert decision["owner_required"] and decision["patches"] == [patch["patch_sha256"]]
     assert "n*n" in Path(patch["artifact"]).read_text()
-    assert (root / "app.py").read_text() == original
+    unchanged()
+
+    def resume():
+        response = json.loads(
+            installed_command(
+                wheel_cli,
+                "start",
+                "--chat",
+                "--store",
+                store,
+                answers=json.dumps({"idea": "Продолжи проект"}),
+            )
+        )
+        assert response["state"] == "resume" and not response["changed"]
+        assert not response["task_sent"] and not response["startup_applied"]
+        return response["status"]["decision"]
+
+    def accept(*extra):
+        return json.loads(
+            installed_command(
+                wheel_cli, "team", "accept", "--store", store, "--task", "request.md", *extra
+            )
+        )
+
+    assert resume()["patches"] == [patch["patch_sha256"]]
+    preview = accept()
+    assert preview["state"] == "preview" and preview["patch"] == patch["patch"]
+    unchanged()
+    receipt = accept("--approve-plan", preview["digest"])
+    assert receipt["state"] == "applied"
+    if existing:
+        assert (Path(preview["backup"]) / "app.py").read_text() == original
+    assert (root / "test_app.py").read_text() == suite
+    assert (root / "app.py").read_text() == proposal("n*n")["files"][0]["content"]
+    returned = resume()
+    assert returned["patches"] == []
+    assert returned["summary"]["verified"] == returned["summary"]["applied"] == 1
+    assert accept() == receipt
 
 
 def test_installed_auto_plan_from_canonical_row(wheel_cli, installed_command, tmp_path):

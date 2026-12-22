@@ -36,7 +36,7 @@ No invented v0 conversion or runtime journal schema is part of this interface.
 CPython 3.13.8 on macOS 26.6.2 ARM64, Pydantic 2.14.4, SQLite 3.54.1,
 pytest 9.2.0 and jsonschema 4.26.0. Ruff 0.17.7 lint and format and strict
 mypy 2.4.1 passed on the affected modules. The working tree includes local
-changes on base the private baseline revision.
+changes on base `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 
 ```sh
 .venv/bin/pytest -q tests/contract/test_schema.py tests/integration/test_alveo_migration.py --tb=short

@@ -35,7 +35,7 @@ and cryptography 51.0.1. Independent review covered preview preimages, signature
 source binding, file bounds and approval revalidation.
 
 The compatibility check used the unmodified source and fixture from commit
-the private baseline revision to install a local Skill into a new private
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc` to install a local Skill into a new private
 registry. The current implementation reopened that registry, verified the retained
 content and both projected locks, and replayed the exact same receipt.
 

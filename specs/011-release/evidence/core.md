@@ -9,7 +9,7 @@ no publication authority.
 ## Candidate and scope
 
 On 2026-12-13 the working checkout based on
-the private baseline revision included uncommitted changes.
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc` included uncommitted changes.
 The source fingerprint for the integrated runs was
 `1aa710ae4bc033d659fda63e1fd254998f9f7f0863ad3f687f409e70f30518f1`.
 The [Linux record](core-linux.json) includes the exact specification, plan,

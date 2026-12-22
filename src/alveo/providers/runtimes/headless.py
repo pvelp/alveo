@@ -3,7 +3,8 @@
 import asyncio
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator, Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from hashlib import sha256
 from threading import Event, Lock
 from typing import TYPE_CHECKING, ClassVar, Literal
@@ -33,7 +34,10 @@ from ._wire import _MAX_LINE_BYTES, ParsedStream, parse_stream, session_id
 from .profiles import runtime_profiles
 
 if TYPE_CHECKING:
+    from alveo.orchestration.advisor import ModelRoute
+    from alveo.orchestration.teams import WorkerAssignment
     from alveo.security.broker import ProcessBroker
+    from alveo.security.isolation import Probe, RuntimeReceipt
 
     from .process import ProcessPlan
 
@@ -80,6 +84,7 @@ class HeadlessGrant:
     authentication: Literal["native-openai", "openai-api", "anthropic-api"]
     input_sha256: str
     session: SessionRef | None = None
+    assignment: "WorkerAssignment | None" = None
 
 
 class HeadlessAdapter(ABC):
@@ -116,6 +121,61 @@ class HeadlessAdapter(ABC):
     @staticmethod
     @abstractmethod
     def decoder(expected: str | None = None) -> OutputDecoder: ...
+
+    @classmethod
+    def assignment_plan(
+        cls,
+        executable: ExecutableIdentity,
+        prompt: bytes,
+        resume: str | None,
+        route: "ModelRoute | None",
+    ) -> "ProcessPlan":
+        """Build the same exact argument vector for owner review and dispatch."""
+        plan = cls.plan(executable, prompt, resume)
+        if route is None:
+            return plan
+        if resume is not None or route.runtime != cls.provider:
+            raise CapabilityUnavailable("A routed model requires a fresh matching worker.")
+        args = plan.args
+        index = len(args) - 1 if args[-1] == "-" else len(args)
+        return replace(plan, args=(*args[:index], "--model", route.name, *args[index:]))
+
+    def _checked_broker(self) -> "ProcessBroker":
+        """Constrain the existing verifier before, during and after a dispatch claim."""
+        assignment = self._grant.assignment
+        if not assignment or not assignment.model_route:
+            return self._broker
+        route = assignment.model_route
+        broker = self._broker
+        task = self._grant.invocation
+        scope = task.scope
+        principal = assignment.worker
+        if (
+            route.role != scope.role_id
+            or route.runtime != self.provider
+            or self._grant.session is not None
+            or (principal.tenant_id, principal.project_id, principal.actor_id)
+            != (scope.tenant_id, scope.project_id, scope.worker_id)
+            or assignment.package_id != task.work_package_id
+            or assignment.package_sha256 != broker.authorization.binding.lease.package_digest
+            or assignment.admission_sha256 != broker.authorization.binding.admission_digest
+            or not broker.qualify
+        ):
+            raise CapabilityUnavailable("The model route differs from the worker assignment.")
+        qualify = broker.qualify
+
+        def verified(probe: "Probe") -> "RuntimeReceipt | None":
+            receipt = qualify(probe)
+            if (
+                assignment.deadline.utcoffset() is None
+                or datetime.now(UTC) >= assignment.deadline
+                or self._current() != self._grant
+                or not route.matches(broker.profile.report, receipt)
+            ):
+                return None
+            return receipt
+
+        return replace(broker, qualify=verified)
 
     def probe(self, profile_id: str) -> CapabilityReport:
         if profile_id != self.provider + "-headless":
@@ -225,8 +285,16 @@ class HeadlessAdapter(ABC):
             expected = session_id(session.provider_id) if session else None
             decoder = self.decoder(expected)
             decoder.progress = progress
-            plan = self.plan(observed.executable, self._prompt, expected)
-            result = run_process(plan, broker=self._broker, parse=decoder, cancel=self._cancel)
+            assignment = self._grant.assignment
+            plan = self.assignment_plan(
+                observed.executable,
+                self._prompt,
+                expected,
+                assignment.model_route if assignment else None,
+            )
+            result = run_process(
+                plan, broker=self._checked_broker(), parse=decoder, cancel=self._cancel
+            )
             self._check()
             events = result.events
             usage = events[-1].usage if events else None

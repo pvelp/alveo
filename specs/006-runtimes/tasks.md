@@ -36,7 +36,7 @@
 - [x] T015 [P] [US4] Implement pinned OpenBot Desktop discovery, agent selection, delivery and status. Verify local protocol and refusal cases. [Evidence](evidence/operator-delivery.md)
 - [x] T016 [P] [US4] Implement a pinned Codex CLI transport using the existing adapter and an isolated operator profile. Verify bounded execution and proposal validation. [Evidence](evidence/operator-delivery.md)
 - [x] T017 [US4] Integrate T015 and T016 with portable exchange, separate consent, scoped receipts and CLI documentation. Verify stale, duplicate and failed transfers. [Evidence](evidence/operator-delivery.md)
-- [ ] T018 [US4] Observe an approved real product cycle with Codex and Desktop, retain independent evidence for the actual clients and review the outcome.
+- [x] T018 [US4] Observe an approved real product cycle with Codex and Desktop, retain independent evidence for the actual clients and review the outcome. [Verification](evidence/product-cycle.md).
 
 ## US4 — Scoped code exchange (FR-006-014, SC-006-006)
 
@@ -82,3 +82,5 @@
 - [x] T045 FR-006-025, SC-006-025 — P1 Detect build systems, test options and uncertainty for new and existing projects without running their code. [Verification](../001-platform/evidence/start-and-project-checks.md).
 - [x] T046 FR-006-026, SC-006-026 — P1 Validate generic text scopes, private check settings, allowed extensions and immutable baseline tests. [Verification](../001-platform/evidence/start-and-project-checks.md).
 - [x] T047 [P] FR-006-026, SC-006-026 — P1 Run the selected image offline with exact arguments and bounded JUnit evidence. Verify local Docker behavior. [Verification](../001-platform/evidence/start-and-project-checks.md).
+- [x] T048 FR-006-013, SC-006-005 — Verify OpenBot Desktop 0.92.0 with the correct CLI digest and nonterminal delivery status. Retain the prior version pins and reject mismatched sessions. [Verification](evidence/desktop-092.md).
+- [x] T049 FR-006-027, SC-006-027 — Add an optional independent Desktop review for an applied chat integration. Verify one-shot authority and receipt recovery with local fixtures. [Verification](evidence/product-cycle.md).

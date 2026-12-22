@@ -8,8 +8,9 @@ import re
 import subprocess
 import time
 import uuid
-from collections.abc import Callable
-from functools import cache
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from importlib.resources import files as resources
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -29,7 +30,7 @@ _IMAGE = (
 # Only the summary reaches the host. Redirect at descriptor level before discovery,
 # including output from imports and child processes. Code under test shares the Python
 # interpreter with unittest, so this is review evidence, never authority to accept.
-_RUNNER = """
+_DISCOVERY = """
 import json, os, sys, unittest
 from pathlib import Path
 
@@ -48,13 +49,45 @@ suite = unittest.TestLoader().discover('.')
 if Path('tests').is_dir() and not Path('tests/__init__.py').exists():
     suite.addTests(unittest.TestLoader().discover('tests'))
 expected = suite.countTestCases()
-result = unittest.TestResult()
+"""
+_RUNNER = (
+    _DISCOVERY
+    + """result = unittest.TestResult()
 suite.run(result)
 ok = (expected == result.testsRun > 0 and result.wasSuccessful()
       and not result.skipped and not result.expectedFailures)
 status = 'passed' if ok else 'failed'
 os.write(report, f'{status} {result.testsRun}\\n'.encode())
 """
+)
+
+_PROBE_RUNNER = (
+    _DISCOVERY
+    + """
+class Observation(unittest.TestResult):
+    assertions = 0
+
+    def addFailure(self, test, err):
+        self.assertions += isinstance(err[1], AssertionError)
+        super().addFailure(test, err)
+
+    def addSubTest(self, test, subtest, err):
+        if err is not None:
+            self.assertions += isinstance(err[1], AssertionError)
+        super().addSubTest(test, subtest, err)
+
+result = Observation()
+suite.run(result)
+status = 'failed'
+if (expected == result.testsRun > 0 and not result.errors and not result.skipped
+        and not result.unexpectedSuccesses and not result.expectedFailures):
+    if result.wasSuccessful():
+        status = 'passed'
+    elif result.assertions == len(result.failures) > 0:
+        status = 'assertion'
+os.write(report, f'{status} {result.testsRun}\\n'.encode())
+"""
+)
 
 _CONFINEMENT = (
     "--interactive",
@@ -84,9 +117,14 @@ _COMMAND = (
     "-c",
     _RUNNER,
 )
+_PROBE_COMMAND = (*_COMMAND[:-1], _PROBE_RUNNER)
 
 
-@cache
+def probe_identity() -> str:
+    digest = hashlib.sha256("\0".join(_PROBE_COMMAND).encode()).hexdigest()
+    return f"unittest-probe {_IMAGE} command-sha256:{digest}"
+
+
 def _web_command() -> tuple[str, ...]:
     package = resources("alveo.providers.runtimes")
     runner = package.joinpath("web_runner.cjs").read_text(encoding="utf-8")
@@ -152,6 +190,41 @@ def _frontend_command(phase: str, *, capture: bool = False) -> tuple[str, ...]:
     )
 
 
+_commands: ContextVar[dict[str, tuple[tuple[str, ...], str]] | None] = ContextVar(
+    "testbox_commands", default=None
+)
+type WebPayloads = dict[tuple[tuple[str, bytes], ...], bytes]
+_web_payloads: ContextVar[WebPayloads | None] = ContextVar("web_payloads", default=None)
+_REUSE_LIMIT = 16 * 1024 * 1024
+
+
+@contextmanager
+def command_scope(payloads: WebPayloads | None = None) -> Iterator[None]:
+    """Keep command digests request-local and prepared web tools session-local."""
+    token = _commands.set({})
+    tools = _web_payloads.set(payloads)
+    try:
+        yield
+    finally:
+        _web_payloads.reset(tools)
+        _commands.reset(token)
+
+
+def _encoded_tools(store: Path, expected: StorageLocation | None) -> bytes:
+    """Revalidate before reusing one encoding keyed by the exact public tool bytes."""
+    archives = web_tools.archives(store, expected)
+    cache = _web_payloads.get()
+    key = tuple(archives.items())
+    if cache is not None and key in cache:
+        return cache[key]
+    if cache is not None:
+        cache.clear()
+    data = json.dumps({name: base64.b64encode(raw).decode("ascii") for name, raw in key}).encode()
+    if cache is not None and sum(map(len, archives.values())) <= _REUSE_LIMIT:
+        cache[key] = data
+    return data
+
+
 def profile_identity(profile: str) -> str:
     """Bind the engine, isolation options, tool pins and entry program."""
     if profile == "web":
@@ -163,7 +236,14 @@ def profile_identity(profile: str) -> str:
         image, command = _IMAGE, _COMMAND
     else:
         raise ValueError("Select the unittest, web, react or next profile.")
-    digest = hashlib.sha256("\0".join(command).encode()).hexdigest()
+    commands = _commands.get()
+    previous = commands.get(profile) if commands is not None else None
+    if previous is not None and previous[0] == command:
+        digest = previous[1]
+    else:
+        digest = hashlib.sha256("\0".join(command).encode()).hexdigest()
+        if commands is not None:
+            commands[profile] = command, digest
     return f"{profile} {image} command-sha256:{digest}"
 
 
@@ -366,6 +446,37 @@ def run_browser(
     return result
 
 
+def _validate_files(files: dict[str, str], profile: str, current: Callable[[], None]) -> None:
+    if not isinstance(files, dict) or not files or not callable(current):
+        raise ValueError
+    _scope(tuple(files), profile=profile)
+    remaining = 48 * 1024
+    for source in files.values():
+        if not isinstance(source, str) or len(source) > remaining:
+            raise ValueError
+        remaining -= len(source.encode())
+        if remaining < 0:
+            raise ValueError
+        _screen(source)
+
+
+def run_probe(
+    files: dict[str, str], *, current: Callable[[], None]
+) -> tuple[dict[str, object], bool]:
+    """Run a single mutant with the ordinary unittest confinement and no retry."""
+    try:
+        _validate_files(files, "unittest", current)
+        payload = json.dumps(files, ensure_ascii=False).encode()
+        with TemporaryDirectory(dir="/tmp") as directory:
+            out = _container(Path(directory), payload, current, _PROBE_COMMAND, 30)
+        if assertion := re.fullmatch(rb"assertion ([1-9][0-9]{0,5})\n", out):
+            return {"status": "failed", "tests": int(assertion[1])}, True
+        return _summary(out), False
+    except (OSError, ValueError, TypeError, RuntimeError, subprocess.SubprocessError):
+        pass
+    raise ValueError("The offline unittest probe or cleanup could not be verified.")
+
+
 def run_tests(
     files: dict[str, str],
     profile: str,
@@ -377,17 +488,7 @@ def run_tests(
     """The coordinator owns the approval, exact snapshot, live grant and one-shot claim."""
     profile_identity(profile)
     try:
-        if not isinstance(files, dict) or not files or not callable(current):
-            raise ValueError
-        _scope(tuple(files), profile=profile)
-        remaining = 48 * 1024
-        for source in files.values():
-            if not isinstance(source, str) or len(source) > remaining:
-                raise ValueError
-            remaining -= len(source.encode())
-            if remaining < 0:
-                raise ValueError
-            _screen(source)
+        _validate_files(files, profile, current)
         if profile in web_tools.FRONTENDS:
             from .scenarios import parse
 
@@ -406,11 +507,10 @@ def run_tests(
         if profile == "web":
             if store is None:
                 raise ValueError
-            archives = {
-                name: base64.b64encode(raw).decode("ascii")
-                for name, raw in web_tools.archives(store, expected).items()
-            }
-            payload = json.dumps({"files": files, "archives": archives}).encode()
+            tools = _encoded_tools(store, expected)
+            payload = b"".join(
+                (b'{"files": ', json.dumps(files).encode(), b', "archives": ', tools, b"}")
+            )
         else:
             payload = json.dumps(files, ensure_ascii=False).encode()
         with TemporaryDirectory(dir="/tmp") as directory:

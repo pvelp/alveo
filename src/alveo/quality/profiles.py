@@ -74,7 +74,11 @@ def exclusion_reason(node: str, *, native: bool) -> str | None:
     path = node.split("::", 1)[0]
     if node in INSTALLED_EXECUTION or node.partition("[")[0] in PROVISIONED_EXECUTION:
         return "Provisioned Docker execution"
-    if node == "tests/acceptance/test_office_browser.py::test_office_browser":
+    if node in {
+        "tests/acceptance/test_office_browser.py::test_office_browser",
+        "tests/acceptance/test_office_browser.py::test_office_decision_inbox",
+        "tests/acceptance/test_delivery_metrics.py::test_efficiency_campaign_in_browser",
+    }:
         return "Local Chromium installation"
     if node in DOCKER:
         return "Docker Compose deployment"

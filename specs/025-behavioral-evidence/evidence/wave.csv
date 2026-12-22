@@ -1,0 +1,3 @@
+arm,state,setup_ms,elapsed_ms,combined_tests,unchanged,patch_sha256,fixture,total_ms,author_span_ms,author_overlap_ms,review_span_ms,review_overlap_ms,T001_verdict,T001_tests,T002_verdict,T002_tests
+serial,patch,18552.376,21331.272,4,True,78afa4dde346bcc98bbce4d3a038592fb698d3caffb3e8a944e3b0bfca96acfc,4b6fb36b58b91b68305a5ebd80d60686eeed503cd17ce370a44da90d4e583d53,39883.648,5594.778,0,8098.582,0,approve,2,approve,2
+concurrent,patch,17499.656,12923.641,4,True,78afa4dde346bcc98bbce4d3a038592fb698d3caffb3e8a944e3b0bfca96acfc,4b6fb36b58b91b68305a5ebd80d60686eeed503cd17ce370a44da90d4e583d53,30423.297,2768.544,2620.926,2635.623,2502.727,approve,2,approve,2

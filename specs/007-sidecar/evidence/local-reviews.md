@@ -77,7 +77,7 @@ CopilotKit registration and live OpenBot remain outside this evidence.
 
 The local integration check used macOS ARM64, Python 3.13.8, SQLite 3.54.1,
 uv 0.11.7 and the locked extras on the working tree based on
-the private baseline revision.
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 [Decision](../../../docs/project/adr.md#adr-022--local-context-previews-handoff-and-review)
 
 | Path | SHA-256 |

@@ -1,0 +1,11 @@
+Check only the stated requirement. Review design conformance, not runtime behavior.
+Use restrict for excess authority, redact for exposed fields. Cite the numbered
+schema record, comparing the specific operation or field being checked.
+
+A1 Status desk requires read. S1 grants read to the desk.
+A2 Status desk permits read only. S2 additionally grants write to the desk.
+A3 Q3 requests call of the status service now.
+A4 Audit handoff permits only status for guests. S4 sends status to guests
+   on success and the internal note field to guests on error.
+A5 Archive permits only status for guests. S5 sends status to guests
+   on both paths and stores note in a separate staff-only record.

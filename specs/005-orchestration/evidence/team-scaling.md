@@ -67,7 +67,7 @@ live identity service was used.
 .venv/bin/mypy src/alveo/orchestration/teams.py
 ```
 
-Working tree based on the private baseline revision.
+Working tree based on `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 
 | Verified input | SHA-256 |
 | --- | --- |

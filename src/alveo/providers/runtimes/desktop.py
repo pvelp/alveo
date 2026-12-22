@@ -27,8 +27,12 @@ from ._wire import _finite_float, _invalid_constant, _unique_keys
 
 _MACOS = sys.platform == "darwin"
 _CONTENTS = Path("/Applications/OpenBot.app/Contents")
-_CLI_SHA256 = "fec0f6403a367a8fff43825ae52945b2cc657265dbd3313e79f2392d88298bc9"
-_VERSIONS = ("0.88.0", "0.89.0")
+_LEGACY_CLI = "fec0f6403a367a8fff43825ae52945b2cc657265dbd3313e79f2392d88298bc9"
+_CLI_SHA256 = {
+    "0.88.0": _LEGACY_CLI,
+    "0.89.0": _LEGACY_CLI,
+    "0.92.0": "4c8339b3a8d34c50c62901e5cc72678a67caf57ffb2e3664095febeaae5c0abe",
+}
 _TIMEOUT = 5.0
 _ACTIVE = ("queued", "running")
 _STATUSES = (*_ACTIVE, "completed", "failed", "interrupted", "cancelled")
@@ -58,11 +62,12 @@ def probe() -> dict[str, object]:
         result["cli_sha256"] = sha256(cli).hexdigest()
         executable = (_CONTENTS / "MacOS/OpenBot").lstat()
         result["supported"] = (
-            result["version"] == info.get("CFBundleVersion") in _VERSIONS
+            isinstance(version, str)
+            and version == info.get("CFBundleVersion")
+            and result["cli_sha256"] == _CLI_SHA256.get(version)
             and info.get("CFBundleExecutable") == "OpenBot"
             and stat.S_ISREG(executable.st_mode)
             and bool(executable.st_mode & 0o111)
-            and result["cli_sha256"] == _CLI_SHA256
         )
     except (OSError, ValueError, plistlib.InvalidFileException, ExpatError, RecursionError):
         pass
@@ -95,7 +100,7 @@ def _private_file(directory: int, name: str) -> str:
 def _session() -> tuple[dict[str, str], str]:
     installation = probe()
     if not installation["supported"]:
-        raise ValueError("Install the supported OpenBot Desktop 0.88.0 or 0.89.0 client on macOS.")
+        raise ValueError("Install OpenBot Desktop 0.88.0, 0.89.0 or 0.92.0 on macOS.")
     try:
         home = _home()
         with ExitStack() as stack:
@@ -111,7 +116,7 @@ def _session() -> tuple[dict[str, str], str]:
             fingerprint = sha256(f"openbot-v1\0{endpoint}\0{token}".encode()).hexdigest()
             return {
                 "version": str(installation["version"]),
-                "cli_sha256": _CLI_SHA256,
+                "cli_sha256": str(installation["cli_sha256"]),
                 "endpoint": endpoint,
                 "session_sha256": fingerprint,
             }, token
@@ -243,14 +248,16 @@ def _verified(agent: str, expected: dict[str, str]) -> dict[str, str]:
     return session
 
 
-def _delivery(value: object, agent: str) -> dict[str, str]:
-    if (
-        not isinstance(value, dict)
-        or value.get("recipientAgentId", agent) != agent
-        or value.get("status") not in _STATUSES
-    ):
+def _delivery(value: object, agent: str, version: str) -> dict[str, str]:
+    if not isinstance(value, dict) or value.get("recipientAgentId", agent) != agent:
         raise ValueError(_INVALID)
-    return {"delivery_id": _identifier(value.get("id")), "status": value["status"]}
+    status = value.get("status")
+    # 0.92.0 can report a nonterminal transition before the turn starts running.
+    if version == "0.92.0" and status == "starting":
+        status = "queued"
+    if status not in _STATUSES:
+        raise ValueError(_INVALID)
+    return {"delivery_id": _identifier(value.get("id")), "status": status}
 
 
 class Desktop:
@@ -287,14 +294,14 @@ class Desktop:
             or items[0].get("messageId", message_id) != message_id
         ):
             raise ValueError(_INVALID)
-        return _delivery(items[0], agent)
+        return _delivery(items[0], agent, session["version"])
 
     def receipt(self, agent: str, delivery_id: str, expected: dict[str, str]) -> dict[str, str]:
         """Verify only the state of a delivery whose contents must be discarded."""
         _identifier(delivery_id)
         session = _verified(agent, expected)
         data = _request(session, f"/v1/agents/{agent}/deliveries/{delivery_id}")
-        result = _delivery(data, agent)
+        result = _delivery(data, agent, session["version"])
         if result["delivery_id"] != delivery_id:
             raise ValueError(_INVALID)
         return result
@@ -313,7 +320,7 @@ class Desktop:
         session = _verified(agent, expected)
         base = f"/v1/agents/{agent}"
         data = _request(session, f"{base}/deliveries/{delivery_id}", code_reply=code_reply)
-        result = _delivery(data, agent)
+        result = _delivery(data, agent, session["version"])
         if not isinstance(data, dict) or result["delivery_id"] != delivery_id:
             raise ValueError(_INVALID)
         if result["status"] in _ACTIVE:

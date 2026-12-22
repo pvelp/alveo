@@ -1,6 +1,7 @@
 # Standalone completion and local protocol evidence
 
-Evidence date 2026-12-11. The source change is the pre-publication revision that introduced this record. The integrated suite ran on macOS ARM64 with CPython 3.13.8,
+Evidence date 2026-12-11. The source change is the revision that introduces this record
+on top of `8e8f0c0`. The integrated suite ran on macOS ARM64 with CPython 3.13.8,
 SQLite 3.54.1 and uv 0.11.7. All 580 tests passed, with approved loopback socket access
 for the real HTTP and AG-UI tests. Ruff lint and format passed, strict mypy checked
 76 source files, and the OpenAPI snapshot matched the running application generator.

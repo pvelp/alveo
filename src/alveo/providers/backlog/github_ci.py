@@ -43,7 +43,7 @@ class _Observation(BaseModel):
     checks: list[_Check] = Field(max_length=_CHECK_LIMIT)
 
 
-def _outcomes(snapshot: _Observation, required: list[str]) -> list[str]:
+def _validate_required(required: list[str]) -> None:
     if not 1 <= len(required) <= _CHECK_LIMIT or len(set(required)) != len(required):
         raise ValueError("Select 1 to 64 distinct required checks.")
     for key in required:
@@ -55,6 +55,10 @@ def _outcomes(snapshot: _Observation, required: list[str]) -> list[str]:
             or not name.isprintable()
         ):
             raise ValueError("Specify each required check as APP_ID:NAME.")
+
+
+def _outcomes(snapshot: _Observation, required: list[str]) -> list[str]:
+    _validate_required(required)
     results = {}
     for check in snapshot.checks:
         if check.repository != snapshot.repository or check.head != snapshot.head:
@@ -68,6 +72,20 @@ def _outcomes(snapshot: _Observation, required: list[str]) -> list[str]:
     if len(results) != len(required):
         raise ValueError("Refresh the snapshot to include all required checks.")
     return [results[key] for key in required]
+
+
+def _validate_ref(branch: str, head: str) -> None:
+    if (
+        not re.fullmatch(r"[a-f0-9]{40}", head)
+        or head == "0" * 40
+        or not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_./-]{0,254}", branch)
+        or ".." in branch
+        or any(
+            not part or part.startswith(".") or part.endswith((".", ".lock"))
+            for part in branch.split("/")
+        )
+    ):
+        raise ValueError("Select a simple head branch and full lowercase PR commit SHA.")
 
 
 def inspect_ci(
@@ -85,17 +103,7 @@ def inspect_ci(
     target = _TARGET.fullmatch(url)
     if not target or target["kind"] != "pull":
         raise ValueError("Select an exact GitHub pull request URL.")
-    if (
-        not re.fullmatch(r"[a-f0-9]{40}", head)
-        or head == "0" * 40
-        or not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_./-]{0,254}", branch)
-        or ".." in branch
-        or any(
-            not part or part.startswith(".") or part.endswith((".", ".lock"))
-            for part in branch.split("/")
-        )
-    ):
-        raise ValueError("Select a simple head branch and full lowercase PR commit SHA.")
+    _validate_ref(branch, head)
     snapshot = _Observation.model_validate(payload)
     if (
         snapshot.url != url
@@ -118,6 +126,10 @@ def inspect_ci(
     if not timedelta() <= datetime.now(UTC) - observed_at <= timedelta(minutes=5):
         raise ValueError("Refresh the PR and checks together. Use a current UTC observation time.")
 
+    return _advice(outcomes)
+
+
+def _advice(outcomes: list[str]) -> dict[str, object]:
     if {"failure", "timed_out"}.intersection(outcomes):
         state = "investigate"
         action = "Verify failures on this head independently before proposing a scoped repair."

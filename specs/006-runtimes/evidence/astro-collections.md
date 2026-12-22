@@ -50,7 +50,7 @@ The check confers no chat assignment, write permission or task acceptance.
 
 ## Reviewed inputs
 
-Local tree based on the private development baseline.
+Local tree based on `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 SHA-256 digests follow.
 
 ```text

@@ -81,7 +81,7 @@ were involved.
 .venv/bin/python tests/acceptance/benchmark_rot.py | cmp - specs/008-knowledge/evidence/context-rot.json
 ```
 
-Working tree based on the private development baseline.
+Working tree based on `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 
 | Input or result | SHA-256 |
 |---|---|

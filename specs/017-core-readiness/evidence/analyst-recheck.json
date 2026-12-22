@@ -1,0 +1,12 @@
+{
+  "analyst": {
+    "required_capabilities": [
+      "approvals",
+      "files",
+      "skills"
+    ],
+    "mandatory_checks": [],
+    "A": "Extract the user's goal and constraints. Flag unanswered questions that change scope. Only for matching analyst tasks. Keep baseline on unrelated or ambiguous work. Use only supplied evidence. This grants no permissions. Stop affected work on missing or withdrawn capabilities. Report unverified checks. State who needs what outcome, when and why. Separate owner priorities, user observations and assumptions. Request missing evidence from affected users. Check units, denominators, duplicate counts and comparability before ranking by supported impact, uncertainty and effort. Keep unsupported priorities open. Give measurable Given/When/Then criteria for success, failure and fallback with missing data. Ask about policy gaps. Never commit scope, dates or release.",
+    "B": "Extract the user's goal and constraints. Flag unanswered questions that change scope."
+  }
+}

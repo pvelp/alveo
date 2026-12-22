@@ -1,7 +1,7 @@
 # Balanced group continuation and owner decisions
 
 Local development checkout on 2026-12-15. The base commit is
-the private development baseline with local changes.
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc` with local changes.
 The environment was macOS 26.6.2 arm64, Python 3.13.8, uv 0.11.7,
 pytest 9.2.0, Node 24.10.0 and Playwright 1.58.2. See [ADR-054](../../../docs/project/adr.md#adr-054--fewer-coordinator-round-trips-under-existing-grants)
 and [SC-005-036](../spec.md#us2--coordinating-successive-waves).

@@ -83,7 +83,7 @@ and repeat the status query. Each replay receives a new ID.
 
 | Input | Revision or SHA-256 |
 |---|---|
-| Git base with local changes | the private baseline revision |
+| Git base with local changes | `c701f804eca59e4d58c5ab3df12c2571ac9d81fc` |
 | Focused candidate before and after | `b1e9e7384ba30e8c3bccdccb01a7f6dd666039ff1832d0918b4e21c54a8cacef` |
 | Installed Spec Kit Git revision | `5e688358d1b016b4ea9ff0c06d463e0a526bdecf` |
 | Tooling lock | `b5b50c744a853ccc21519f422b7373f863c2137455408f0dcb8b11bce0aadc3a` |

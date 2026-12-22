@@ -3,6 +3,7 @@
 import json
 import sqlite3
 import sys
+from collections import Counter
 from contextvars import ContextVar
 from datetime import UTC, datetime
 from importlib.metadata import version
@@ -21,7 +22,7 @@ from alveo.bootstrap.project import compile_plan
 from alveo.config import BootstrapManifest
 from alveo.config.loader import _json_mapping, _reject_json_constant, _validate_text
 from alveo.config.models import ConfigModel, StableId
-from alveo.providers.specs.speckit import read_speckit_context
+from alveo.providers.specs.speckit import _read_task_context, read_speckit_context
 
 from .auth import (
     Authenticator,
@@ -105,7 +106,51 @@ class _PreviewOutput(ConfigModel):
     digest: Digest
 
 
-_TOOL_MODELS: dict[str, tuple[type[ConfigModel], type[ConfigModel], str]] = {
+class _FeatureInput(_ProjectInput):
+    feature: Annotated[str, StringConstraints(min_length=1, max_length=1024)]
+
+
+class _Status(ConfigModel):
+    completed: int
+    open: int
+
+
+class _Blockers(ConfigModel):
+    missing_artifacts: int
+    reasons: dict[
+        Literal[
+            "in-progress",
+            "restricted",
+            "manual",
+            "scope",
+            "missing",
+            "cycle",
+            "order",
+            "dependency",
+        ],
+        int,
+    ]
+    truncated: bool
+
+
+class _Teams(ConfigModel):
+    templates: tuple[StableId, ...]
+
+
+type _Catalog = dict[str, tuple[type[ConfigModel], type[ConfigModel], str]]
+
+_WORKFORCE: _Catalog = {
+    "project_status": (_FeatureInput, _Status, "Count completed and open Spec Kit feature tasks."),
+    "project_blockers": (
+        _FeatureInput,
+        _Blockers,
+        "Count missing artifacts and advisory Spec Kit forecast blockers, excluding live activity.",
+    ),
+    "team_templates": (_ProjectInput, _Teams, "List packaged team template IDs."),
+}
+
+
+_TOOL_MODELS: _Catalog = {
     "alveo_profile": (_Empty, _Profile, "Inspect this MCP profile and your project grants."),
     "project_context": (
         _ContextInput,
@@ -179,7 +224,8 @@ def _success(result: ConfigModel) -> types.CallToolResult:
 
 
 class _Tools:
-    def __init__(self, path: Path, credential: str) -> None:
+    def __init__(self, path: Path, credential: str, *, workforce: bool = False) -> None:
+        self.workforce = workforce
         self.config_path = path
         self.config = load_sidecar_config(path)
         # Preflight the local launch credential before reading any bound project.
@@ -280,13 +326,45 @@ class _Tools:
             }
         )
 
+    def _workforce(self, name: str, arguments: dict[str, object]) -> types.CallToolResult:
+        from alveo.orchestration.batch_selection import dependency_groups
+        from alveo.orchestration.coordinator_waves import forecast
+        from alveo.registry.catalog import load_builtin_catalog
+
+        if name not in _WORKFORCE:
+            return _failure("Tool is unavailable.")
+        result: ConfigModel
+        if name == "team_templates":
+            bound = self._project(_ProjectInput.model_validate(arguments))
+            result = _Teams(templates=tuple(t.identity.id for t in load_builtin_catalog().teams))
+        else:
+            request = _FeatureInput.model_validate(arguments)
+            bound = self._project(request)
+            if request.feature.startswith("/"):
+                raise ValueError("Use a project-relative feature.")
+            context, text = _read_task_context(
+                bound.root, request.feature, expected_root=bound.root_identity
+            )
+            if name == "project_status":
+                groups, accepted = dependency_groups(text)
+                result = _Status(completed=len(accepted), open=sum(map(len, groups)))
+            else:
+                projection = forecast(text, set(), 1)
+                result = _Blockers(
+                    missing_artifacts=len(context.missing_artifacts),
+                    reasons=Counter(item["reason"] for item in projection["blocked"]),
+                    truncated=projection["truncated"],
+                )
+        bound.recheck()
+        return _success(result)
+
     async def list(
         self, _ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
     ) -> types.ListToolsResult:
         if params is not None and params.cursor is not None:
             raise MCPError(code=types.INVALID_PARAMS, message="Unknown tool catalog cursor.")
-        catalog = _TOOL_MODELS.copy()
-        if self.principal.get().mcp_confirmation is not None:
+        catalog = (_WORKFORCE if self.workforce else _TOOL_MODELS).copy()
+        if not self.workforce and self.principal.get().mcp_confirmation is not None:
             catalog["decide_run_plan"] = (
                 _DecisionInput,
                 Approval,
@@ -310,6 +388,8 @@ class _Tools:
     ) -> types.CallToolResult:
         arguments = params.arguments if params.arguments is not None else {}
         try:
+            if self.workforce:
+                return self._workforce(params.name, arguments)
             match params.name:
                 case "alveo_profile":
                     _Empty.model_validate(arguments)
@@ -340,8 +420,8 @@ class _Tools:
             return _failure("The current project could not produce the requested result.")
 
 
-async def _serve(config: Path, token_file: Path) -> None:
-    tools = _Tools(config, _credential(token_file))
+async def _serve(config: Path, token_file: Path, workforce: bool) -> None:
+    tools = _Tools(config, _credential(token_file), workforce=workforce)
     server = Server("ALVEO", version="1", on_list_tools=tools.list, on_call_tool=tools.call)
     server.middleware.insert(0, tools.authorize)
     stdin = _BoundedStdin(sys.stdin, sys.stdin.buffer)
@@ -349,8 +429,8 @@ async def _serve(config: Path, token_file: Path) -> None:
         await server.run(incoming, outgoing, server.create_initialization_options())
 
 
-def run_stdio(config: Path, token_file: Path) -> None:
+def run_stdio(config: Path, token_file: Path, *, workforce: bool = False) -> None:
     """Serve the pinned stdio profile. Stdout carries only SDK protocol frames."""
     if version("mcp") != _SDK or types.LATEST_PROTOCOL_VERSION != _PROTOCOL:
         raise ValueError("ALVEO MCP stdio requires SDK 2.3.0 and protocol 2026-07-28.")
-    anyio.run(_serve, config, token_file)
+    anyio.run(_serve, config, token_file, workforce)

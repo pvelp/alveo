@@ -1,0 +1,122 @@
+{
+  "scope": "offline-cli-only",
+  "samples": [
+    {
+      "preview_ms": 333.653208,
+      "setup_ms": 674.106416,
+      "resume_ms": 340.867875
+    },
+    {
+      "preview_ms": 346.27925,
+      "setup_ms": 686.019458,
+      "resume_ms": 342.250417
+    },
+    {
+      "preview_ms": 337.549083,
+      "setup_ms": 688.610041,
+      "resume_ms": 365.0595
+    },
+    {
+      "preview_ms": 344.426583,
+      "setup_ms": 687.875333,
+      "resume_ms": 339.993917
+    },
+    {
+      "preview_ms": 343.367083,
+      "setup_ms": 696.783708,
+      "resume_ms": 342.378917
+    },
+    {
+      "preview_ms": 343.431084,
+      "setup_ms": 693.864875,
+      "resume_ms": 335.295625
+    },
+    {
+      "preview_ms": 349.279458,
+      "setup_ms": 700.961666,
+      "resume_ms": 340.173709
+    },
+    {
+      "preview_ms": 345.536208,
+      "setup_ms": 697.710041,
+      "resume_ms": 353.804792
+    },
+    {
+      "preview_ms": 344.351209,
+      "setup_ms": 695.74925,
+      "resume_ms": 348.182417
+    },
+    {
+      "preview_ms": 351.083709,
+      "setup_ms": 695.717375,
+      "resume_ms": 339.139209
+    },
+    {
+      "preview_ms": 351.073042,
+      "setup_ms": 705.771833,
+      "resume_ms": 339.383709
+    },
+    {
+      "preview_ms": 345.224208,
+      "setup_ms": 696.677417,
+      "resume_ms": 348.00325
+    },
+    {
+      "preview_ms": 346.62875,
+      "setup_ms": 697.605917,
+      "resume_ms": 341.453875
+    },
+    {
+      "preview_ms": 354.48425,
+      "setup_ms": 705.005541,
+      "resume_ms": 350.272709
+    },
+    {
+      "preview_ms": 345.529875,
+      "setup_ms": 693.034,
+      "resume_ms": 345.777875
+    },
+    {
+      "preview_ms": 354.623875,
+      "setup_ms": 705.342208,
+      "resume_ms": 347.630792
+    },
+    {
+      "preview_ms": 346.375375,
+      "setup_ms": 700.624916,
+      "resume_ms": 342.714
+    },
+    {
+      "preview_ms": 352.003167,
+      "setup_ms": 702.966875,
+      "resume_ms": 346.096417
+    },
+    {
+      "preview_ms": 350.13125,
+      "setup_ms": 706.33025,
+      "resume_ms": 342.3305
+    },
+    {
+      "preview_ms": 348.914833,
+      "setup_ms": 703.581042,
+      "resume_ms": 345.839583
+    }
+  ],
+  "summary": {
+    "preview_ms": {
+      "observed": 20,
+      "median": 346.3273125,
+      "p90": 352.003167
+    },
+    "setup_ms": {
+      "observed": 20,
+      "median": 697.1948125,
+      "p90": 705.342208
+    },
+    "resume_ms": {
+      "observed": 20,
+      "median": 342.54645849999997,
+      "p90": 350.272709
+    }
+  }
+}

@@ -1,0 +1,44 @@
+scenario,runner,trial,setup_ms,elapsed_ms,first_output_ms,turns,repairs,accepted,proposal_ms,initial_suite_ms,route,review,outcome,public,hidden,extra,blind,provider_errors,worker_overlap_ms,author_turns,review_turns,position,valid_review,detected,false_positives,final_gates,reference,mutants
+sequence,codex,1,918,4472,2871,1,0,1,3514,3867,,,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,codex,2,,4493,1882,1,0,1,3519,3865,,,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,codex,3,,6180,2446,1,0,1,5252,5566,,,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,codex,4,,4543,2874,1,0,1,3586,3919,,,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,codex,5,,3544,2020,1,0,1,2613,2943,,,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,codex,6,,5052,2514,1,0,1,4093,4424,,,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,codex,7,,5067,2271,1,0,1,4102,4426,,,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,codex,8,,4567,2904,1,0,1,3631,3943,,,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,codex,9,,4060,1697,1,0,1,3107,3436,,,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,codex,10,,4455,2807,1,0,1,3520,3845,,,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,021,1,10751,8176,2201,2,0,1,2971,3711,light,focused,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,021,2,,8756,2679,2,0,1,4162,4952,light,focused,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,021,3,,9139,2163,2,0,1,4740,5490,light,focused,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,021,4,,9741,2652,2,0,1,3751,4608,full,full,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,021,5,,8770,2606,2,0,1,3606,4366,light,focused,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,021,6,,9595,1991,2,0,1,3871,4609,light,focused,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,021,7,,8968,2012,2,0,1,4197,4932,light,focused,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,021,8,,9203,2681,2,0,0,3746,4460,full,full,refused,,,not-submitted,,0,,,,,,,,,,
+sequence,021,9,,7232,1985,2,0,1,2948,3689,light,focused,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,021,10,,8451,2395,2,0,1,4036,4744,light,focused,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,022,1,10702,8143,2251,2,0,1,3108,3807,light,focused,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,022,2,,8730,2231,2,0,1,3749,4457,light,focused,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,022,3,,8914,2664,2,0,1,4457,5163,light,focused,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,022,4,,9433,3403,2,0,1,4453,5156,full,full,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,022,5,,8597,2390,2,0,1,3229,3947,light,focused,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,022,6,,9235,3315,2,0,1,5137,5849,light,focused,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,022,7,,9146,2477,2,0,1,4664,5391,light,focused,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,022,8,,6977,2114,2,0,0,3162,3867,full,full,refused,,,not-submitted,,0,,,,,,,,,,
+sequence,022,9,,8016,2477,2,0,1,3539,4277,light,focused,checked,passed,passed,passed,True,0,,,,,,,,,,
+sequence,022,10,,7587,1912,2,0,1,2904,3629,light,focused,checked,passed,passed,passed,True,0,,,,,,,,,,
+rail,codex,1,1330,17927,3169,3,0,1,10171,,direct,,passed,passed,passed,,True,0,10164,3,0,,,,,,,
+rail,021,1,13290,30857,2289,6,0,1,10430,,full,,passed,passed,passed,,True,0,9913,3,3,,,,,,,
+rail,022,1,17393,29886,2578,6,0,1,9925,,full,,passed,passed,passed,,True,0,9393,3,3,,,,,,,
+rail,022-grouped,1,13362,44968,2582,4,0,1,28381,,light,,passed,passed,passed,,True,0,,1,3,,,,,,,
+roster,022,1,10568,104041,3189,6,2,1,3753,,,request_changes,approve,True,8,True,True,0,,,,1,True,D1 D2 D3 D4 D5 D6,0,True,True,6
+roster,codex,1,98,52121,4649,4,1,1,5008,,,request_changes,approve,True,8,True,True,0,,,,2,True,D1 D2 D3 D4 D5 D6,0,True,True,6
+roster,021,1,10368,57580,1963,4,1,1,2559,,,request_changes,approve,True,8,True,True,0,,,,3,True,D1 D2 D3 D4 D5 D6,0,True,True,6
+roster,codex,2,658,50874,4939,4,1,1,5260,,,request_changes,approve,True,8,True,True,0,,,,1,True,D1 D2 D3 D4 D5 D6,0,True,True,6
+roster,021,2,9199,58810,1956,4,1,1,2663,,,request_changes,approve,True,8,True,True,0,,,,2,True,D1 D2 D3 D4 D5 D6,0,True,True,6
+roster,022,2,10318,65645,1856,4,1,1,2515,,,request_changes,approve,True,8,True,True,0,,,,3,True,D1 D2 D3 D4 D5 D6,0,True,True,6
+roster,021,3,11097,63016,2134,4,1,1,2740,,,request_changes,approve,True,8,True,True,0,,,,1,True,D1 D2 D3 D4 D5 D6,0,True,True,6
+roster,022,3,10788,55349,2102,4,1,1,2830,,,request_changes,approve,True,8,True,True,0,,,,2,True,D1 D2 D3 D4 D5 D6,0,True,True,6
+roster,codex,3,731,52715,4284,4,1,1,4527,,,request_changes,approve,True,8,True,True,0,,,,3,True,D1 D2 D3 D4 D5 D6,0,True,True,6

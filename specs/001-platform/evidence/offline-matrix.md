@@ -1,7 +1,7 @@
 # One offline build on three platforms
 
 On 2026-12-15 (Europe/Moscow), the local checkout over
-the private development baseline reported `alveo 0.1.0a1`.
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc` reported `alveo 0.1.0a1`.
 This is a development snapshot. The version string alone cannot identify
 a published package. These results cover FR-001-001 and the local Python
 distribution checks of FR-011-005.

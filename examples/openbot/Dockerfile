@@ -4,7 +4,7 @@ ENV UV_PYTHON_INSTALL_DIR=/opt/python UV_LINK_MODE=copy
 COPY pyproject.toml uv.lock README.md README.ru.md LICENSE ./
 COPY src/ src/
 RUN uv python install 3.13.18 && \
-    uv sync --locked --managed-python --python 3.13.18 --extra sidecar --no-dev --no-editable && \
+    uv sync --compile-bytecode --locked --managed-python --python 3.13.18 --extra sidecar --no-dev --no-editable && \
     uv pip uninstall --python "$(uv python find --system --managed-python 3.13.18)" --break-system-packages pip
 
 FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd

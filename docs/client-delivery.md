@@ -22,10 +22,11 @@ recipient. Select one of the following options.
 
 ### OpenBot Desktop
 
-Use [Nightly Labs OpenBot 0.89.0](https://github.com/nightly-labs/openbot/tree/v0.89.0)
+Use [OpenBot Desktop 0.92.0](https://github.com/openbot-hub/openbot/tree/v0.92.0),
+[0.89.0](https://github.com/nightly-labs/openbot/tree/v0.89.0)
 or [0.88.0](https://github.com/nightly-labs/openbot/tree/v0.88.0)
 in its standard Applications location. Review the
-[separate license](https://github.com/nightly-labs/openbot/blob/v0.89.0/LICENSE)
+[separate license](https://github.com/openbot-hub/openbot/blob/v0.92.0/LICENSE)
 before use. The [CopilotKit observer](openbot-integration.md) has its own setup.
 
 Check that the intended Desktop app controls the local listener on a trusted
@@ -283,3 +284,29 @@ Even an approval leaves `accepted` false. Check application with
 `git apply --check "$STATE/$PATCH"` from the original project root,
 where `PATCH` is the relative `patch` value. Apply separately after
 human review. ALVEO leaves the original checkout untouched.
+
+## Ask for a second opinion on an applied patch
+
+Use this optional review after accepting a chat integration. The reviewer
+does not join the Codex team. Its answer cannot change the site, approve
+a task or change the original decision. First check the isolated recipient
+using `alveo runtime clients --agents --json`.
+
+```sh
+alveo team second-opinion --root "$ROOT" --store "$STATE" \
+  --feature specs/001-site --task T001 --agent "$AGENT"
+```
+
+Read the entire diff and test summary. A task in a combined integration
+selects the whole patch. The command checks the original applied receipt,
+reviews, retained worktree and current files. Test counts describe the
+integration run. Temporary Astro Markdown inputs may have been removed
+after acceptance. They remain verified in the historical snapshot.
+Dependent handoffs are outside this review mode.
+
+Repeat exactly the preview command with `--approve-plan DIGEST` only if
+you approve that disclosure. One integration can have one delivery.
+Add `--check` **without approval** to poll that delivery. A session change
+or lost acknowledgement requires reconciliation in the original Desktop
+session. Never retry by changing the store. Read the answer as untrusted
+advice and verify each proposed finding independently.

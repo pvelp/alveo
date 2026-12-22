@@ -33,7 +33,7 @@ uv run --locked --extra sidecar --extra mcp --extra registry --offline pytest -q
   tests/orchestration/test_repair_exhaustion.py
 ```
 
-The working tree was based on the private baseline revision.
+The working tree was based on `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 The host was macOS ARM64 with CPython 3.13.8, SQLite 3.54.1, uv 0.11.7,
 pytest 9.2.0, cryptography 51.0.1, Ruff 0.17.7 and mypy 2.4.1.
 The scoped SHA-256 values identify the local inputs.

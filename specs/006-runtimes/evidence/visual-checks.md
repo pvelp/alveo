@@ -70,7 +70,7 @@ the standard browser command across eight fresh contexts.
 
 ## Reviewed inputs
 
-The working tree was based on the private development baseline. The updated browser
+The working tree was based on `c701f804eca59e4d`. The updated browser
 command hashes below include the locked tools, isolation and runner
 programs. A prior browser command approval needs a fresh preview.
 

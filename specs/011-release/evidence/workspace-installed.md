@@ -5,7 +5,7 @@ The [installed tests](../../../tests/acceptance/test_workspace_installed.py)
 used a fresh offline uv tool store on macOS 26.6.2 ARM64 with uv 0.11.7,
 CPython 3.13.8, SQLite 3.54.1 and pytest 9.2.0. The package reported here
 is a local build from modified sources over Git
-the private development baseline.
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 
 ## Local verification
 

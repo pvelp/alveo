@@ -4,7 +4,7 @@ import re
 from pathlib import Path, PurePosixPath
 
 from alveo.orchestration.batch_selection import _paths
-from alveo.orchestration.chat_routing import _wave, specialties
+from alveo.orchestration.chat_routing import _match, _wave
 from alveo.providers.runtimes.chat_code import Scope
 from alveo.providers.runtimes.code_contract import _EXTENSIONS
 
@@ -74,7 +74,12 @@ def _new_files(summary: str) -> Scope:
 
 
 def plan_new_files(
-    root: Path, feature: str, free: tuple[str, ...], limit: int
+    root: Path,
+    feature: str,
+    free: tuple[str, ...],
+    limit: int,
+    *,
+    profiles: dict[str, dict[str, int]] | None = None,
 ) -> tuple[dict[str, str], dict[str, str], dict[str, Scope]]:
     """Only add same-profile peers with a matching idle author in this wave."""
     capacity = min(limit, len(free))
@@ -87,18 +92,25 @@ def plan_new_files(
     check_objective(summary)
     scope = _new_files(summary)
     role = "backend" if scope.profile == "unittest" else "frontend"
+    if profiles is not None:
+        demonstrated = profiles.get(scope.profile, {})
+        if role not in demonstrated:
+            raise ValueError("No verified author for this test profile. Review a new assignment.")
+        free = tuple(r for r in free if r in demonstrated)
     if role not in free:
         raise ValueError(f"Wait for an idle {role} or choose an explicit author and code scope.")
     briefs = {task: summary}
     assigned = {task: role}
     scopes = {task: scope}
+    available = tuple(r for r in free if r not in (role, "quality-reviewer"))
+    objectives: dict[str, str] = {}
     for peer, text in tasks:
         if len(assigned) >= capacity:
             break
         # Files such as tests/site.test.ts do not by themselves request QA.
-        hints = specialties(_SOURCE.sub(" ", text))
-        author = next((r for r in hints if r in free and r not in assigned.values()), None)
-        if not author:
+        proposal = {**objectives, peer: _SOURCE.sub(" ", text)}
+        matches = _match(proposal, available, specialists_only=True)
+        if matches.keys() != proposal.keys():
             continue
         try:
             check_objective(text)
@@ -107,6 +119,8 @@ def plan_new_files(
             continue
         if other.profile == scope.profile:
             briefs[peer] = text
-            assigned[peer] = author
+            # Reassign only during preview, preserving earlier ready tasks.
+            objectives = proposal
+            assigned.update(matches)
             scopes[peer] = other
     return briefs, assigned, scopes

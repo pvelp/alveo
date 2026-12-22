@@ -36,7 +36,19 @@ from alveo.providers.runtimes import testbox
 APPROVE = {"verdict": "approve", "findings": []}
 REVISE = {
     "verdict": "request_changes",
-    "findings": [{"path": "app.py", "line": 2, "message": "Expected one."}],
+    "findings": [
+        {
+            "path": "app.py",
+            "line": 2,
+            "message": "Expected one.",
+            "evidence": {
+                "severity": "normal",
+                "excerpt": "return 2",
+                "impact": "Wrong value",
+                "reproduce": "Call f()",
+            },
+        }
+    ],
 }
 
 

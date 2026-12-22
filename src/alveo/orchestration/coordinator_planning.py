@@ -146,6 +146,7 @@ def plan(
 ) -> dict[str, Any]:
     root = log.project.root
     ready = {}
+    stalled = False
     open_tasks: set[str] = set()
     if feature is not None:
         if log.project.provider != "spec-kit":
@@ -157,8 +158,7 @@ def plan(
             blockers.append("Restore the canonical feature plan before assignment.")
         ready = _ready(text)
         open_tasks = {task.id for task in _parsed_tasks(text) if not task.completed}
-        if open_tasks and not ready:
-            blockers.append("Check dependencies in the first open wave.")
+        stalled = bool(open_tasks) and not ready
         occupied = occupied.intersection(open_tasks)
         if occupied:
             ready = _ready(text, occupied=frozenset(occupied))
@@ -188,14 +188,6 @@ def plan(
                 references = _references(row.summary)
             if files and occupied:
                 files["mode"] = "explicit"
-        if index == 0 and files and files["suite"]:
-            author = "backend" if files["profile"] == "unittest" else "frontend"
-            needs = [author, "quality-reviewer"]
-        else:
-            needs = specialties(row.summary)[:1]
-        for role in needs:
-            if role != "lead" and role not in board.members and role not in busy:
-                missing.setdefault(role, row.id)
     roles = []
     capacity = 0
     try:
@@ -216,6 +208,37 @@ def plan(
         maximum = template.max_total_agents
         slots = min(maximum, manifest.team.max_total_agents or maximum) - 1 - len(board.members)
         capacity = policy.parallel - 1
+        # Size additions for this wave only. Match current employees before
+        # proposing a new specialist, keeping the code reviewer independent.
+        eligible = independent(candidates, 32)
+        remaining = capacity
+        used = set(busy)
+        if files and files["suite"] and files["task"] in eligible:
+            # Plan only the author and reviewer needed for the initial code
+            # assignment. Other work can wait or use an already bound peer.
+            # A test filename on a sibling is not a request for a QA hire.
+            eligible.clear()
+            author = "backend" if files["profile"] == "unittest" else "frontend"
+            for role in (author, "quality-reviewer"):
+                if role not in board.members and role not in busy:
+                    missing[role] = files["task"]
+                used.add(role)
+        current = tuple(role for role in board.members if role not in used)
+        covered = _match(eligible, current, specialists_only=True)
+        used.update(covered.values())
+        for task, summary in eligible.items():
+            if remaining <= 0:
+                break
+            if task in covered:
+                remaining -= 1
+                continue
+            options = [r for r in specialties(summary) if r != "lead" and r not in used]
+            if options:
+                role = next((r for r in options if r in policy.roles), options[0])
+                missing[role] = task
+                used.add(role)
+                if role in policy.roles:
+                    remaining -= 1
         if not board.pending and not blockers:
             roles = [role for role in missing if role in policy.roles][: max(0, slots)]
     except ValueError:
@@ -248,6 +271,13 @@ def plan(
     }
     if feature is not None:
         result["sequence"] = forecast(text, occupied, wave_limit(board, capacity))
+        if stalled:
+            holds = result["sequence"]["blocked"]
+            if holds:
+                first = holds[0]
+                blockers.append(f"{first['task']} · {first['reason']}")
+            else:
+                blockers.append("Check dependencies in the first open wave.")
         if context.missing_artifacts and open_tasks:
             result["milestone"] = {
                 "conditional_tasks": 0,
@@ -266,6 +296,10 @@ def plan(
         if availability.mode == "balanced" and occupied:
             raise ValueError("Reconcile existing work before requesting a fresh code group.")
         result.update(recommend(log, store, board, feature, availability, candidates, capacity))
+        if availability.code is not None:
+            # Explicit existing scopes require a connected team. Never ask
+            # to add people inferred from filenames on other ready tasks.
+            result["staffing"] = {"missing": {}, "roles": [], "parallel_limit": capacity}
         if _read_task_context(root, feature) != (context, text):
             raise ValueError("The feature changed. Refresh availability.")
     if office:

@@ -39,7 +39,9 @@ def app(tmp_path, monkeypatch):
     plist.write_bytes(plistlib.dumps(metadata))
     digest = sha256(cli.read_bytes()).hexdigest()
     monkeypatch.setattr(desktop, "_CONTENTS", contents)
-    monkeypatch.setattr(desktop, "_CLI_SHA256", digest)
+    for version in ("0.88.0", "0.89.0"):
+        monkeypatch.setitem(desktop._CLI_SHA256, version, digest)
+    monkeypatch.setitem(desktop._CLI_SHA256, "0.92.0", sha256(b"synthetic 0.92 client").hexdigest())
     monkeypatch.setattr(desktop, "_MACOS", True)
     monkeypatch.setattr(desktop, "_home", lambda: home)
     return SimpleNamespace(

@@ -4,6 +4,7 @@ import json
 import os
 import shlex
 import subprocess
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -191,6 +192,11 @@ def test_installed_project_chat_protocol(wheel_cli, installed_command, tmp_path,
     journal = tmp_path_factory.mktemp("project-chats")
     journal.chmod(0o700)
     cli = ["team", "chat", "--store", str(journal)]
+    assert "--session" in guide and '"cycle"' in guide
+    status = run(*cli, "--status")
+    frames = '{"command":{"action":"status"}}\n' * 2
+    lines = installed_command(wheel_cli, *cli, "--session", answers=frames).splitlines()
+    assert [json.loads(row) for row in lines] == [{"result": status}] * 2
     project, coord, employee, turn, next_turn = (str(UUID(int=n)) for n in range(1, 6))
 
     def reserve(body):
@@ -270,6 +276,24 @@ def test_installed_project_chat_protocol(wheel_cli, installed_command, tmp_path,
     assert status["accepted"] is False
 
 
+def test_source_archive_contains_readme_visuals(distribution):
+    parser = MarkdownIt().enable("table")
+    with tarfile.open(next(distribution.glob("*.tar.gz"))) as source:
+        paths = {m.name.split("/", 1)[1]: m for m in source if m.isfile() and "/" in m.name}
+        for readme in ("README.md", "README.ru.md"):
+            visuals = {
+                url
+                for block in parser.parse((ROOT / readme).read_text())
+                for item in block.children or []
+                if (url := item.attrGet("src") or item.attrGet("href"))
+                and url.startswith("docs/assets/")
+            }
+            assert visuals and not visuals - paths.keys(), sorted(visuals - paths.keys())
+            for name in visuals:
+                asset = source.extractfile(paths[name])
+                assert asset and asset.read() == (ROOT / name).read_bytes()
+
+
 @pytest.mark.parametrize(("readme", "suffix"), [("README.md", ""), ("README.ru.md", "-ru")])
 def test_readme_illustrates_the_current_office_and_chat_workflow(readme, suffix):
     import xml.etree.ElementTree as ET
@@ -290,3 +314,26 @@ def test_readme_illustrates_the_current_office_and_chat_workflow(readme, suffix)
         svg = ET.parse(ROOT / name).getroot()
         assert svg.findtext("{http://www.w3.org/2000/svg}title")
         assert not svg.findall(".//{http://www.w3.org/2000/svg}script")
+
+
+def test_chat_recovery_example_matches_installed_decision(tmp_path, wheel_cli, installed_command):
+    readme = (ROOT / "README.md").read_text()
+    assert "docs/coordinator.md#when-work-stops" in readme
+    assert "docs/local-update.md" in readme
+    guide = (ROOT / "docs/coordinator.md").read_text().split("## When work stops", 1)[1]
+    command = shlex.split(guide.split("```sh\n", 1)[1].split("\n", 1)[0])
+    assert command == ["alveo", "team", "resume", "--decisions", "--json"]
+
+    def invoke(*args, request=None):
+        return json.loads(installed_command(wheel_cli, *args, answers=json.dumps(request)))
+
+    goal = {"idea": "Build an API for a technical blog", "profile": None}
+    preview = invoke("start", "--chat", request=goal)
+    invoke("start", "--chat", "--approve-plan", preview["digest"], request=goal)
+    registration = tmp_path / ".alveo/project.json"
+    before = registration.read_bytes()
+    response = invoke("start", "--chat", request={"idea": "Where did we stop?"})
+    decision = invoke(*command[1:])
+    assert decision == response["status"]["decision"]
+    assert decision["owner_required"] and decision["summary"]["code_tasks"] == 0
+    assert registration.read_bytes() == before and not response["changed"]

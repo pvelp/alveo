@@ -79,7 +79,9 @@ _DIGEST = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
 
 
 class SourceRef(ConfigModel):
-    event_id: Annotated[str, StringConstraints(pattern=r"^scheduler-[a-f0-9]{32}$")]
+    event_id: Annotated[
+        str, StringConstraints(pattern=r"^(scheduler-[a-f0-9]{32}|chat-[a-f0-9]{64})$")
+    ]
     source_sha256: _DIGEST
 
 

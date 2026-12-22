@@ -161,7 +161,9 @@ def propose(
         "preview": preview.model_dump(mode="json"),
         "baseline_sha256": before,
         "candidate_sha256": after,
+        "versions": {"baseline": original.version, "candidate": candidate.version},
         "evaluation": "needs-evidence",
+        "next_step": "collect-evidence",
         "activated": False,
     }
     if evidence:
@@ -184,11 +186,19 @@ def propose(
         ):
             raise ValueError("The evaluation actor or scope changed.")
         record = compare(plan, evidence.observations)
+        paired = paired_summary(plan, record)
         report.update(
             evaluation="passed" if record.passed else "failed",
+            next_step=(
+                "replace-evidence"
+                if paired is None
+                else "independent-review"
+                if record.passed
+                else "reject"
+            ),
             issues=sorted({issue.code for issue in record.issues}),
             plan_sha256=record.plan_sha256,
-            paired=paired_summary(plan, record),
+            paired=paired,
         )
     if delivery is not None and feed._store.head_sequence(feed.scope) != head:
         raise ValueError("The delivery evidence changed. Refresh the selection.")

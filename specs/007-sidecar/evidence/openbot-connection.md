@@ -2,7 +2,7 @@
 
 Recorded on 2026-12-12 against the [feature specification](../spec.md) and
 [implementation plan](../plan.md). The source base was
-the private baseline revision with the local input hashes below.
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc` with the local input hashes below.
 The host ran macOS ARM64, Python 3.13.8, SQLite 3.54.1, pytest 9.2.0,
 ag-ui-protocol 1.0.0, FastAPI 0.167.0 and Uvicorn 0.56.0.
 

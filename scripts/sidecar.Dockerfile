@@ -6,7 +6,7 @@ RUN --mount=type=bind,from=wheelhouse,target=/wheels \
     uv venv --python /opt/runtime/bin/python3.13 /opt/alveo && \
     uv pip install --no-cache --python /opt/alveo/bin/python --no-index --no-build \
         --find-links /wheels --require-hashes -r /inputs/sidecar-requirements.txt && \
-    uv pip install --no-cache --python /opt/alveo/bin/python --no-deps /inputs/*.whl && \
+    uv pip install --compile-bytecode --no-cache --python /opt/alveo/bin/python --no-deps /inputs/*.whl && \
     /opt/alveo/bin/python -I -c 'import alveo.server.app, uvicorn'
 
 # Remove the build-only package manager from the staged interpreter.

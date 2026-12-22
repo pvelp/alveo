@@ -49,6 +49,10 @@ def serve_mcp(
     token_file: Annotated[
         Path, typer.Option("--token-file", help="Owner-private MCP bearer file.")
     ],
+    workforce: Annotated[
+        bool,
+        typer.Option("--workforce", help="Expose only task counts, blockers and team templates."),
+    ] = False,
 ) -> None:
     """Run the scoped MCP server on standard input and output."""
     try:
@@ -56,7 +60,7 @@ def serve_mcp(
     except ModuleNotFoundError:
         fail(ValueError("Install ALVEO with the mcp extra to run the local MCP server."))
     try:
-        run_stdio(config, token_file)
+        run_stdio(config, token_file, workforce=workforce)
     except (OSError, ValueError) as exc:
         fail(exc)
 

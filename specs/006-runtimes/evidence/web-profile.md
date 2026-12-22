@@ -128,7 +128,7 @@ qualification remain separate.
 
 ## Final working tree inputs
 
-SHA-256 of the scoped files over base the private development baseline.
+SHA-256 of the scoped files over base `c701f804eca59e4d`.
 
 | File | SHA-256 |
 | --- | --- |

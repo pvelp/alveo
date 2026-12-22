@@ -516,8 +516,12 @@ def _head_revision(root_fd: int, git_path: PurePosixPath) -> str | None:
     return oid.decode("ascii")
 
 
-def _head_tree(root_fd: int, git_path: PurePosixPath) -> ObjectID | None:
+def _head_tree(
+    root_fd: int, git_path: PurePosixPath, *, expected: str | None = None
+) -> ObjectID | None:
     hex_id = _head_revision(root_fd, git_path)
+    if expected is not None and hex_id != expected:
+        raise ValueError("The reviewed Git revision changed.")
     if hex_id is None:
         return None
     raw = _read(root_fd, git_path / "objects" / hex_id[:2] / hex_id[2:], _GIT_READ_LIMIT)

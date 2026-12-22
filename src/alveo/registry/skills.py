@@ -115,7 +115,7 @@ def _resource_link(destination: str) -> PurePosixPath | None:
     return None if path == _SKILL_FILE else path
 
 
-def referenced_resources(body: str) -> tuple[PurePosixPath, ...]:
+def referenced_resources(body: str, *, text_only: bool = False) -> tuple[PurePosixPath, ...]:
     """Collect Markdown links, images and literal package paths in code spans or on a line.
 
     Commands, code blocks, HTML and external destinations have no loading semantics.
@@ -124,6 +124,16 @@ def referenced_resources(body: str) -> tuple[PurePosixPath, ...]:
     tokens = MarkdownIt("commonmark").parse(body)
     while tokens:
         token = tokens.pop()
+        if text_only and token.type in {
+            "code_block",
+            "code_inline",
+            "fence",
+            "html_block",
+            "html_inline",
+            "link_open",
+            "image",
+        }:
+            raise RegistryError("Text-only Skill imports cannot contain code, HTML or links.")
         if token.children:
             tokens.extend(token.children)
         ref = None

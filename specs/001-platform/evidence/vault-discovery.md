@@ -35,7 +35,7 @@ Run the example in the [CLI guide](../../../docs/cli-guide.md#find-an-existing-o
 from the new tool directory.
 
 The implementation and test bytes at base commit
-the private baseline revision can be checked with:
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc` can be checked with:
 
 ```sh
 shasum -a 256 src/alveo/bootstrap/discovery.py src/alveo/cli/__init__.py \

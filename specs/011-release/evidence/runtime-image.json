@@ -1,8 +1,7 @@
 {
   "date_local": "2026-12-13",
   "timezone": "Europe/Moscow",
-  "base_commit": null,
-  "base_commit_redacted": true,
+  "base_commit": "c701f804eca59e4d58c5ab3df12c2571ac9d81fc",
   "source_archive_sha256": "01bbcc61a668de9013bd5e00eef7fd6df1e94ef1cdbeac267595004cf7dbeb0d",
   "selected_source_files": 287,
   "selected_content_sha256": "d25ad2fb98b95b8da920e6921313c4e041d1f023585840c3d8a14dd4d9d64ebc",

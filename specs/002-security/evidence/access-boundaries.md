@@ -3,7 +3,7 @@
 On 2026-12-12 the focused run passed 298 tests with no skips in 13.32 seconds on
 macOS ARM64, Darwin 25.6.0, Python 3.13.8 and pytest 9.2.0. Ruff 0.17.7 passed
 lint and formatting for nine files. Mypy 2.4.1 passed for the five source files.
-The working tree was based on the private baseline revision.
+The working tree was based on `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 The input hashes below identify the tested changes. The first restricted run
 skipped seven socket tests. The final run permitted local loopback binding.
 

@@ -25,12 +25,12 @@ def _cases(folder: str, names: str) -> tuple[str, ...]:
 JOURNEYS: dict[int, tuple[str, ...]] = {
     1: _cases(
         "integration",
-        "uv_install doctor setup_parity setup_manifest project_lifecycle "
+        "uv_install install_skill doctor setup_parity setup_manifest project_lifecycle "
         "bootstrap_preimage package_commands package_recovery alveo_migration "
-        "start_interactive start_stack",
+        "start_interactive start_stack local_client start_workforce team_library chat_entry",
     )
     + _cases("contract", "ai_bootstrap schema stack_advice")
-    + _cases("acceptance", "start_interactive_installed"),
+    + _cases("acceptance", "start_interactive_installed plugin_entry_installed"),
     2: _cases(
         "integration",
         "attach_ownership canonical_adoption feature_context_isolation "
@@ -53,14 +53,19 @@ JOURNEYS: dict[int, tuple[str, ...]] = {
         "multi_repo_scopes schedule_budget team_decisions leases_and_cancel "
         "budget_accounting integrated_acceptance effect_crash_windows package_staleness "
         "repair_exhaustion restore_and_ownership schedule_journal workflow_templates "
-        "batch_selection batch_journal",
+        "batch_selection batch_journal advisor_models",
     )
     + _cases(
         "integration",
         "workspace_team openbot_batch coordinator same_chat "
         "specialist_wave office_assignments team_office office_chat_selection "
         "coordinator_waves coordinator_decisions milestone group_advance repair_context "
-        "chat_planning chat_conflicts github_ci astro_balanced project_balanced",
+        "chat_planning chat_conflicts github_ci astro_balanced project_balanced "
+        "milestone_delivery foreground_coordinator chat_accept chat_cycle office_inbox "
+        "milestone_checkpoints detached_coordinator team_memory worker_quality "
+        "notifications office_controls control_room office_dashboard peer_assistance "
+        "dynamic_staffing milestone_resume ci_repair "
+        "work_orders portable_context workforce_resume portable_team_catalog team_endurance",
     )
     + _cases(
         "contract/runtimes",
@@ -72,7 +77,7 @@ JOURNEYS: dict[int, tuple[str, ...]] = {
         "integration",
         "superpowers_speckit locked_skill_lifecycle power_authoring "
         "power_permission_boundary learning_sanitization learning_promotion learning_transfer "
-        "adopt_procedure portable_registry_bundle",
+        "adopt_procedure portable_registry_bundle operator_review competency_comparison",
     )
     + _cases("contracts", "superpowers_profile registry_resolution power_manifest")
     + _cases("contract", "learning_evals"),
@@ -85,6 +90,7 @@ JOURNEYS: dict[int, tuple[str, ...]] = {
     9: _cases(
         "contract/sidecar", "ag_ui http_api openbot_package mcp cursors registration_observations"
     )
+    + _cases("integration", "desktop_opinion optional_clients")
     + _cases("integration/sidecar", "run_events operator_ui openbot_connection compose")
     + _cases(
         "contract/runtimes",
@@ -101,27 +107,34 @@ JOURNEYS: dict[int, tuple[str, ...]] = {
         "orchestration", "hook_replay effect_crash_windows leases_and_cancel restore_and_ownership"
     )
     + _cases("integration/runtimes", "process_boundary"),
-    11: _cases("acceptance", "release_record release_artifacts documentation")
-    + _cases("contract", "distribution_checksums core_distribution core_scenarios linux_core")
-    + _cases("integration", "registry_distribution"),
+    11: _cases("acceptance", "release_record release_artifacts documentation published_install")
+    + _cases(
+        "contract",
+        "distribution_checksums core_distribution core_scenarios linux_core "
+        "linux_install wsl_evidence",
+    )
+    + _cases("integration", "registry_distribution uv_install"),
     12: _cases("orchestration", "aidlc_lifecycle")
     + _cases(
         "integration",
         "aidlc_spec_kit_authority aidlc_upstream_contract evolution_capture "
-        "evolution_power_reuse learning_transfer learning_discovery learning_delivery",
+        "evolution_power_reuse learning_transfer learning_discovery "
+        "learning_delivery daily_learning chat_learning operator_review evolution_setup "
+        "learning_practices",
     )
-    + _cases("acceptance", "aidlc_evolution"),
+    + _cases("acceptance", "aidlc_evolution paired_review"),
     # CR v2.1 baseline and isolation regression, reported separately from the original twelve.
     13: _cases(
         "integration",
-        "installed_workspace workspace_setup workspace_cli workspace_binding "
+        "installed_workspace workspace_setup workspace_cli workspace_binding workspace_list "
         "workspace_context workspace_employees employee_profiles workspace_team "
+        "feature_context_isolation "
         "workspace_inventory workspace_sources workspace_dashboard vault_discovery "
         "canonical_drift context_assembly context_resume context_usage learning_sanitization "
         "registry_commands registry_authoring setup_parity alveo_migration release_claims",
     )
     + _cases("integration/runtimes", "exchange delivery task_packet packet_store")
-    + _cases("acceptance", "context_benchmark context_rot workspace_installed"),
+    + _cases("acceptance", "context_benchmark context_rot workspace_installed delivery_metrics"),
 }
 
 
@@ -149,6 +162,18 @@ def candidate_digest(root: Path) -> str:
         "README.ru.md",
         "CONTRIBUTING.md",
         "SECURITY.md",
+        # Include the two hidden client manifests, never a private .mcp.json.
+        "integrations/README.md",
+        "integrations/codex/.agents/plugins/marketplace.json",
+        "integrations/codex/plugins/alveo/.codex-plugin/plugin.json",
+        "integrations/codex/plugins/alveo/skills/alveo-start/SKILL.md",
+        "integrations/codex/setup.py",
+        "integrations/codex/mcp.example.json",
+        "integrations/openclaw/mcp.example.json",
+        "integrations/lobster/status.lobster",
+        "specs/014-universal-integration/measurements.md",
+        "specs/014-universal-integration/evidence/startup.json",
+        "specs/014-universal-integration/evidence/startup-default.json",
     }
     for metadata in ("CHANGELOG.md", ".release-please-manifest.json", "release-please-config.json"):
         if (root / metadata).exists() or (root / metadata).is_symlink():

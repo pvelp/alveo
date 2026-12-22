@@ -12,9 +12,12 @@ from alveo.providers.specs.speckit import read_speckit_task_snapshot
 from alveo.security.secrets import validate_task_text
 from alveo.storage import _DATABASE_NAME, EventInput, LocalEventStore
 
+_REPOSITORY = re.compile(
+    r"https://github\.com/(?P<repo>[A-Za-z0-9][A-Za-z0-9-]{0,38}/[\w-][\w.-]{0,99})",
+    re.ASCII,
+)
 _TARGET = re.compile(
-    r"https://github\.com/(?P<repo>[A-Za-z0-9][A-Za-z0-9-]{0,38}/[\w-][\w.-]{0,99})/"
-    r"(?P<kind>issues|pull)/(?P<number>[1-9][0-9]{0,14})",
+    _REPOSITORY.pattern + r"/(?P<kind>issues|pull)/(?P<number>[1-9][0-9]{0,14})",
     re.ASCII,
 )
 

@@ -14,14 +14,20 @@ from alveo.cli.astro import astro as astro_command
 from alveo.cli.audit import app as audit_app
 from alveo.cli.bootstrap import app as bootstrap_app
 from alveo.cli.brief import brief as brief_command
+from alveo.cli.chat_conflicts import resolve as resolve_command
 from alveo.cli.connect import connect as connect_command
+from alveo.cli.controls import controls as controls_command
 from alveo.cli.coordinator import resume as resume_command
 from alveo.cli.daily_learning import improve, transfer
+from alveo.cli.desktop_opinion import second_opinion
 from alveo.cli.diagnostics import environment_report, product_version
+from alveo.cli.foreground import coordinate as coordinate_command
 from alveo.cli.github import github as github_command
 from alveo.cli.hooks import app as hooks_app
+from alveo.cli.install import install as install_command
 from alveo.cli.knowledge import app as knowledge_app
 from alveo.cli.learning import app as learning_app
+from alveo.cli.memory import memory as memory_command
 from alveo.cli.office import office as office_command
 from alveo.cli.openbot import app as openbot_app
 from alveo.cli.project_chats import chat as chat_command
@@ -35,6 +41,7 @@ from alveo.cli.skills import app as skills_app
 from alveo.cli.solo import app as solo_app
 from alveo.cli.start import start_command
 from alveo.cli.task_updates import app as task_updates_app
+from alveo.cli.transfer_check import check_transfer
 from alveo.cli.update import update as update_command
 from alveo.cli.visual_checks import checks as checks_command
 from alveo.cli.wizard import agent_app, team_app
@@ -66,7 +73,12 @@ app.command(name="brief", rich_help_panel=_PROJECT_CONFIGURATION)(brief_command)
 app.add_typer(agent_app, name="agent", rich_help_panel=_AGENT_TOOLS)
 team_app.command(name="astro")(astro_command)
 team_app.command(name="office")(office_command)
+team_app.command(name="controls")(controls_command)
 team_app.command(name="resume")(resume_command)
+team_app.command(name="coordinate")(coordinate_command)
+team_app.command(name="memory")(memory_command)
+team_app.command(name="second-opinion")(second_opinion)
+team_app.command(name="resolve")(resolve_command)
 team_app.command(name="checks")(checks_command)
 team_app.command(name="accept")(accept_command)
 team_app.command(name="chat")(chat_command)
@@ -77,6 +89,7 @@ app.add_typer(registry_app, name="registry", rich_help_panel=_AGENT_TOOLS)
 app.add_typer(knowledge_app, name="knowledge", rich_help_panel=_AGENT_TOOLS)
 learning_app.command(name="improve")(improve)
 learning_app.command(name="transfer")(transfer)
+learning_app.command(name="check-transfer")(check_transfer)
 app.add_typer(learning_app, name="learning", rich_help_panel=_AGENT_TOOLS)
 app.add_typer(skills_app, name="skills", rich_help_panel=_AGENT_TOOLS)
 app.add_typer(task_updates_app, name="tasks", rich_help_panel=_AGENT_TOOLS)
@@ -88,6 +101,7 @@ app.add_typer(openbot_app, name="openbot", rich_help_panel=_ADMIN_TOOLS)
 app.add_typer(hooks_app, name="hooks", rich_help_panel=_ADMIN_TOOLS)
 app.add_typer(audit_app, name="audit", rich_help_panel=_ADMIN_TOOLS)
 app.command(name="update", rich_help_panel=_ADMIN_TOOLS)(update_command)
+app.command(name="install", rich_help_panel=_ADMIN_TOOLS)(install_command)
 
 
 def _version_option(value: bool) -> None:

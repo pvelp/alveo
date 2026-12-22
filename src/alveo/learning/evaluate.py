@@ -419,6 +419,15 @@ def compare(plan: EvaluationPlan, observations: Iterable[RunObservation]) -> Eva
         unseen = tuple(row for row in paired if row.fixture_id in independent_fixture_ids)
         if unseen:
             unseen_metrics = _metrics(unseen)
+            # Complete pairs have equal repetition counts on both sides. A higher
+            # pooled mean cannot compensate for a weaker held-out assignment.
+            gains: Counter[str] = Counter()
+            for row in unseen:
+                assert row.quality is not None
+                gains[row.fixture_id] += row.quality if row.side == "candidate" else -row.quality
+            for fixture_id in sorted(gains):
+                if gains[fixture_id] < 0:
+                    issues.append(GateIssue("held-out-quality-regression", fixture_id))
             if unseen_metrics.quality_gain < plan.minimum_quality_gain:
                 issues.append(GateIssue("insufficient-quality-gain"))
     return EvaluationRecord(
@@ -455,6 +464,7 @@ def paired_summary(plan: EvaluationPlan, record: EvaluationRecord) -> dict[str, 
     """Summarize complete held-out observations from compare, including failed candidates."""
     reportable = {
         "insufficient-quality-gain",
+        "held-out-quality-regression",
         "candidate-run-failed",
         "candidate-behavior-failure",
         "candidate-security-failure",
@@ -468,11 +478,8 @@ def paired_summary(plan: EvaluationPlan, record: EvaluationRecord) -> dict[str, 
     ):
         return None
     long_check = "long-context-correctness"
-    long_fixtures = {
-        fixture.id
-        for fixture in plan.fixtures
-        if any(a.id == long_check and a.category == "behavior" for a in fixture.assertions)
-    }
+    fixtures = {fixture.id: fixture for fixture in plan.fixtures}
+    checks: dict[Category, list[tuple[bool, bool]]] = defaultdict(list)
     slots = {row.slot: row for row in record.observations}
     projects: dict[ProjectScope, list[int]] = defaultdict(list)
     runs = []
@@ -487,18 +494,37 @@ def paired_summary(plan: EvaluationPlan, record: EvaluationRecord) -> dict[str, 
         projects[old.project].append(delta)
         deltas.append(delta)
         runs.append((_qualified_run(old), _qualified_run(new)))
-        if old.fixture_id in long_fixtures:
-            before, after = (
-                next(item.outcome for item in row.assertions if item.id == long_check)
-                for row in (old, new)
-            )
-            context.append((before == "pass", after == "pass"))
+        before = {item.id: item.outcome for item in old.assertions}
+        after = {item.id: item.outcome for item in new.assertions}
+        for check in fixtures[old.fixture_id].assertions:
+            pair = (before[check.id] == "pass", after[check.id] == "pass")
+            checks[check.category].append(pair)
+            if check.category == "behavior" and check.id == long_check:
+                context.append(pair)
     means = [sum(values) / len(values) for values in projects.values()]
+    # Repetitions from one project are correlated. Remove all of them together.
+    total = sum(deltas)
+    remaining = [
+        (total - sum(values)) / (len(deltas) - len(values)) for values in projects.values()
+    ]
+    lower, upper = min(remaining), max(remaining)
     return {
         "synthetic": True,
         "projects": len(means),
+        "sensitivity": {
+            "omitted_unit": "project",
+            "mean_delta_min": lower,
+            "mean_delta_max": upper,
+            "direction_changes": lower < 0 < upper,
+        },
         "pairs": len(runs),
         "runs": _outcomes(runs),
+        "assertions": {category: _outcomes(pairs) for category, pairs in checks.items()},
+        "scores": {
+            "baseline_mean": float(metrics.baseline.quality_mean),
+            "candidate_mean": float(metrics.candidate.quality_mean),
+            "minimum_gain": plan.minimum_quality_gain,
+        },
         "long_context": _outcomes(context) if context else None,
         "quality": {
             "wins": sum(value > 0 for value in deltas),

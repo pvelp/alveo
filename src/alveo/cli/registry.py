@@ -10,6 +10,7 @@ from alveo.cli.power_authoring import app as power_authoring_app
 from alveo.cli.registry_authoring import app as registry_authoring_app
 from alveo.cli.registry_locks import app as registry_locks_app
 from alveo.cli.registry_portable import app as registry_portable_app
+from alveo.cli.team_library import install_team, library
 from alveo.registry import (
     load_builtin_catalog,
     load_builtin_power_catalog,
@@ -22,13 +23,27 @@ app.add_typer(registry_authoring_app, name="author")
 app.add_typer(registry_locks_app, name="locks")
 app.add_typer(power_authoring_app, name="powers")
 app.add_typer(registry_portable_app, name="portable")
+app.command()(library)
+app.command()(install_team)
 
 
 @app.command()
-def catalog(json_output: JsonOutput = False) -> None:
-    """List packaged roles, teams and declared Power profiles."""
+def catalog(
+    json_output: JsonOutput = False,
+    team: Annotated[
+        str | None,
+        typer.Option("--team", help="Inspect a team ID and its setup manifest fragment."),
+    ] = None,
+) -> None:
+    """List packaged definitions or inspect one team for reuse in setup."""
     try:
         inventory = load_builtin_catalog()
+        if team is not None:
+            view = inventory.portable_team(team)
+            if not json_output:
+                typer.echo("Use the team field in your setup manifest and preview with --dry-run.")
+            emit(view)
+            return
         power_catalog = load_builtin_power_catalog()
     except (OSError, ValueError) as exc:
         fail(exc)
@@ -53,6 +68,35 @@ def skill(directory: Path, json_output: JsonOutput = False) -> None:
     if not json_output:
         typer.echo("Skill metadata")
     emit(metadata.model_dump(mode="json", by_alias=True))
+
+
+@app.command("import-skill")
+def import_skill_command(
+    directory: Path,
+    store: Annotated[
+        Path, typer.Option(help="Existing owner-private directory for inert records.")
+    ],
+    sha256: Annotated[str, typer.Option(help="Expected lowercase SHA-256 of SKILL.md.")],
+    source: Annotated[str, typer.Option(help="Registry source ID supplied by the owner.")],
+    license: Annotated[str, typer.Option(help="Expected license ID from Skill frontmatter.")],
+    approve_plan: Annotated[str | None, typer.Option(help="Apply this preview digest.")] = None,
+) -> None:
+    """Preview or import one local text-only Skill without activating it."""
+    from alveo.registry.skill_import import import_skill
+
+    try:
+        emit(
+            import_skill(
+                directory,
+                store=store,
+                sha256=sha256,
+                source=source,
+                license=license,
+                approve_plan=approve_plan,
+            )
+        )
+    except (OSError, ValueError) as exc:
+        fail(exc)
 
 
 @app.command()

@@ -3,12 +3,118 @@
 Use these recipes for configuration, project recovery, run planning,
 the registry and local services. [Product overview](../README.md)
 
+## Inspect a portable team
+
+To register a tested preset directly, use the [local team library](team-library.md).
+For a custom manifest, inspect the packaged definitions first.
+
+```sh
+alveo registry catalog --json
+alveo registry catalog --team content-production --json
+```
+
+Inspect the members, required inputs, Skills and workflow. Copy the
+`team` selection into the new project's setup manifest and preview it.
+Each project supplies its own permissions and history. When resuming
+work, the coordinator considers existing specialists and independent
+tasks before suggesting additions. A code reviewer stays separate.
+Model recommendations require independently verified runtime settings.
+Without them ALVEO leaves the choice unset.
+
+For an existing group, see [adaptive staffing, required models and peer
+assistance](staffing.md). During delivery you can [follow local
+notifications](coordinator.md#get-local-notifications) or [request one
+action in Office](office.md#send-one-request-from-a-live-office).
+
+### Understand a stopped assignment
+
+The chat work order lists editable files, read-only context, non-goals,
+the test profile and expected evidence. ALVEO performs the checks.
+Reviewers should include the resulting line, impact and reproduction
+steps with each objection. A missing proof, disputed defect, incomplete
+review or critical finding stops the affected attempt for inspection.
+Line matching verifies the reference. Reproduce the reported behavior
+before deciding whether the finding is correct.
+
+Run `alveo team resume --json` in the project using its original store.
+The `watchdog` section distinguishes unconfirmed delivery, an observed
+turn, overdue work and unknown timing. Five minutes after the first
+running observation, check the original chat for progress. A long turn
+may still be healthy. Never repeat a dispatch solely because time passed.
+Corrections stay with their author. Temporary text workers require
+confirmed host isolation, capacity and a reviewed group.
+
+On return, the chat and `alveo team resume --decisions` use the same
+project code summary. Each recorded task in a group counts once. Verified
+includes applied work and fresh integrated proposals awaiting acceptance.
+The unresolved count includes incomplete checks and failed first replies.
+Future assignments are outside these counts. On a selection prompt, choose
+the original group and feature. A replacement suggestion after a confirmed
+failure requires fresh availability and a separate assignment approval.
+
+If the chat host is down, a coordinator can set `"host_unavailable":true`
+on the existing `team coordinate --chat` input, omitting cursor and threads.
+One pass completes eligible local checks and stops before a host action.
+On reconnect, reconcile pending receipts and refresh the original group.
+Never repeat an uncertain delivery. For ongoing, redacted owner alerts use
+`team resume --notify --quiet --watch`. The observer allows 30 seconds for
+an unconfirmed send and 180 seconds for a check before reporting silence.
+
+## Install the development CLI and project Skill together
+
+This local installation path uses one reviewed ALVEO wheel, a trusted
+uv installation, Python 3.13 and an existing offline uv cache for that
+interpreter. Use an absolute physical path without spaces for the wheel
+in this example. Obtain the expected SHA-256 independently. Run from
+the intended project directory with a trusted PATH.
+
+```sh
+uvx --offline --python 3.13 --from "alveo-cli @ file://$WHEEL#sha256=$SHA256" \
+  alveo install "$WHEEL" --sha256 "$SHA256" --interactive
+```
+
+Check the project, wheel digest and destination before agreeing. The
+installer creates a dedicated CLI under `~/.alveo-cli` and places the
+matching Skill at `.agents/skills/alveo/SKILL.md`. It never edits shell
+profiles. Use `~/.alveo-cli/bin/alveo` directly or include its bin
+directory in your PATH. Reopen the project in Codex and ask, for example,
+“ALVEO, build a portfolio with a technical blog. Show me the first step.”
+
+Omit `--interactive` for JSON including the complete Skill. An automation
+can submit the exact reviewed digest with `--approve-plan`. During an
+interrupted setup, keep all files. Repeat the preview to reuse a verified
+slot and finish adding a missing Skill. If the slot is incomplete, choose
+a fresh absolute `--destination` outside the project. A different existing
+Skill requires manual comparison. A new version goes through `alveo update`.
+
+### Continue a project
+
+The Skill passes the goal as JSON on stdin to `alveo start --chat`.
+The first preview includes proposed tools for a recognized stack. Pass
+`"profile": null` to skip automatic tool selection. A registered project
+returns a read-only checkpoint. Use the original private `--store` and an
+explicit `--feature` to resume a particular Spec Kit feature.
+
+For an approved milestone, `alveo team coordinate --resume` takes the
+original coordinator and group identifiers on stdin as one JSON object.
+It reads the cursor from the private journal. It can run approved local
+checks and stops at a fresh chat observation, reconciliation, or a patch
+for owner review. Never resend an uncertain request. Review the
+`context_checks` in the team status before handing off more work.
+See [CI repair](github.md#prepare-a-local-repair) for failed checks.
+
+To review shared-owner Evolution setup without changing trust, run
+`alveo learning check-transfer --same-owner --guide --root "$SOURCE" --store "$SOURCE_STORE" --target "$TARGET" --target-store "$TARGET_STORE"`.
+Follow the first reported prerequisite and repeat. The guide grants no
+rights and signs nothing.
+
 ## Start from a project chat
 
-Use the [development build](#install-from-a-local-checkout) for this
-workflow. Earlier builds support `alveo bootstrap guide --runtime codex`.
-If the global `alveo` lacks `start`, give Codex the absolute path of your
-trusted development executable. Use that same path for all ALVEO commands
+The [Core alpha.4 wheel](../README.md#install-with-uv) supports
+`alveo start --guide`, interactive setup and `alveo team resume`.
+Use the [development build](#install-from-a-local-checkout) for the
+0.3 features. If the global `alveo` lacks `start`, give Codex the absolute
+path of your trusted executable. Use that same path for all ALVEO commands
 in the chat, including status checks and continuations.
 After installation, open a new or existing project folder in Codex and ask
 in the current chat. No project Skill or hand-written manifest is required.
@@ -196,6 +302,44 @@ assignment group has its own preview and approval. You can ask an employee
 a question directly. Ask the coordinator “What is running, what changed
 and what needs my review?” to refresh status after you return.
 
+On the development build, ask “Continue with the current team.” The host
+checks the project, coordinator, bindings and latest turns before reusing
+idle chats. New chats can start together in capacity-limited waves. After
+an interrupted opening, reconcile each reserved call before requesting
+the missing roles. A separate greeting is unnecessary for an existing
+idle chat you explicitly attach. Its first Balanced assignment includes
+the role instructions. Fresh chats must confirm their greeting first.
+
+### Adaptive Balanced
+
+The development build chooses the path during the normal code preview.
+No new flag is needed. A small edit to one existing Python or web module
+with a test can use a compact work order. The preview reports
+`delivery.path` and `delivery.reason`. Larger scopes, groups, uncertain
+inputs and sensitive work use the full instructions. The reviewer also
+checks the actual change. Replacing tests, introducing risk or returning
+from repair triggers a deeper review. For Python, a focused review also
+requires a small function with an unchanged interface and straightforward
+control flow. A changed signature, a loop or a call ALVEO cannot resolve
+automatically selects the full review.
+
+Both paths require the approved scope, isolated tests, a separate reviewer,
+fresh integration tests and your decision on the final patch. Review
+duration and other recorded intervals are visible in [Office](office.md).
+The timing includes waits between recorded events.
+
+If you already know the exact replacement, you can save one author turn.
+On a host with [coordinator authorship](public-interfaces.md#adaptive-execution)
+enabled for this assignment, put just this sentence in the request file.
+
+> Replace `return 0` with `return 1` in `app.py`.
+
+ALVEO also accepts the Russian equivalent. The line must be unique in the
+selected Python or web module. The test file stays read-only. Check the
+path, line number and before/after text in the preview. After approval
+ALVEO prepares a private proposal and proceeds to checks. The reviewer
+still reads the change. Ambiguous changes follow the usual author route.
+
 For a registered project without a specification provider, try “Assign
 request.md to the backend developer.” Review the full outgoing text.
 Markdown requests send the file contents, while Spec Kit assignments send
@@ -304,6 +448,10 @@ for the pinned image and local Docker engine. This path also needs Git
 at `/usr/bin/git`. The app coordinates structured proposals. It cannot
 run arbitrary employee commands or authorize merging into the project.
 
+For several dependent groups see [reviewed milestones](coordinator.md#run-a-reviewed-milestone).
+Use the foreground coordinator for local waiting and the private journal
+for restart or withdrawal of authority.
+
 ### Coordinator protocol for Python changes
 
 All actions use `alveo team chat --store "$STATE"` and the current
@@ -339,6 +487,39 @@ test plan before approving the assignment digest. Save the returned
    `patch` and hash. Stop on `checking`, `blocked`, `exhausted`,
    `combined-failure`, changed inputs or uncertain effects. Never pass
    combined files to individual employees.
+
+With `post_review_repair`, a failed integration of one reviewed task
+can return `next=repair`. The chat coordinator automatically requests
+fresh host state and routes the failure to the original author. It spends
+the same repair allowance as an earlier failed test. The replacement needs
+passing checks, a new independent review and a new integration. No tests
+recorded, an uncertain outcome or a shared failure stops automatic routing.
+Previously approved groups keep their original behavior.
+
+### Report a bug before applying a patch
+
+In the coordinating chat, give one reproducible example, such as
+“A 200-word article takes two minutes when a letter uses a combining
+mark. Check the word counter again.” The coordinator prepares an isolated
+test and shows you the exact test, recipients, patch and repair allowance.
+
+For a host integration, send JSON on stdin to `alveo team chat` with
+`action` set to `regression`. Supply the original `coordinator`, `group`,
+current proposal `token`, its integration's `patch_sha256`, the existing
+test `path` and a complete replacement test file in `suite`. One task
+must have exactly one discoverable test file in the `web` or `unittest`
+profile. The suite can contain up to 4096 characters within the existing
+snapshot and message limits. The preview makes no changes. After approval,
+repeat the same input with `--approve-plan` and the preview digest.
+
+Only the isolated check substitutes the suite. A passing result keeps the
+patch pending. A confirmed failure invalidates the entire patch. With
+`next=repair`, continue the same group via `alveo team coordinate --chat`.
+The original author and reviewer receive the regression test. The coordinator
+reruns the original tests and the pinned regression, verifies affected
+dependencies in order and requests fresh review before a new integration.
+Unknown outcomes and exhausted attempts require operator attention.
+Application still requires a separate approval of the replacement patch.
 
 For **Guided** (`"mode":"guided"` or omitted in `assign`), use the
 following previews without `group` or `step`.
@@ -527,26 +708,31 @@ inputs and keep real production credentials outside the selected files.
 ## Install from a local checkout
 
 ```sh
-uv tool install .
+uv tool install --compile-bytecode .
 alveo --version
 alveo doctor --json
 alveo completion zsh
 ```
 
+The `--compile-bytecode` flag lets uv compile Python modules during installation
+to reduce first-launch work. The offline `alveo install` and `alveo update --wheel`
+commands already use it when staging a wheel.
+
 The CLI starts without a runtime, daemon, container or provider account.
 Journal and finance commands require a Python build linked against SQLite with the
 [WAL-reset fix](https://sqlite.org/wal.html#the_wal_reset_bug). A verified Python choice
 on Linux is uv 0.13.14 with CPython 3.13.18. Use
-`uv tool install --managed-python --python 3.13.18 .` to select this build explicitly.
+`uv tool install --compile-bytecode --managed-python --python 3.13.18 .` to select this build explicitly.
 Check the linked version with `alveo doctor --json`.
 
-Install a local wheel with `uv tool install ./dist/alveo_cli-0.1.0.dev0-py3-none-any.whl`
-after building it with `uv build`.
+After `uv build`, set `WHEEL` to the path of the wheel in `dist/` and run
+`uv tool install --compile-bytecode "$WHEEL"`.
 
 To install a reviewed Git revision from an existing clone, set `REPOSITORY` to
 its absolute path and `REVISION` to the approved full commit ID. With Git installed,
-run `uv tool install "git+file://${REPOSITORY}@${REVISION}"`. For an approved
-remote use `uv tool install "git+https://github.com/pvelp/alveo.git@${REVISION}"`.
+run `uv tool install --compile-bytecode "git+file://${REPOSITORY}@${REVISION}"`.
+For an approved remote use
+`uv tool install --compile-bytecode "git+https://github.com/pvelp/alveo.git@${REVISION}"`.
 The compatibility command for a local checkout is `pipx install --python python3.13 .`.
 Use one installation at a time on your PATH. For pipx removal run `pipx uninstall alveo-cli`.
 Initial installation needs Python 3.12 or newer and access to dependencies or a populated
@@ -988,6 +1174,15 @@ and schema for a separate, owner-private authority file. Place the reviewed
 Repeat with `--approve` and the preview's receipt ID to record a private review draft.
 The intake accepts structured non-executable procedure and routes uncertain material to review.
 
+For [applied Codex patches](daily-learning.md#learn-from-accepted-codex-work),
+`learning chat-lessons` reconstructs private suggestions from local test,
+review and application receipts. Use `--setup SOURCE_SHA` to preview
+incomplete authority templates. No model or transcript access is needed.
+
+Before reusing a private release, run `alveo learning check-transfer`.
+See [signed adoption and withdrawal](daily-learning.md#select-a-private-release-in-another-project)
+for independent owners and the explicit `--same-owner` option.
+
 Use `alveo learning evolution context --store STATE` to obtain the grant schema for pinned
 AI-DLC and Collaborative AI-DLC captures. Provision `evolution-authority.json` in the same private
 journal. Use `learning evolution capture --store STATE --authority-sha256 DIGEST` to preview a
@@ -1026,6 +1221,12 @@ Skill or Power version, its evaluation baseline, and separate Ed25519 keys for t
 grader, human approver, and release service. With the optional `registry` install extra,
 `skills preview` emits the bytes for signing and `skills apply` verifies the 64-byte detached
 signature. Use `skills inspect` to check the private release or withdrawal status.
+
+New chat lesson templates select `review_mode: operator`. The reviewer signs
+the technical assessment and the grader signs the comparison. The user of
+ALVEO signs the [final review](daily-learning.md#sign-the-final-review-as-the-alveo-operator)
+once. Add `--summary --evidence FILE` to the review preview to inspect
+the exact version and comparison. Transfer still needs a separate decision.
 
 ### Adopt a reviewed Skill or Power in another project
 
@@ -1684,7 +1885,7 @@ declarations. Preview grants no permissions.
 
 ### Inspect or stage a locked registry bundle
 
-Use the `registry` install extra for Ed25519 verification (`uv tool install '.[registry]'`
+Use the `registry` install extra for Ed25519 verification (`uv tool install --compile-bytecode '.[registry]'`
 from a checkout). An owner-provisioned trust document pins the exact bundle lock and any
 dependency provenance. A signed lock also needs the trusted public key and the detached
 signature over the raw lock bytes. See the [bundle intake format](bundle-intake.md).
@@ -1870,3 +2071,313 @@ until independent verification and acceptance.
 - [Accept a verified patch](accept.md)
 - [Link a Spec Kit task to a GitHub issue or pull request](github.md)
 - [Improve a Skill and reuse a signed release](daily-learning.md)
+
+## Efficient team workflows in the development build
+
+In the coordinator chat, ask “Give the next two independent fixes to
+one developer. Show me the shared message first.” For eligible Spec Kit
+tasks ALVEO previews the shared context, recipient and editable files.
+Approve only if that developer may see both tasks. One reply carries all
+proposals. Each change still gets its own tests and independent review.
+The coordinator offers the integrated patch for your decision.
+
+For example, the host can extend a fresh Balanced assignment with this
+fragment. Supply the actual coordinator, feature and roster snapshots.
+Both tasks must be ready in the same parallel wave. Each must name the
+files it changes.
+
+```json
+{
+  "group_author": true,
+  "assigned": {"T001": "backend", "T002": "backend"},
+  "code": {
+    "T001": {"editable": ["fare.py"], "context": ["test_fare.py"]},
+    "T002": {"editable": ["stops.py"], "context": ["test_stops.py"]}
+  }
+}
+```
+
+Ask “What verified work can we continue?” for a compact response.
+The host can request `{"action":"status","memory":true}` over the chat
+protocol. Check full status for holds or missing inputs. If a review
+only lacks a source excerpt, the coordinator can ask permission to
+request it once from the same reviewer. The original findings stay fixed.
+
+To inspect a third-party Skill, use the [local import walkthrough](../specs/022-efficient-teams/evidence/import.md).
+A reviewed import stores a private inactive record. It does not install
+the Skill into a chat client or grant tools.
+
+### Review independent changes from chat
+
+Ask “Let QA and Quality Reviewer check the two independent changes in
+parallel. If a review stops for missing context, allow one more look.”
+Use this only when both roles are already attached to distinct idle
+chats and neither authored work in this group. A single reviewer is still
+the default. ALVEO always checks the proposed revision before requesting
+review. Sensitive changes, edits to tests and repairs get full review.
+
+For hosts, add these options to a fresh Balanced Spec Kit assignment with
+explicit disjoint code scopes and at least two ready independent tasks.
+
+```json
+{"parallel_review": true, "review_recovery": true}
+```
+
+The two options are independent. The preview binds the task-to-thread
+map under `operation.grant.reviewers`. Check the map before confirming.
+Have the coordinator continue with `team coordinate --chat`. It can
+return two review calls at once. Send only the fresh reservations, once
+each. A busy reviewer keeps their assignment. Record every reply,
+including failures. If delivery is uncertain, reconcile first.
+
+The recovery option also works with a single reviewer. An explicit
+`incomplete-review` stop with `reassess: true` permits one additional
+full assessment for the entire group, on the same thread and passing
+revision. It restores the goal, source, changes and recorded test result.
+A missing finding proof, changed activity, unknown delivery, critical
+issue or repeated stop requires intervention. Referencing a missing
+excerpt still uses its separate approval. Neither option grants tools,
+applies a patch or marks a task complete.
+
+### Use a prior decision in a new review
+
+Ask the coordinator “Apply the discount from T001. Show the reviewer
+the original rule.” In the earlier task, mark one short rule on its
+own line or after a sentence. For example, `Decision: Members save 17
+cents per trip.` Keep the entire fact in one sentence, without abbreviations.
+`Remember for later:`, `Решение:` and `Запомнить на будущее:` also work.
+
+For a new single-task Balanced assignment add `"review_from": "T001"`
+for a source in the same Spec Kit feature, or `"review_from": "rules.md"`
+for an earlier standalone request. The source must have passed tests,
+independent review by the same reviewer and integration. A checked Spec Kit
+row is usable if the original task summary was pinned and still matches.
+The source is an earlier assignment, never an arbitrary file or chat log.
+
+Review the exact sentence and recipient under `review_context` before
+approving the group. The reviewer gets that sentence during the review
+and any authorized reassessment. For repairs the author gets locations
+without reviewer prose. If the source changes, preview a new assignment.
+Missing or ambiguous decisions require clarification.
+
+The `team` preview lists participants, route and reason for this assignment.
+A capable host can offer isolated coordinator authorship. ALVEO chooses a
+unique exact edit locally, isolated authorship for eligible small changes,
+or a specialist for uncertain work. The independent reviewer remains.
+The roster stays available for later work.
+
+### Check one example before review
+
+For a single fresh Balanced assignment, add `"behavior_checks": true`
+to verify a literal requirement such as `Example: double(2) returns 4.`.
+Use one existing root Python module with one function and read-only
+unittest files containing literal assertions. The first adapter supports
+integers and booleans. It does not interpret arbitrary natural language.
+
+For a named fixed adjustment, the earlier task might contain
+`Decision: The agreed Amber member discount is 17 cents per trip.`
+The next objective could be `Apply the earlier Amber member discount
+when member is true. Subtract the agreed fixed amount once.`
+Add both fields to the assignment:
+
+```json
+{"review_from": "auto", "behavior_checks": true}
+```
+
+Discovery examines up to 32 eligible marked decisions. If the name is
+ambiguous, use an explicit source after checking it. The preview shows
+the selected source, reviewer, exact example and expected test counts.
+Approve only if the expected result follows from the requirement.
+A matching typed public assertion needs no added test. Otherwise ALVEO
+runs one additional assertion in isolation during testing and integration.
+The reviewer gets the example and result on the checked revision.
+A failing example prevents review. Conflicting or unsupported inputs
+stop the preview. Neither the test suite nor the patch gains a new file.
+
+### Understand an incomplete review
+
+The coordinator can report a short `gap` code when a reviewer stops.
+
+| Code | What to check |
+|---|---|
+| `missing-rule` | Identify the approved business decision. |
+| `missing-example` | Supply an example with inputs and an expected result. |
+| `conflicting-evidence` | Resolve discrepancies between the requirement and its tests. |
+| `insufficient-coverage` | Check an additional branch, boundary or regression. |
+| `unspecified` | No specific reason was provided. Avoid guessing. |
+
+Only the existing recovery grant can permit another assessment. A gap
+description on its own cannot trigger another message.
+
+### Recover a coverage gap
+
+For a new Balanced group, ask “show optional testing suggestions separately
+and identify exactly what blocks review”. The coordinator sets
+`"evidence_review": true` in the assignment. A recommendation is visible
+as `advice` after explicit approval. A coverage stop identifies a
+`scenario` with a condition, changed file and resulting line. A specific
+defect still requires a finding. Reviewers remain independent.
+
+On eligible small Python edits the reviewer also sees verified literal
+checks. A passing example documents what ran. It does not prove that the
+entire requirement holds. Check the proposed locations before acting.
+
+Ask the coordinator to “run compatible checks together and try a second
+example if the reviewer needs more coverage”. For a fresh single Balanced
+assignment with a named adjustment, the corresponding options are
+
+```json
+{"review_from":"auto","behavior_checks":true,"combined_checks":true,
+ "review_recovery":true,"coverage_recovery":true,"repair_limit":0}
+```
+
+Check both examples and the two expected counts in the preview. The
+reserve is conditional. Only an explicit `insufficient-coverage` stop
+can trigger a new run with the second assertion. After a pass, the same
+reviewer can reassess the same revision once. Integration repeats all
+activated checks. A failed assertion, a different gap or a second stop
+requires intervention. No further author turn is allowed.
+
+With `evidence_review` enabled, recovery requires a distinct branch.
+The first supported condition is `zero-floor` for a named discount
+with a verified zero baseline and an explicit nonnegative result.
+Only a matching scenario can trigger the approved check. Omit recovery
+when no such branch is available. The reviewer can still identify a gap.
+
+For just one test invocation per stage, use `combined_checks` together
+with `behavior_checks` and omit the recovery options. Existing grants
+keep their original checks.
+
+### Start review while another author works
+
+For exactly two independent assignments with different authors, separate
+reviewers and no shared files, request `parallel_review` and `overlap`
+together. Confirm the role map and scopes in the preview. With a confirmed
+running author, the coordinator can test and send the other proposal for
+review. It waits for both tasks before integration. Keep the usual
+review waves if the tasks share even a read-only interface.
+
+### Reproduce a defect before a repair
+
+Ask your coordinator to check an example if the reviewer requests changes.
+For instance, “If the reviewer finds a defect, check that mixed booking
+pairs merge correctly. Allow one repair and show the result.”
+
+For an existing Balanced assignment preview, request a fresh plan with
+the following fields before approval.
+
+```json
+{
+  "evidence_review": true,
+  "repair_limit": 1,
+  "repair_check": "busy([(1, 3), [3, 5]]) == [(1, 5)]"
+}
+```
+
+Select one standalone top-level Python module and read-only test files
+with the unittest profile. Use one function call compared for equality
+with literal data. No arbitrary statements, nested calls or reviewer code.
+Review the generated suite and digest. After an independent change request
+the approved advance flow runs the example in isolation. Only a verified
+assertion failure enables this repair. The example runs again on the fix
+and at integration. The reviewer must approve the new revision. A regular
+public-test failure follows the normal repair path. An inconclusive probe
+blocks dispatch. Review the current journal before planning again.
+
+For a new Balanced auto-group, use the matching `availability.reuse` in
+`alveo team resume --availability` to skip a redundant roster check.
+Use fresh observations, compare plan IDs and retain runtime preflight.
+For approved overlap, follow the suggested test or review through
+`alveo team coordinate --chat` while the independent author is still running.
+
+### Let the coordinator size a Balanced change
+
+In chat, ask “Group the small edits where possible and show me who will
+work on them.” Identify the existing files the team may read and edit.
+For a registered Spec Kit project the host can add this selection to
+`team resume --availability` with Balanced mode, the feature, current
+coordinator and fresh thread observations.
+
+```json
+{
+  "code": {
+    "T001": {"editable": ["app.py"], "context": ["test_app.py"]},
+    "T002": {"editable": ["other.py"], "context": ["test_other.py"]}
+  }
+}
+```
+
+Select at most three ready tasks. The host merges the returned
+`availability.assignment` into the matching Balanced assign preview.
+It compares the plan IDs before showing the complete request for approval.
+Each task still needs its own checks and review. A file mentioned in a
+task alone grants no permission to read it.
+
+For independent new files the optional `availability.pipeline` plan
+provides parallel review settings and a separate plan ID. The host can
+offer that preview when two authors and two reviewers are available.
+Only a fresh approval enables the overlap. At 60 seconds a running
+code turn gets a progress reminder. At five minutes reconcile the
+original receipt. A late reply must still match that turn. Never resend
+a task just because it is taking longer.
+
+### Compare operator effort in Office
+
+The optional paired input to `office --measurements` accepts an
+`attention` field on a direct or Balanced attempt. The example below
+replaces that attempt's manual activity counters and `human_ms`.
+
+```json
+{
+  "attention": {
+    "setup_ms": 20000,
+    "events": [
+      {"kind": "approval", "start_ms": 3000, "end_ms": 7000},
+      {"kind": "wait", "start_ms": 7000, "end_ms": 30000},
+      {"kind": "question", "start_ms": 30000, "end_ms": 40000},
+      {"kind": "work", "start_ms": 40000, "end_ms": 49000}
+    ]
+  }
+}
+```
+
+Supply ordered, non-overlapping offsets in milliseconds from the same
+attempt start. Split active work at the end of setup. Count one
+intervention per command, question, approval or correction using the
+singular event names. Use `work` for other active time and `wait` only
+for observed waiting. Gaps are unclassified. The example records 4 s of
+setup activity, 19 s of delivery activity and 23 s of waiting. If supplied,
+manual totals must agree. Omit attention when only aggregate counts are
+known. An empty list means no activity observed in a tracked attempt.
+The report includes coverage and totals for tracked attempts only.
+No chat history, global activity tracker or background collection is needed.
+
+### Require known examples before review
+
+Ask the coordinator “Keep mixed booking pairs working on every change to
+app.py. Show me the expected result before starting.” For a new Balanced
+assignment with one editable top-level Python module and read-only tests,
+include these fields in the assignment preview.
+
+```json
+{
+  "evidence_review": true,
+  "repair_limit": 1,
+  "required_checks": ["busy([(1, 3), [3, 5]]) == [(1, 5)]"]
+}
+```
+
+Approve only after checking the generated tests and the recipients.
+Each example runs in isolation before review, again after a repair and at
+integration. A confirmed failure can return the task to its original
+author once. An inconclusive run blocks delivery. Each successful fix
+still needs independent review and separate owner acceptance.
+
+For a later task on this module, add `"use_known_checks": true` to
+include project examples that failed before a verified, reviewed and
+applied fix. You may omit the explicit list when eligible history exists.
+The preview stops on an empty selection, conflicting examples or more
+than four checks. Select a smaller explicit list after reviewing the
+conflict. Examples remain local until included in a fresh authorized
+assignment. The older `repair_check` option only activates after a review
+objection. It cannot be combined with required examples.

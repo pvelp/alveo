@@ -69,7 +69,7 @@ python -m pytest -q tests/acceptance/test_documentation.py \
 
 ## Candidate verification
 
-The checkout based on the private baseline revision includes
+The checkout based on `c701f804eca59e4d58c5ab3df12c2571ac9d81fc` includes
 uncommitted changes. The integrated source fingerprint is
 `7e32d60aadc914e8af2c043243549e925eea692b2ecced36d684ee6fd085c3c4`.
 This local build keeps the development version 0.1.0.dev0. It has no

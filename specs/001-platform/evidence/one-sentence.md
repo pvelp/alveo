@@ -3,7 +3,7 @@
 On 2026-12-15, the [ADR-050](../../../docs/project/adr.md#adr-050--daily-project-delivery-in-three-parallel-tracks)
 checks covered T026–T028 on macOS ARM64, Python 3.13.8, uv 0.11.7 and
 pytest 9.2.0. The development checkout contained local changes over
-the private development baseline. This was a targeted check.
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc`. This was a targeted check.
 
 ## Interaction
 

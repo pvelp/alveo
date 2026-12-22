@@ -13,7 +13,7 @@ from alveo.storage import supports_fixed_wal
 pytestmark = pytest.mark.skipif(not supports_fixed_wal(), reason="Requires fixed SQLite WAL")
 
 
-def power_fixture(tmp_path):
+def power_fixture(tmp_path, *, operator=False):
     service, _, keys, feed, draft = docker_candidate(tmp_path / "source")
     source = RegistryLifecycle(feed.root, feed._store.location[0])
     inputs, _ = bundle(tmp_path, "1.0.0", signed=True, power=True, dependency_license="MIT")
@@ -23,6 +23,8 @@ def power_fixture(tmp_path):
     receipt = submit(service.candidates, proposal)
     assert receipt.procedure is not None
     policy = service.load().model_copy(update={"kind": "power"})
+    if operator:
+        policy = policy.model_copy(update={"review_mode": "operator"})
     service.load = lambda: policy
     packet = evidence(receipt, feed.scope)
     fixtures = []
@@ -40,7 +42,7 @@ def power_fixture(tmp_path):
         }
     )
     packet = rebind(packet, plan)
-    transition(service, keys, receipt, "review")
+    transition(service, keys, receipt, "assess" if operator else "review")
     return service, keys, receipt, packet, inputs, source, before
 
 
@@ -49,9 +51,12 @@ def rebind(packet, plan):
     return packet.model_copy(update={"plan": plan, "observations": rows})
 
 
-def test_power_requires_reviewed_dependency_on_both_sides(tmp_path, owner):  # noqa: F811
-    service, keys, receipt, packet, inputs, source, before = power_fixture(tmp_path)
-    for action in ("evaluate", "approve", "promote"):
+@pytest.mark.parametrize("operator", [False, True])
+def test_power_requires_reviewed_dependency_on_both_sides(tmp_path, owner, operator):  # noqa: F811
+    service, keys, receipt, packet, inputs, source, before = power_fixture(
+        tmp_path, operator=operator
+    )
+    for action in ("evaluate", "review" if operator else "approve", "promote"):
         transition(service, keys, receipt, action, packet if action == "evaluate" else None)
     target = RegistryLifecycle(*owner)
     resolver, key = coordinator(service, target)

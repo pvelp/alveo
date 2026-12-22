@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import sqlite3
+import sys
 from pathlib import Path
 from typing import Annotated, TextIO
 
@@ -29,6 +30,12 @@ def office(
     watch: Annotated[
         bool, typer.Option("--watch", help="Refresh a private sibling JSON file until Ctrl-C.")
     ] = False,
+    measurements: Annotated[
+        bool,
+        typer.Option(
+            "--measurements", help="Include anonymous paired JSON from stdin in the HTML."
+        ),
+    ] = False,
     snapshot: Annotated[
         bool,
         typer.Option("--snapshot", help="Also write a private snapshot for switching projects."),
@@ -42,6 +49,16 @@ def office(
         or sum((demo, watch, snapshot)) > 1
     ):
         fail(ValueError("Choose --store [--watch | --snapshot] or --demo and a new HTML file."))
+    metrics = None
+    if measurements:
+        from alveo.ui.measurements import measurements as summarize
+
+        try:
+            if demo or sys.stdin.isatty():
+                raise ValueError
+            metrics = summarize(sys.stdin.buffer.read(4_194_305))
+        except (ValueError, RecursionError, OSError):
+            fail(ValueError("Supply valid anonymous measurement pairs on stdin with --store."))
     try:
         feed = (
             snapshots(root, store, watch, feature=feature)
@@ -54,7 +71,7 @@ def office(
             raise FileExistsError
         if watch:
             data["session"] = secrets.token_hex(16)
-        page = render(data)
+        page = render({**data, "measurements": metrics} if metrics else data)
         with _new(output) as file:
             file.write(page)
         typer.echo(f"Open {output} in your browser. This is a local snapshot.")

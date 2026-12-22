@@ -167,6 +167,16 @@ def _require_current(binding: AidlcSpecBinding) -> None:
         raise RegistryError("The selected canonical task binding is stale.")
 
 
+def practice_requirements(names: tuple[str, ...]) -> tuple[list[str], list[str]]:
+    """Describe the exact existing capability and check set without granting it."""
+    required = {"files", "skills"}
+    checks: set[str] = set()
+    for name in names:
+        required.update(_PRACTICES[name].tools)
+        checks.update(_PRACTICES[name].checks)
+    return sorted(required), sorted(checks)
+
+
 def superpowers_profile(
     report: CapabilityReport, binding: AidlcSpecBinding | None = None
 ) -> dict[str, object]:

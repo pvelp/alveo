@@ -2,7 +2,7 @@
 
 On 2026-12-15, 213 tests passed in 54.75 seconds on macOS ARM64,
 Python 3.13.8 and uv 0.11.7. The local checkout includes edits over
-the private development baseline. This is focused evidence for
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc`. This is focused evidence for
 [FR-005-034 and FR-005-035](../spec.md#us2--coordinating-successive-waves).
 
 ```sh
@@ -101,3 +101,38 @@ For FR-005-034, the readiness and forecast test reproduced premature scheduling
 for an abbreviated task range, an owner signoff and a possessive approval.
 All three cases failed before the fix. After treating these forms as manual
 gates, all 53 tests in `tests/integration/test_coordinator_waves.py` passed.
+
+## First-wave decision on resume
+
+2026-12-18 · T056 · FR-005-034
+
+A real project returned an empty ready list and a generic dependency
+message even though its next row required an owner decision. Five tests
+first reproduced this behavior. The coordinator now uses the same
+forecast as the scheduler for the leading hold. It distinguishes a
+manual prerequisite, missing reference, cycle and serial ordering error.
+When another blocker or context issue also needs attention, general
+inspection remains the next step. No task prose is interpolated.
+
+After the owner accepted the previous work, a read-only resume against
+the project showed a manual hold with the correct task identifier.
+The next action and decision both requested confirmation of the
+prerequisite. No assignment was created, the checklist stayed open,
+and there were no pending worker calls.
+
+On macOS 26.6.2 arm64, Python 3.13.8 and pytest 9.2.0, all 58 coordinator
+wave tests passed in the 338-test focused run. The new cases check both
+languages, text and JSON output, no task text exposure, no proposals
+and unchanged canonical and journal state. Existing explicit-assignment
+denials also passed.
+
+```sh
+UV_OFFLINE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 .venv/bin/python -m pytest -p no:cacheprovider -q \
+  tests/integration/test_coordinator_waves.py
+```
+
+| Reviewed input | SHA-256 |
+|---|---|
+| Coordinator | `db48f8ea4f2ffb33e62bcfb8fa89de50b2dabc16b3a32ef74465020784fd4ff3` |
+| Planning | `44fb4a47952bf22dbbb1b8ba2ec96dbb5ffe1445cd550bbd42abd5436a79c70b` |
+| Wave tests | `a9e206ddecbe6f274c6472fd20650171a6db72c1fa4236f68f2a974ee8684f00` |

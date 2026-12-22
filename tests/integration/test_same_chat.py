@@ -128,6 +128,7 @@ def test_pending_and_returned_stale_task_stay_with_the_original_role(tmp_path):
     assert issue["signal"] == "stale-input"
     assert report["context_health"]["backend"] == "attention"
     assert report["recovery"]["backend"]["task"] == "change.md"
+    assert report["context_checks"]["backend"]["reason"] == "stale-input"
     assert (issue["role"], issue["task"]) == ("backend", "change.md")
     assert "same chat" in run(p)
     assert call(p) == before
@@ -145,6 +146,7 @@ def test_pending_and_returned_stale_task_stay_with_the_original_role(tmp_path):
     assert result(p, fresh, "Revised proposal", LATER)["state"] == "review"
     assert view(p)["context"] == [] and call(p)["members"] == before["members"]
     assert view(p)["context_health"]["backend"] == "clear" and not view(p)["recovery"]
+    assert view(p)["context_checks"]["backend"]["reason"] == "recovered"
 
 
 @pytest.mark.parametrize(
@@ -293,3 +295,22 @@ def test_checked_older_turn_cannot_clear_a_newer_direct_conversation(tmp_path):
     assert view(p, "--check-turn", body=check)["context_health"]["backend"] == "unknown"
     check["marker"] = None
     assert view(p, "--check-turn", body=check)["context_health"]["backend"] == "attention"
+
+
+def test_proactive_check_distinguishes_direct_activity_from_task_failure(tmp_path):
+    p = site(tmp_path)
+    bind(p)
+    assert view(p)["context_checks"]["backend"]["reason"] == "unverified"
+    (op,) = approve(p, assign(p))["calls"]
+    assert view(p)["context_checks"]["backend"]["reason"] == "unconfirmed"
+    result(p, op, "Private proposal")
+    assert view(p)["context_checks"]["backend"]["reason"] == "current"
+    call(p, {"action": "observe", "thread": thread(p, DEV, LATER)})
+    before = call(p)
+    report = view(p)
+    check = report["context_checks"]["backend"]
+    assert check["reason"] == "activity"
+    assert "same chat" in check["next"] and check["next"] in run(p)
+    assert not report["context"] and not report["recovery"]
+    assert call(p) == before and not report["accepted"]
+    assert not any(private in str(check) for private in (DEV, LATER, "Private", "change.md"))

@@ -11,6 +11,7 @@ import stat
 import subprocess
 import time
 from dataclasses import dataclass
+from functools import lru_cache
 from importlib.resources import files as resources
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -94,14 +95,19 @@ PACKAGES = (
 )
 
 
+@lru_cache(maxsize=1)
+def _lock(text: str) -> tuple[Package, ...]:
+    """Share only immutable definitions from the exact packaged lock contents."""
+    return tuple(Package(row["name"], row["version"], row["sha512"]) for row in json.loads(text))
+
+
 def packages(profile: str) -> tuple[Package, ...]:
     if profile == "web":
         return PACKAGES
     if profile not in (*FRONTENDS, "browser"):
         raise ValueError("Select web, react or next.")
     path = resources(__package__).joinpath("frontend.lock.json")
-    locked = json.loads(path.read_text(encoding="utf-8"))
-    pins = {row["name"]: Package(row["name"], row["version"], row["sha512"]) for row in locked}
+    pins = {p.name: p for p in _lock(path.read_text(encoding="utf-8"))}
     browser = pins.pop("playwright-core")
     if profile == "browser":
         return (browser,)

@@ -73,7 +73,7 @@ upstream checkout and runtime, and the local Compose startup opt-in.
 Provider opt-ins were absent. All skips are confined to live cases.
 
 The [per-file measurements](integrated-journeys.json) bind the current
-working copy over the private baseline revision by content.
+working copy over `c701f804eca59e4d58c5ab3df12c2571ac9d81fc` by content.
 Counts overlap between groups. The final row is the workspace regression.
 
 | Local group | Passing checks |

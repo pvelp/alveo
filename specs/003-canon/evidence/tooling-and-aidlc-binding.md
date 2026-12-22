@@ -53,7 +53,7 @@ The protocol case requires the pinned [Spec Kit environment](../../../.specify/t
 On 2026-12-12, the focused suite passed 19 tests. The full suite with local loopback
 available passed 1,056 tests without skips on macOS ARM64, CPython 3.13.8, SQLite
 3.54.1 and uv 0.11.7. Ruff lint, Ruff format, strict mypy and the Sidecar schema check
-passed. The base revision was the private baseline revision.
+passed. The base revision was `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 The SHA-256 below identifies the changed source, tests and fixture bytes in the verified
 worktree.
 

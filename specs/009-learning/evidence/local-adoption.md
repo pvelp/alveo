@@ -2,7 +2,7 @@
 
 [T005 and T007](../tasks.md) cover [FR-009-005 and FR-009-007](../spec.md).
 The working tree was tested on 2026-12-12 over base
-the private baseline revision on macOS ARM64 with CPython 3.13.8,
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc` on macOS ARM64 with CPython 3.13.8,
 SQLite 3.54.1, uv 0.11.7, cryptography 51.0.1 and pytest 9.2.0.
 
 ## Scope of verification

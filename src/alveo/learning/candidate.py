@@ -10,6 +10,7 @@ from pydantic import StringConstraints
 from alveo.bootstrap.project import _lock_project, registered_manifest
 from alveo.config.loader import decode_document
 from alveo.config.models import ConfigModel
+from alveo.learning.chat_lessons import ChatLesson, verified_lesson
 from alveo.learning.experience import (
     ExperienceJournal,
     ExperienceRecord,
@@ -78,6 +79,17 @@ class _Stored(ConfigModel):
     policy_revision_sha256: str
     input_sha256: str
 
+    @property
+    def cause(self) -> str:
+        """Bind journal writes and historical replay to the same original evidence."""
+        if not self.sources:
+            raise CandidateError("Missing candidate provenance.")
+        if any(ref.event_id.startswith("chat-") for ref in self.sources):
+            if len(self.sources) != 1:
+                raise CandidateError("Select exactly one applied integration.")
+            return self.sources[0].event_id.removeprefix("chat-")
+        return _capture_id(self.registration_instance, self.sources[0].event_id)
+
     def identifier(self, actor_id: str) -> str:
         return "candidate-" + _digest([actor_id, self.model_dump(mode="json")])
 
@@ -141,10 +153,19 @@ class CandidateJournal:
         if current_consent != consent or _digest(asdict(current_policy)) != policy_sha256:
             raise CandidateError("The candidate authority changed during preparation or review.")
 
+    def _chat_source(self, refs: tuple[SourceRef, ...]) -> ChatLesson | None:
+        if not any(ref.event_id.startswith("chat-") for ref in refs):
+            return None
+        if len(refs) != 1:
+            raise CandidateError("Select exactly one applied integration.")
+        return verified_lesson(self._feed, refs[0])
+
     def _sources(self, refs: tuple[SourceRef, ...]) -> tuple[ExperienceRecord, ...]:
         feed = self._feed
         records = []
         for ref in refs:
+            if ref.event_id.startswith("chat-"):
+                raise CandidateError("Discovery requires a scheduler source.")
             event = feed._store.get_event(feed.scope, _capture_id(feed._instance, ref.event_id))
             if event is None:
                 raise CandidateError("A captured, independently accepted source is required.")
@@ -305,7 +326,10 @@ class CandidateJournal:
             )
             if len({ref.event_id for ref in refs}) != len(refs):
                 raise CandidateError("One source event cannot identify competing evidence.")
-            records = self._sources(refs)
+            lesson = self._chat_source(refs)
+            if lesson and draft != lesson.draft(draft.license, draft.attribution):
+                raise CandidateError("Use the exact procedure derived from this integration.")
+            records = () if lesson else self._sources(refs)
             private = self._private_terms(records)
             try:
                 reasons, procedure = screen(draft, private)
@@ -367,7 +391,7 @@ class CandidateJournal:
                     actor_id=self._principal.actor_id,
                     kind=_KIND,
                     correlation_id="learning-candidates-" + feed._instance,
-                    causation_id=_capture_id(feed._instance, refs[0].event_id),
+                    causation_id=saved.cause,
                     payload=saved.model_dump(mode="json"),
                 ),
             )
@@ -400,10 +424,12 @@ class CandidateJournal:
             or saved.policy_revision_sha256 != policy_sha256
             or saved.identifier(row.actor_id) != receipt_id
             or not saved.sources
-            or row.causation_id != _capture_id(feed._instance, saved.sources[0].event_id)
+            or row.causation_id != saved.cause
         ):
             raise CandidateError("The saved candidate binding requires a fresh review.")
-        self._sources(saved.sources)
+        lesson = self._chat_source(saved.sources)
+        if not lesson:
+            self._sources(saved.sources)
         procedure = None
         if saved.procedure_id is not None:
             body = feed._store.get_event(feed.scope, saved.procedure_id)
@@ -425,6 +451,11 @@ class CandidateJournal:
                 ) from None
             if _digest(procedure.model_dump(mode="json")) != saved.input_sha256:
                 raise CandidateError("The candidate procedure failed its integrity check.")
+            if lesson:
+                draft = lesson.draft(procedure.license, procedure.attribution)
+                reasons, expected = screen(draft, self._private_terms(()))
+                if reasons or expected != procedure:
+                    raise CandidateError("The chat procedure requires a fresh review.")
             if not self._licensed(saved.sources, procedure.license, procedure.attribution):
                 raise CandidateError("The source rights changed. A fresh review is required.")
         self._recheck_authority(consent, policy_sha256)

@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "alveo": {
+      "command": "/absolute/trusted/alveo",
+      "args": [
+        "sidecar",
+        "mcp",
+        "--config",
+        "/private/example/server.json",
+        "--token-file",
+        "/private/example/token",
+        "--workforce"
+      ]
+    }
+  }
+}

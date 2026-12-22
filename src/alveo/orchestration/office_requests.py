@@ -1,4 +1,4 @@
-"""Constrain an untrusted, offline office selection to a Guided preview."""
+"""Validate offline office selections against private coordinator records."""
 
 import re
 from pathlib import Path
@@ -10,7 +10,7 @@ from alveo.config.models import ConfigModel, StableId
 from alveo.context.request import CHAT_REQUEST_LIMIT
 from alveo.orchestration.advisor import Digest
 from alveo.orchestration.chat_events import ChatLog
-from alveo.orchestration.chat_protocol import Assign, Board, Claim, HostId, Thread
+from alveo.orchestration.chat_protocol import Assign, Board, Claim, HostId, ProjectId, Thread
 from alveo.orchestration.project_chats import _coordinate
 from alveo.orchestration.runs import _digest, plan_run
 from alveo.providers.specs.speckit import SpecKitContext
@@ -112,6 +112,24 @@ class OfficeChat(ConfigModel):
     request: ChatChoice
     coordinator: HostId
     threads: list[Thread] = Field(min_length=1, max_length=32)
+
+
+class ChatMetadata(ConfigModel):
+    """An authenticated coordinator supplies these fields separately from the page."""
+
+    id: HostId
+    projectId: ProjectId
+    hostId: Literal["local"]
+    cwd: str
+    archived: bool
+    status: Literal["active", "idle"]
+    turn: HostId | None = None
+
+
+class OfficeTarget(ConfigModel):
+    request: ChatChoice
+    coordinator: HostId
+    target: ChatMetadata
 
 
 def chat_pins(
