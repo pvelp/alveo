@@ -46,7 +46,7 @@ On 2026-12-12, 52 focused tests passed on macOS ARM64, CPython 3.13.8, SQLite 3.
 and uv 0.11.7. The full suite with local loopback available passed 1,068 tests without
 skips. Ruff lint and format, strict mypy and the Sidecar schema check passed.
 
-The base revision was the private baseline revision. This digest covers the
+The base revision was `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`. This digest covers the
 changed first-use implementation and tests in the verified worktree.
 
 ```sh
@@ -91,7 +91,7 @@ Configured budget metrics require a known package bound within the approved ceil
 The project ceiling applies to each attempt. The existing scheduler accounts for
 cumulative reservations and usage separately.
 
-The tested checkout was based on the private baseline revision.
+The tested checkout was based on `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 Reproduce the reviewed source and specification digest with
 
 ```sh

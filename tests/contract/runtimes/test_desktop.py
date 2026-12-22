@@ -263,3 +263,67 @@ def test_desktop_update_invalidates_approval_even_for_same_script(app, listener)
     assert sum(method == "POST" for method, *_ in listener.calls) == 1
     update("0.90.0")
     assert not desktop.probe()["supported"]
+
+
+def _version(app, version):
+    app.plist.write_bytes(
+        plistlib.dumps(
+            {
+                **app.metadata,
+                "CFBundleShortVersionString": version,
+                "CFBundleVersion": version,
+            }
+        )
+    )
+
+
+def test_092_requires_matching_client_and_invalidates_older_session(app, listener):
+    from hashlib import sha256
+
+    old = listener.client.identity("r_1")
+    _version(app, "0.92.0")
+    assert not desktop.probe()["supported"]
+    app.cli.write_bytes(b"synthetic 0.92 client")
+    digest = sha256(app.cli.read_bytes()).hexdigest()
+    assert desktop.probe() == {
+        "installed": True,
+        "supported": True,
+        "version": "0.92.0",
+        "cli_sha256": digest,
+    }
+    current = listener.client.identity("r_1")
+    assert current["version"] == "0.92.0" and current["cli_sha256"] == digest
+    with pytest.raises(ValueError):
+        listener.client.send("r_1", b"Task", "k", old, current=lambda: None)
+    for version in ("0.88.0", "0.89.0", "0.91.0", "0.92.1"):
+        _version(app, version)
+        assert not desktop.probe()["supported"]
+    _version(app, "0.92.0")
+    app.cli.write_bytes(b"altered client")
+    with pytest.raises(ValueError):
+        listener.client.send("r_1", b"Task", "k", current, current=lambda: None)
+    assert all(method == "GET" for method, *_ in listener.calls)
+
+
+def test_092_starting_stays_pending_without_resending(app, listener):
+    delivery = listener.replies[ROUTE + "/deliveries/d-42"][1]
+    delivery["status"] = "starting"
+    old = listener.client.identity("r_1")
+    with pytest.raises(ValueError):
+        listener.client.status("r_1", "d-42", old)
+    _version(app, "0.92.0")
+    app.cli.write_bytes(b"synthetic 0.92 client")
+    current = listener.client.identity("r_1")
+    listener.replies[ROUTE + "/messages"] = (
+        202,
+        {"messageId": "m", "deliveries": [{**DELIVERY, "status": "starting"}]},
+    )
+    receipt = {"delivery_id": "d-42", "status": "queued"}
+    assert listener.client.send("r_1", b"Task", "k", current, current=lambda: None) == receipt
+    assert listener.client.receipt("r_1", "d-42", current) == receipt
+    assert listener.client.status_code("r_1", "d-42", current) == receipt
+    listener.replies[ROUTE + "/pending"][1]["approvals"] = [{"private": "decision"}]
+    assert listener.client.status("r_1", "d-42", current)["status"] == "needs-person"
+    delivery.update(status="completed", answer="Reviewed.")
+    assert listener.client.status("r_1", "d-42", current)["answer"] == "Reviewed."
+    assert sum(method == "POST" for method, *_ in listener.calls) == 1

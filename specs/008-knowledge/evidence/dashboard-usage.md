@@ -2,7 +2,7 @@
 
 Checked on 2026-12-12 with macOS ARM64, Python 3.13.8, SQLite 3.54.1,
 uv 0.11.7, pytest 9.2.0, Ruff 0.17.7 and mypy 2.4.1. Working tree based on
-the private baseline revision. File digests below identify the
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc`. File digests below identify the
 local changes. The focused run passed 35 tests including the 26
 [resolver checks](context-resolution.md).
 

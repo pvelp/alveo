@@ -1235,7 +1235,7 @@ and releases each retain their own authorization boundaries.
 
 ## ADR-052 — Milestone coordination and owner checkpoints
 
-Proposed 2026-12-15. Extend ADR-041 and ADR-051 with opt-in delegation
+Accepted by the owner on 2026-12-18 for development and isolated local tests. Extend ADR-041 and ADR-051 with opt-in delegation
 for a reviewed milestone. Preserve Guided, Balanced and plain acceptance.
 A proposal is read-only. Derive a bounded sequence from one canonical
 feature, project registration, roster, task set, file scopes, test profiles
@@ -1263,7 +1263,7 @@ writes, service installation or external operations by this decision.
 
 ## ADR-053 — Explicit host navigation and reviewed CI follow-up
 
-Proposed 2026-12-15. Support an owner-selected employee's local chat
+Accepted by the owner on 2026-12-18 for development and isolated local tests. Support an owner-selected employee's local chat
 through a trusted authenticated host. Require a fresh project, role,
 journal and thread match. Keep exports offline and free of host identifiers.
 Reject demo, imported, stale and foreign bindings. Do not send messages
@@ -1415,3 +1415,585 @@ command on the host. Require an unambiguous bounded check result and repeat
 verification on the integrated patch. Stop on changed inputs, unsupported
 images, invalid reports or missing tools. No implicit downloads or service.
 Development and temporary local checks only. No user project or real chat.
+
+## ADR-061 — Independent Desktop review of a completed chat integration
+
+Accepted by the owner on 2026-12-18 for development and isolated checks.
+The Codex-only team binding in an adopted project
+does not authorize OpenBot. Keep that boundary and the original checklist.
+Allow an owner to request a separate read-only second opinion on one
+applied integration. Require the original private receipt, verified patch
+bytes, tests and independent review, a supported Desktop version and an
+explicit target ID. Preview the exact prompt, recipient and digest.
+Use the existing Local scripts adapter and one durable reservation per
+integration. Revalidate before dispatch. Never retry an uncertain call.
+Only poll the recorded delivery and treat the reply as untrusted advice.
+Send only the displayed patch and test summary. Do not send history,
+checklist, private paths, credentials or other project files. No writes
+to the project, role rebinding, implicit follow-up, commands or approval.
+Implementation and isolated tests require owner consent. Each live send
+requires a separate decision on the exact preview.
+
+## ADR-062 — Paired review on frozen delivery tasks
+
+Approved by the owner on 2026-12-18 for FR-009-011. Keep ADR-057's synthetic evaluation
+and promotion gates unchanged. Permit a separate, owner-approved study
+of two historical review tasks, one defective and one correct, from one
+project. Use four fresh Codex subagents without inherited conversation,
+two per task. Use the same model, default settings, role and case bytes.
+Each worker may read only its designated local input. No workspace search,
+writes, nested delegation, network tools or contact with project chats.
+The four model calls consume Codex allowance. Do not retry missing results.
+
+Compare the packaged local-review 1.0.0 guidance with a private variant
+adding a counterexample and boundary-check step. Freeze the cases, grader
+and both instructions before running. Put the task constraints before
+the same long block of ALVEO operator documentation and the code after
+it. Report actual decisions and correctness against early constraints,
+including regressions, recoveries and the observed paired range. Separate
+input byte counts from unknown token usage. Two tasks in one project
+cannot establish a population effect. No training, activation, export of
+source, global release or authority to reuse in another project.
+
+Keep study inputs, task identities and raw responses local. Publish only
+aggregate evidence and non-identifying reproducibility information in
+the feature. Require a separate grant for any other cohort. An incomplete
+study confers no acceptance or promotion authority.
+
+## ADR-063 — Local adoption by one owner of two projects
+
+Approved by the owner on 2026-12-18 for [009/T013](../../specs/009-learning/tasks.md).
+The owner requested a mode for two personally owned projects. Keep ADR-008
+as the default. Never infer common ownership from a login, directory,
+matching names or a failed independent signature.
+
+Allow an explicit same-owner option on the daily transfer command only.
+Require two distinct registered projects and private stores. The pinned
+destination owner must match the source human approver by both identity
+and public key. Preserve separate writer, reviewer, grader, human and
+release duties, independent evaluation and all existing promotion gates.
+The alternative is to retain independent owners exclusively, which
+prevents an individual from reusing a procedure across personal projects.
+
+Use one external owner signature covering export and acceptance together
+in a new signing domain. Bind the source and destination scopes, exact
+release, version slot, procedure, owner and initial approval window of at
+most 24 hours. Never accept this signature on the independent path or
+vice versa. Preserve immutable version slots across modes. Resolve only
+the inert procedure after rechecking current authorities, signature,
+rights, dependencies and withdrawal on every lookup. No migration of
+existing pins, key generation, automatic installation or access grants.
+
+Approval covers implementation and disposable local tests only. Real
+project provisioning, adoption and withdrawal require a separate reviewed
+plan. No permission to transmit project records or call models.
+
+## ADR-064 — Derive private lessons from applied Codex integrations
+
+Approved by the owner on 2026-12-18 for [009](../../specs/009-learning/spec.md).
+Use the existing registration-bound ALVEO chat journal as a distinct source
+of private candidate evidence. Do not fetch conversations, read Codex state,
+invent scheduler acceptances or reopen tasks. Respect current source opt-in.
+On successful acceptance surface a bounded lesson automatically. Rebuild
+historical suggestions on demand from existing receipts without a new index.
+Failure of optional learning cannot change a successful patch outcome.
+
+Require a completed owner application, passing tests for each task and
+integration, independent approval by the assigned reviewer and a verified
+chat event chain. Bind the source to the project, store, registration,
+team and exact historical evidence. Revalidate it at intake, inspection
+and every use. Only fixed generalized guidance derived from observable
+checks may use this route. Never infer a particular UI check from a test
+count. Keep scheduler-only discovery and delivery verification separate.
+No thread IDs, messages, file paths or patch contents in the suggestion.
+
+Retain separate source rights, candidate preview and approval, evaluation,
+four promotion duties, signed adoption under ADR-063 and withdrawal.
+Approval covers development, disposable projects and read-only local
+discovery in the owner's opted-in source. No private provisioning, grants,
+real signed releases, cross-project data transfer, model calls or publishing.
+
+## ADR-065 — Operator signature on the final Evolution review
+
+Approved by the owner on 2026-12-18 following the clarification for
+[009](../../specs/009-learning/spec.md). The human operating ALVEO signs
+the review decision for a private Skill or Power. An agent may supply
+evidence but cannot sign that decision on the operator's behalf.
+
+For new operator-review policies use the following order.
+
+1. An independent technical reviewer attests to its assessment (`assess`).
+2. A separate grader signs the comparison (`evaluate`).
+3. After successful evaluation, the operator reviews the procedure and
+   evidence and signs `review`. This is the human approval for this exact
+   version. Do not request a second `approve` signature.
+4. The release service may promote only with that current operator decision.
+
+Keep the four distinct principals and keys and the independent writer
+boundary. Technical assessment remains distinct from owner authority under
+constitution III. Bind the mode to the pinned policy and enforce it on
+preview, application, replay and lookup. Retain the prior signed protocol
+for existing policies and records without reinterpreting their signatures.
+Refuse action substitution between modes. The operator's approval cannot
+authorize export, target adoption, automatic activation or publication.
+ADR-063 still requires an explicit signature for the exact project pair.
+
+Implementation approval is limited to disposable local tests and inert
+setup previews. No account enrollment, trust changes, real signatures or
+key reuse are implied.
+
+## ADR-066 — Autonomous Teams integration
+
+Reversible implementation decision for the ten owner-requested improvements
+in [feature 012](../../specs/012-autonomous-teams/spec.md). Reuse the existing
+CLI, packaged Skill, journal, office and verification paths. Compose actions
+only within ADR-035, ADR-041, ADR-046, ADR-051–055, ADR-059–060 and ADR-063–065.
+Keep the selected project, exact scopes and authority checks at every effect.
+Fresh consent is required for any expansion of authority. No live operations
+or automatic promotion are authorized by scheduling this work.
+
+## ADR-067 — Opt-in CI repair handoff
+
+Accepted by the owner for isolated implementation and tests. ADR-053 keeps CI reports
+advisory. Add an explicit opt-in to prepare one Balanced assignment after
+a verified failure. Bind the check set, repository, branch, exact Git head,
+canonical task, files, developer, reviewer and test profile in a new preview.
+Require one explicit approval for that group. Do not copy log text into
+instructions. Refuse ambiguous checks, stale or mismatched inputs and replay.
+Keep the existing independent review, isolated tests, bounded retry and
+separate patch acceptance. A failed check cannot itself authorize a dispatch.
+No remote write, real host invocation, push, merge or publication.
+
+## ADR-068 — Portable workforce and workflow reuse
+
+Reversible implementation decision for [013](../../specs/013-portable-workforce/spec.md).
+Keep assignment, review, recovery and staffing in the existing Python core.
+Derive orders and catalog views from authoritative artifacts. Hosts can supply
+capabilities and observations. They cannot confer ALVEO approval through text,
+workflow completion, a session identifier or a continuation token.
+
+The [Lobster package](https://github.com/openclaw/lobster/blob/main/package.json)
+reviewed as @clawdbot/lobster 2026.6.11 declares MIT and Node 22 or newer.
+Its [SDK](https://github.com/openclaw/lobster/blob/main/src/sdk/index.ts)
+offers command pipelines, approvals, state and change detection.
+Its [workflow interface](https://docs.openclaw.ai/tools/lobster) supports
+pause and resume for operator input. These primitives are useful for an
+external recipe such as collecting reports and preparing a notification.
+In the [SDK implementation](https://github.com/openclaw/lobster/blob/main/src/sdk/Lobster.ts)
+the continuation records a pipeline position and can carry pending items.
+Treat it as private workflow data. The [CLI](https://github.com/openclaw/lobster#readme)
+also supports shell command steps with direct argument interpolation.
+Do not pass project prose to command templates. Use bounded structured
+inputs and a fixed tool allowlist if implementing an adapter.
+These primitives do not establish our task revision, employee binding, worktree scope,
+independent review, revocation or signed acceptance. Replacing ADR-052 would
+retain those checks, add Node to the uv installation and require reconciliation
+of two recovery records. Keep one project journal. No new DSL or runtime.
+Revisit an optional adapter when a concrete external recipe needs it, with
+explicit executable policy and interruption tests. This was source and
+documentation review only.
+
+A future [Codex plugin](https://developers.openai.com/plugins/build/plugins)
+can package a Skill with a [local MCP server](https://developers.openai.com/plugins/deploy/desktop-only).
+Prefer a host-neutral, project-bound read interface first. Keep write scopes,
+authentication and any later execution approval separate. No plugin, dependency,
+remote call or new authority is introduced by this decision.
+
+## ADR-069 — Optional local clients for a simple project start
+
+Owner-approved on 2026-12-19 for isolated implementation and testing.
+Reuse the optional, authenticated
+MCP stdio server from ADR-022. Offer project status, blockers and packaged teams
+as read-only operations for explicitly opted-in clients within existing grants.
+Keep paths, credentials, chat IDs, source, task prose and journal contents private.
+Use the existing project Skill, CLI and coordinator for approved work. A local
+Codex package may provide the same one-sentence entry point. Keep the MCP
+protocol pin and fail explicitly on an incompatible client. Never silently grant
+execution or change the owner's host configuration. Existing clients retain
+their tools by default. Office actions produce previews under current approval
+rules. Optional external runners consume only a bounded status summary.
+
+Local development covers disposable projects, a private plugin directory,
+the existing offline SDK, approved cached tools and an isolated Codex
+discovery check. No real accounts, sends, project changes, network, external
+installation, background listener, publishing or downloads. Real delivery,
+commercial model experiments and external deployment require separate review.
+
+## ADR-070 — Google clients and role-scoped Gemini inference
+
+Proposed, assessment only. The owner requested a documentation-based
+estimate without client installation. SDK source inspection is authorized.
+Implementation and live data transfer remain unapproved.
+[Compatibility review](integrations.md#google-clients-and-models)
+and [acceptance criteria](../../specs/014-universal-integration/spec.md#google-clients-and-models).
+
+Keep Antigravity a client of existing ALVEO interfaces. Reuse project Skills,
+the reviewed chat preview, the journal and optional read-only MCP. An editor
+login does not authorize direct Gemini requests. Do not copy credentials,
+change global settings, start host tools or move work to a remote workspace.
+Where controlled employee conversations are unverified, require explicit
+handoff and return to the original coordinator. No implicit chat binding.
+
+Offer a separate, optional Gemini Developer API adapter via the official
+Google Gen AI Python SDK. Bind one request to the existing approved work
+scope, exact model, role, task and disclosure. No ambient cloud credentials,
+automatic tool invocation, model fallback or implicit retries. Return a
+validated proposal to existing tests, independent review and owner acceptance.
+Reserve before dispatch. Reconcile uncertain outcomes before any further send.
+Keep provider and host selection independent. Do not add a required Core
+dependency or a separate workflow engine.
+
+If approved later, use a separately bound CLI session when the host verifies
+its identity. The [ACP session boundary](https://antigravity.google/docs/ide/extensions/acp/)
+prevents loading App and IDE conversations through the CLI. Never substitute
+the latest available chat or treat a matching ID as a credential. Preserve
+manual handoff across surfaces. Client installation, account access,
+actual disclosure and live trials require separate authorization.
+
+## ADR-071 — Autonomous Workforce 0.3 boundaries
+
+Accepted reversible design for [015](../../specs/015-autonomous-workforce/plan.md).
+Keep one project journal, one task authority, the existing owner decisions and
+the foreground coordinator. Group information by the next decision. Show
+recommendations and evidence separately from authorization. Derive shared
+memory from selected project records. No background collection, cross-project
+search, automatic grants, or execution based on free text. Use the existing
+offline office and preserve its stale-state, reduced-motion and privacy checks.
+
+### Optional detached continuation
+
+Owner-approved extension to ADR-052 for local implementation and tests. After an explicit
+opt-in, a local child process may outlive the chat to continue one already
+approved group using the same isolation, cursor and revocation rules. Allow
+only one active runner per group, bounded lifetime, private status and a stop
+control. Stop on uncertainty, missing host, missing authority, cancellation
+or owner decision. Never consume a host reservation without a verified way
+to deliver it. No daemon installation, automatic startup, sockets, remote
+requests, credentials, approvals on behalf of the owner or patch application.
+Validate only in temporary workspaces, including closed stdin, restart and
+revocation. A real autonomous host and new write or send permissions require
+separate decisions. Foreground operation remains the default.
+
+### Optional office requests
+
+Owner-approved for local implementation and disposable tests under ADR-071.
+On explicit opt-in, a foreground host creates a new private session and
+a one-use request file outside the project. A file-picker capable browser
+can send one selection to this host by writing only that paired file.
+Never put credentials, message text, host identifiers, project paths,
+authority or approval values in the request. Bind the live view to the
+original project, journal and fresh host state. Disable actions on past,
+imported, expired and disconnected views. No server, listener or service.
+
+Treat every selection as untrusted. Recheck the journal and the original
+host independently. Show an exact preview and require a separate explicit
+owner confirmation in the coordinator before reserving an assignment,
+pausing a local runner, requesting independent review or navigating to
+a bound chat. Reuse existing authorization and single-use reservations.
+Stop if a host cannot confirm its current state. Never apply a patch,
+publish, or grant new agent privileges from the browser. No real messages,
+user workspace changes or host configuration in the local tests.
+
+## ADR-072 — Team delivery from chat
+
+Accepted reversible implementation under ADR-041, ADR-052, ADR-064 and ADR-071
+for [016](../../specs/016-team-delivery/plan.md). Use the existing approved
+Balanced milestone as the unit of autonomy. Offer one next decision and
+automate routine steps on the original journal. No second scheduler or
+permanent host credentials. A current authenticated host supplies observations.
+Uncertain delivery, changed scope, expired or revoked grants stop progression.
+Reuse validated same-project practices only under the existing opt-in and
+preview. Keep raw conversation and private evidence out of dashboards and
+benchmarks. No implicit sending, application, account setup, cross-project
+adoption, new approval mode or release. Role enhancements are planning only.
+
+## ADR-073 — Reopen a reviewed proposal on verified failure
+
+Owner requested automatic return to the original author after review. Use the
+existing Balanced repair allowance, original author and independent reviewer.
+A failed combined run can identify an author directly for a single task.
+Never guess the culprit of a multi-task failure.
+
+Owner-approved extension for local implementation and disposable tests. For a
+pending patch allow an operator to preview and approve a specific regression
+test against one task, patch hash and existing test path. Substitute that test
+only inside the pinned isolated runner. Never run pasted commands. Bind the
+test to the original grant and disclose its contents to the author and reviewer
+in the preview. Only verified failure invalidates the patch and queues repair.
+Preserve the additional test as an independent gate on the replacement.
+Refresh changed read-only handoffs within the same milestone, repeat checks
+and independent review. No new author, scope, repair allowance or automatic
+application. Fail closed on ambiguous attribution, unknown execution, stale
+evidence, cancellation or exhausted allowance. No real dispatch by this decision.
+
+## ADR-074 — Stable Core readiness
+
+Reversible implementation decision for the owner's P0–P5 request, under
+ADR-027, ADR-052, ADR-071 and ADR-073. [017](../../specs/017-core-readiness/plan.md)
+owns new work. Reuse existing qualification tasks for overlapping scope.
+Build the operator view from the same validated decisions used by Codex
+and the CLI. Keep routine progress local. Use disposable fixtures for
+long-run, recovery and measurement work. No new authority to contact
+hosts, grant tools, redirect work, install software, activate defaults,
+transfer data or publish. A stable series requires separate review.
+
+### Local setup and rehearsal under ADR-074
+
+Use the native plugin CLI only on explicit operator invocation with a pinned
+client and matching local catalog. Keep it outside the wheel and include its
+installer in release verification. Leave marketplace removal to the operator.
+Use one opt-in comparison on the existing role practice reader. Show an
+inactive candidate only for an unambiguous brief and retain the same pinned
+reference Skills. Compare procedures independently of tool changes. Do not
+change normal role greetings or send any candidate to a worker. Local
+rehearsals supply no evidence of model quality or authority to promote.
+
+## ADR-075 — Core compatibility baseline
+
+Owner approved the [surface inventory](../public-interfaces.md) on 2026-12-20
+for 1.0 preparation. Track every visible CLI path, its options and input
+constraints, the nine manifest schemas, startup, chat and journal protocols,
+OpenAPI and the three MCP permission profiles. Review drift explicitly.
+Keep the parser and legacy input checks in Core CI. Exercise actual MCP
+advertisements in the optional suite. An incompatible change requires a
+migration and recovery plan and a separate owner decision. No provider
+promotion, runtime exception, version bump or publication is authorized.
+
+## ADR-076 — Adaptive Balanced delivery
+
+Reversible refinement of ADR-037, ADR-038, ADR-041 and ADR-075 for the
+owner's 2026-12-20 [request](../../specs/018-adaptive-balanced/spec.md).
+Keep one Balanced mode. Select the least expensive suitable instructions
+inside the existing approved scope. No waiver of tests, independent review,
+integration retest or acceptance. Only already bound chats may receive
+their first role instructions together with an assignment. A new chat
+still needs its greeting, token and confirmation. Independent starts use
+the current capacity and existing one-shot reservations. Reuse validation
+work only inside a single synchronous check. Show observed local elapsed
+time without new instrumentation. No expansion of authority or migration.
+
+## ADR-077 — Reusing the coordinator process
+
+Reversible implementation of the owner's 2026-12-21 [request](../../specs/019-delivery-performance/spec.md).
+Use a foreground, project-bound standard I/O session for hosts with pipes.
+Each line invokes the existing command validator and coordinator. Keep approval
+on the individual request. Reopen current state and authority on each operation.
+No listening socket, cross-request evidence cache, delegated approval, worker
+access or service. Preserve single-command clients. Allow internal parallelism
+only for independent checks with unchanged budgets and isolation. A coverage
+gap remains a blocker until the owner supplies adequate evidence or scope.
+Use the installer’s native bytecode compilation. Timing data is opt-in and
+local. Revert to one-shot invocation without journal migration.
+
+## ADR-078 — Adaptive authorship and bounded follow-up
+
+[Feature 020](../../specs/020-adaptive-execution/spec.md) follows ADR-041,
+ADR-052, ADR-073 and ADR-077. Owner approved implementation and synthetic tests on 2026-12-21. Preserve existing
+clients and approved groups. A fresh explicit preview may request a scoped
+author turn in the coordinator host for one low-risk change. Only the worker
+contract applies to the turn. No tools, self-review, approval or application
+by the author. Require an independent reviewer, ordinary test and integration
+evidence. Fall back to the original team before approval if ineligible.
+
+A new group can explicitly request up to two repairs per task subject to
+project policy. Keep the existing default, block repeats and unknown outcomes,
+and never extend a recorded grant. For an opted-in Python change, probe
+test sensitivity with a bounded set of isolated local mutations before
+review. Treat surviving mutants as evidence for independent review, never
+as confirmed defects or permission to write more files. No downloads,
+persistent service, automatic acceptance or change to existing workspaces.
+Compare on disposable fixtures using the same model, limits for each turn,
+inputs, review rubric and hidden checks as 019. No real project dispatch.
+
+## ADR-079 — Exact replacements in Balanced
+
+[Feature 021](../../specs/021-fewer-model-turns/spec.md) implements the
+requested reduction of model calls within ADR-078. A fresh coordinator
+author request can supply the entire change as one exact line replacement.
+For an unambiguous low-risk match, show the edit in the group preview.
+Recompute it at approval and validate it like any other proposal. Commit
+the existing claim and a turnless proposed receipt together. No model
+turn is attributed to the coordinator. Keep isolated checks, independent
+review, bounded repairs, integration and owner acceptance. An ambiguous
+request follows normal assignment. No new grants, downloads, provider
+dependencies or wire schemas. Disabling recognition on new previews leaves
+existing journal entries readable.
+
+## ADR-080 — Grouped proposals and evidence continuity
+
+[Feature 022](../../specs/022-efficient-teams/spec.md) permits two opt-in
+changes for local testing and approved synthetic comparisons. A fresh
+preview can name one worker for two or three independent low-risk edits
+with disjoint scopes. Show the complete combined input and recipient
+before approval. Bind the group and split the response by task before any
+test. Keep per-task checks, independent review, repair limits, integration
+and owner acceptance. Reject incomplete, duplicate and foreign outputs.
+No reuse of a previous grant for a wider audience.
+
+For an incomplete reference in a review, allow one evidence-only correction
+by the same reviewer on the same tested revision. Require a new preview
+and confirmation for any additional message unless covered by the original
+plan. Never synthesize missing assessment or reclassify missing coverage.
+Failed tests, unknown outcomes and stale evidence still block acceptance.
+The owner approved both rights for implementation and synthetic checks.
+
+The read-only status projection can use existing journal and source checks.
+Offline role exercises and verification of explicitly supplied local Skill
+files stay within current grants. No automatic activation, script execution,
+external fetch, desktop access or change to installed workspaces.
+
+## ADR-081 — Adaptive review and recovery in Balanced
+
+[Feature 023](../../specs/023-review-continuity/spec.md) retains independent
+review on every tested revision. Use the existing conservative risk
+classification per eligible independent task, escalating changes to tests,
+sensitive operations, dependencies, repairs and ambiguity to full review.
+Display a recovery recommendation from verified state for incomplete review.
+
+The owner approved this extension for local implementation and synthetic tests. Only on
+a new explicit Balanced assignment of independent tasks allow two distinct
+bound reviewers (quality-reviewer and QA). Show the task-to-reviewer map
+before approval. Neither may be an author or the coordinator. Keep the
+same recipient on repairs. Reserve distinct calls together within capacity.
+Unknown outcomes require reconciliation. Never redirect a busy reviewer.
+
+For a new opt-in grant allow at most one full reassessment after an explicit
+incomplete-review stop on a passing revision. Pin the original reviewer,
+revision and tested inputs. Include the missing coverage context, prohibit
+new files or tools and stop on ambiguity, a second stop, a critical finding
+or stale evidence. No new right for prior grants. Ordinary owner acceptance
+and integration checks remain required. No service, live project or publication.
+
+## ADR-082 — Reviewed decision context and minimum participation
+
+Approved by the owner for implementation and synthetic verification. For a fresh Balanced code assignment allow
+the coordinator to request a prior decision by referencing an earlier
+task in the same project and feature. Reconstruct the prior objective
+from a completed, independently reviewed and tested assignment to the
+same reviewer. Keep only a bounded, explicitly marked decision from the
+unchanged source, display its exact text and provenance before approval,
+pin it in the grant and revalidate it before use. Give the reviewer the
+historical fact as untrusted evidence on first assessment and on an
+already authorized reassessment. Never send transcripts, hidden tests,
+unapproved text or new instructions. Refuse ambiguous, stale or revoked
+sources. No extra model turns. No changes to existing approvals.
+
+For minimum participation, reuse existing coordinator authorship only
+when explicitly enabled on a capable host and the light route qualifies.
+Prefer a verified exact local edit where possible. Retain the specialist
+path on risk or uncertainty and an independent reviewer on every path.
+Preserve existing assignments and owner acceptance. No new tools.
+
+## ADR-083 — Evidence before independent review
+
+Approved by the owner on 2026-12-21. For one fresh Balanced assignment, let the
+coordinator opt into automatic discovery of an explicitly referenced
+prior decision in the same project and feature. Only marked assignments
+already authorized for this reviewer qualify. Resolve a unique match
+under ADR-082 and show the exact source, fact and recipient. Never search
+chat transcripts or arbitrary files. Reject missing or ambiguous links.
+
+A new opt-in may preview one bounded behavioral example derived from the
+current objective, an eligible decision and the approved read-only tests.
+Support a small deterministic grammar and a Python unittest adapter first.
+Use literal data only. Freeze the example before the proposal, bind its
+digest to the grant and verify it on resume. Run a missing example in
+the existing offline test sandbox with the ordinary tests. No new files
+in the project or patch. A failing example blocks approval. Supply the
+reviewer the verified example and outcome. Never export private grading
+inputs or free-form reviewer feedback. Typed review gaps may explain a
+stop but cannot increase the reassessment budget. Existing grants retain
+their limits. No extra model turns, new host tools or automatic acceptance.
+
+Keep journal optimizations local, preserving full validation on changes.
+Synthetic model trials require explicit scope and budget. No publication.
+
+## ADR-084 — Bounded recovery and overlapping delivery
+
+Approved by the owner on 2026-12-21. For a fresh single Balanced unittest assignment,
+preview a second distinct typed example from the same authorized public
+rule. Bind both to the same revision and grant. Only an explicit
+insufficient-coverage stop with an already authorized reassessment may
+activate the reserve example. Require passing evidence before returning
+to the same reviewer once. Stop on failure, stale state, unsupported rules
+or ambiguity. No second author turn. Repeat activated checks at integration.
+For new opt-in plans run compatible public and supplemental unittest
+assertions together in the same disposable offline sandbox. Check the
+exact count. Retain the old execution path for old grants.
+
+For a new explicitly approved independent pair, permit testing and
+reviewing one proposal while its sibling author is working. Require
+distinct roles, disjoint files, scoped receipts, fresh snapshots and
+verified unchanged inputs. No implicit sends, dependencies, repairs or
+integration while waiting. Never extend an existing grant. Owner
+acceptance stays separate. Keep deeper review on uncertainty and use
+only request-local reuse of validated environment information.
+
+## ADR-085 — Actionable independent assessment
+
+Approved by the owner on 2026-12-21. A new opt-in Balanced group may use
+`evidence_review` to distinguish a verified defect, a specific unresolved
+requirement and optional advice. Only the reviewer may explicitly approve.
+Record one bounded scenario category and a checked resulting source
+location for coverage stops or advice. Never turn a stop into approval.
+Require changes for proven defects. Preserve all critical, stale and
+uncertain stops. An invalid reply cannot start a second call.
+
+For simple supported Python changes, reuse approved unittest assertions
+and verified results for deterministic review evidence. No automatic
+approval or change in author rights. A second assessment is permitted
+only under ADR-084 when an additional previewed example addresses the
+identified condition, has not been used and passes for that revision.
+Never forward reviewer prose to an agent to invent new tests. No new
+tools, external data, application or publication. Preserve prior grants,
+their prompts and legacy parsing. Upgrade strict readers before opt-in.
+
+## ADR-086 — Checked repair and repeated delivery measurements
+
+Approved by the owner on 2026-12-22. For a fresh, explicitly approved single-task
+Balanced unittest group the coordinator may preview one additional
+regression check supplied by the operator. Bind its exact content to the
+grant. Only after an independent request for changes, run the pinned
+check in the existing offline sandbox on the rejected proposal. A
+reproduced failure permits the existing bounded repair turn in the same
+author role. Include the regression in the new checks and final integration.
+Require fresh independent review. Stop on uncertainty or stale evidence.
+No reviewer-generated executable code, additional recipients, network,
+application, retries beyond the grant or extension of earlier grants.
+
+Keep independent review for every risk tier. Reuse an existing verified
+team and schedule an eligible early review only under existing authority.
+Never persist environment trust across requests. Compare complete workflows
+and stopped attempts separately, keeping diagnostics outside the frozen
+grading. A live trial needs a separate owner-approved call budget.
+
+## ADR-087 — Minimal plans and bounded waiting
+
+Local implementation decision under ADR-080 through ADR-086. Select a
+minimal eligible team and group compatible tasks **in preview**. Use
+existing grants for grouped work, overlap and review. A timeout is a
+reason to surface the last known state and reconcile the same dispatch.
+It never grants a replacement turn. Reuse prepared local resources only
+after current validation. Do not retain trust across requests. Keep
+measurement opt-in and offline. Report actual operator effort separately
+from waiting and unobserved values. No additional recipients, network,
+persistent service, permissions, model budget or change to old grants.
+
+## ADR-088 — Required project regressions
+
+Approved by the owner for local implementation and tests. Keep ADR-086
+unchanged for existing groups. A fresh Balanced single-module Python
+assignment may preview a required literal example using the same offline
+runner. Check it on the first proposal, each repair and final integration,
+regardless of the reviewer. Only a verified failing assertion on an author
+proposal can use the existing bounded repair path. Inconclusive checks,
+stale execution, exhausted repair or failed integration block delivery.
+Keep independent approval and separate application.
+
+Derive reusable examples locally from the same registered project's
+verified journal. Only promote an observed failure followed by a passing,
+independently reviewed, applied correction. Scope examples to the exact
+module. Show the candidate in the next preview and pin it only in a new
+approved grant. Do not select silently between conflicting examples.
+No new model rights, executable reviewer text, external storage, sharing
+or background tracking. No change to previous approvals.

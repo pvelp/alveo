@@ -64,14 +64,14 @@ def test_repair_uses_original_recipient_then_stops(tmp_path, monkeypatch):
     p = configured(tmp_path)
     runner(monkeypatch, "passed", "failed")
     group, author = start(p)
-    result(p, author, change())
+    result(p, author, change(2))
     checked = call(p, advance(p, group, refresh=True))
     assert checked["state"] == "refresh" and not checked["calls"]
     (review,) = call(p, advance(p, group, refresh=True))["calls"]
     result(p, review, REVISE, LATER)
     (repair,) = call(p, advance(p, group, refresh=True))["calls"]
     assert repair["args"]["threadId"] == author["args"]["threadId"]
-    result(p, repair, change(2), FIXED)
+    result(p, repair, change(), FIXED)
     stop = call(p, advance(p, group))
     assert stop["state"] == "exhausted" and not stop["calls"]
     assert call(p, advance(p, group, refresh=True))["state"] == "exhausted"

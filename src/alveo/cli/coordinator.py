@@ -13,8 +13,20 @@ from alveo.cli._output import JsonOutput, ProjectRoot, fail
 from alveo.config.loader import _json_mapping, _reject_json_constant
 
 
+def _project_line(decision: dict[str, Any]) -> list[str]:
+    counts = decision["summary"]
+    if not counts["code_tasks"]:
+        return []
+    return [
+        f"Project code · {counts['verified']}/{counts['code_tasks']} verified · "
+        f"{counts['applied']} applied · {counts['unresolved']} unresolved · "
+        f"{counts['patches_ready']} patches ready"
+    ]
+
+
 def _human(report: dict[str, Any]) -> str:
     lines = ["ALVEO team · recorded locally · refresh host activity before acting"]
+    lines.extend(_project_line(report["decision"]))
     staff = ", ".join(f"{role} ({state})" for role, state in report["staff"].items())
     lines.append(f"Staff  {staff or 'no recorded members'}")
     if stack := report.get("stack"):
@@ -25,6 +37,9 @@ def _human(report: dict[str, Any]) -> str:
     if health := report["context_health"]:
         statuses = ", ".join(f"{role} ({state})" for role, state in health.items())
         lines.append(f"Context Health · observed checks only  {statuses}")
+        for role, check in report.get("context_checks", {}).items():
+            if check["reason"] in {"activity", "unconfirmed", "recovered"}:
+                lines.append(f"  {role} · {check['next']}")
     if report["feature"]:
         ready = ", ".join(report["ready"]) or "none"
         lines.append(f"{report['feature']}  {report['open']} open · ready {ready}")
@@ -79,8 +94,24 @@ def _human(report: dict[str, Any]) -> str:
         task = f"{draft['feature']}/{draft['task']}" if draft["feature"] else draft["task"]
         lines.append(f"Prepared for the next reviewed handoff · {role} · {task}")
         lines.append(f"  {draft['reminder']}")
-    lines.append("Next  " + report["next"]["detail"])
+    lines.append("Next  " + report["decision"]["detail"])
     return "\n".join(lines)
+
+
+def _checkpoint_line(batch: dict[str, Any]) -> str:
+    count = len(batch["tasks"])
+    scope = ", ".join(batch["tasks"])
+    if batch["features"]:
+        scope = ", ".join(batch["features"]) + " · " + scope
+    if batch["wave"]:
+        scope += f" · wave {batch['wave']}/{batch['waves']}"
+    steps = ", ".join(f"{n} {name}" for name, n in batch["steps"].items())
+    combined = " · combined passed" if batch["combined"] else ""
+    return (
+        f"{batch['mode'].title()} · {scope} · {steps} · "
+        f"{batch['tests_passed']}/{count} tested · "
+        f"{batch['reviews_passed']}/{count} reviewed{combined}"
+    )
 
 
 def resume(
@@ -91,6 +122,15 @@ def resume(
     feature: Annotated[
         str | None, typer.Option(help="Relative Spec Kit feature directory.")
     ] = None,
+    quality: Annotated[
+        bool, typer.Option("--quality", help="Show local outcomes by role and task type.")
+    ] = False,
+    notify: Annotated[
+        bool, typer.Option("--notify", help="Show redacted local alerts. Add --watch for changes.")
+    ] = False,
+    quiet: Annotated[
+        bool, typer.Option("--quiet", help="With --notify, show only blocks and decisions.")
+    ] = False,
     watch: Annotated[
         bool, typer.Option("--watch", help="Print changes until Ctrl-C. No host calls.")
     ] = False,
@@ -124,7 +164,7 @@ def resume(
     from alveo.orchestration.chat_protocol import Roster
     from alveo.orchestration.coordinator import match_chat, observations
     from alveo.orchestration.coordinator_waves import Availability
-    from alveo.orchestration.office_requests import OfficeChat, OfficeGroup
+    from alveo.orchestration.office_requests import OfficeChat, OfficeGroup, OfficeTarget
 
     activity = None
     group = None
@@ -138,6 +178,33 @@ def resume(
             store = default_store(_root_path(root))
             if not store.exists():
                 raise ValueError("Run alveo start in this folder or supply the original --store.")
+        if quiet and not notify:
+            raise ValueError("Use --quiet with --notify.")
+        if notify:
+            from alveo.orchestration.notifications import notices
+
+            if decisions or quality or roster or check_turn or office or availability:
+                raise ValueError("Use --notify separately from other report modes.")
+            reports = observations(root, store, feature, watch=watch, notify=True)
+            for events in notices(reports, quiet=quiet):
+                if json_output and (events or not watch):
+                    typer.echo(json.dumps({"notifications": events}, sort_keys=True))
+                elif not json_output:
+                    for event in events:
+                        typer.echo(f"{event['message']} ({event['count']})")
+            return
+        if quality:
+            from alveo.orchestration import worker_quality
+
+            if decisions or watch or roster or check_turn or office or availability:
+                raise ValueError("Use --quality alone with optional --feature and --json.")
+            metrics = worker_quality.quality(root, store, feature)
+            typer.echo(
+                json.dumps(metrics, sort_keys=True)
+                if json_output
+                else worker_quality.describe(metrics)
+            )
+            return
         if decisions and (roster or check_turn or office or availability):
             raise ValueError("Use --decisions separately from input previews.")
         if availability and (
@@ -165,7 +232,12 @@ def resume(
                 if isinstance(payload, dict) and "request" in payload:
                     if feature:
                         raise ValueError("Check a single employee separately from task selection.")
-                    match = match_chat(root, store, OfficeChat.model_validate(payload))
+                    selection = (
+                        OfficeTarget.model_validate(payload)
+                        if "target" in payload
+                        else OfficeChat.model_validate(payload)
+                    )
+                    match = match_chat(root, store, selection)
                     typer.echo(json.dumps(match, sort_keys=True))
                     return
                 if not feature:
@@ -191,6 +263,8 @@ def resume(
                 actor = "Owner" if summary["owner_required"] else "Coordinator"
                 lines = [
                     f"{actor} · {summary['detail']}",
+                    *_project_line(summary),
+                    *(_checkpoint_line(batch) for batch in summary["checkpoints"]),
                     *summary["blockers"],
                     *summary["signals"],
                     *summary["patches"],

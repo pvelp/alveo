@@ -3,7 +3,7 @@
 On 2026-12-12, 44 focused checks passed with zero skips. The wider provider
 regression run passed 102 checks, including those 44. Ruff lint and format checks
 passed for all six files. Strict mypy passed for the three product modules.
-The working tree was based on the private baseline revision.
+The working tree was based on `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 The exact reviewed files are pinned below. These are local contract and
 integration checks on macOS 26.6.2 ARM64, Python 3.13.8, SQLite 3.54.1,
 Pydantic 2.14.4, pytest 9.2.0, Ruff 0.17.7 and mypy 2.4.1.

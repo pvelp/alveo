@@ -30,9 +30,24 @@ class Answers(ConfigModel):
     constraints: Line | None = None
 
 
+_TOPIC = re.compile(r"\b(?:about|про|о|об)\b")
+_EXCLUDE = re.compile(
+    r"\b(?:without|no|not(?!\s+only)|exclude|skip|avoid|без|не(?!\s+только)|исключить)\b"
+)
+
+
+def _scope(idea: str, constraints: str | None = None) -> tuple[str, str]:
+    # Prefer a smaller suggestion to treating a topic or an explicit non-goal as scope.
+    subject = _TOPIC.split(idea.casefold(), maxsplit=1)[0]
+    included, *excluded = _EXCLUDE.split(subject, maxsplit=1)
+    if constraints:
+        excluded.extend(_EXCLUDE.split(constraints.casefold(), maxsplit=1)[1:])
+    return included, " ".join(excluded)
+
+
 def suggest_focus(idea: str) -> Focus:
     """Only choose a roster preference. Never infer tools or operations from text."""
-    words = re.split(r"\b(?:about|про|о|об)\b", idea.casefold(), maxsplit=1)[0]
+    words, _ = _scope(idea)
     if re.search(r"\b(review|audit|ревью|аудит\w*|провер\w* код)\b", words):
         return "review"
     if re.search(r"\b(fix|debug|bugs?|bugfix|broken|исправ\w*|почин\w*|баг\w*|ошибк\w*)\b", words):
@@ -53,6 +68,7 @@ class _Outline:
     first: str
     check: str
     follow_up: str
+    verify: str
 
 
 _EN: dict[Focus, _Outline] = {
@@ -61,30 +77,35 @@ _EN: dict[Focus, _Outline] = {
         "Build one mobile-first page with a working link to the main destination.",
         "Reach the destination by keyboard and on mobile. Check reduced motion.",
         "Test navigation, empty content and reduced motion in a browser.",
+        "Each state has a reachable destination and no keyboard trap.",
     ),
     "api": _Outline(
         "Keep request validation at the boundary and domain logic independent of transport.",
         "Define one operation with valid and invalid examples. Implement its smallest useful path.",
         "A valid request yields the specified result. Invalid input changes no data.",
         "Exercise the operation and validation failures through an integration test.",
+        "The test checks the response and unchanged state after a rejected request.",
     ),
     "bugfix": _Outline(
         "Trace the failing input to the affected component. Preserve unrelated interfaces.",
         "Reproduce the reported problem with a failing regression test before changing code.",
-        "The regression fails before the fix and passes afterwards. Existing checks stay green.",
+        "The regression fails for the reported reason. Existing checks stay green.",
         "Make the smallest correction and rerun the affected suite.",
+        "The regression and existing tests pass together.",
     ),
     "review": _Outline(
         "Map affected components and trust boundaries. Keep review separate from implementation.",
         "Compare the proposed behavior with the supplied requirements without editing files.",
         "Each finding cites evidence and a reproducible check. Flag gaps in coverage.",
         "Prioritize confirmed findings and propose focused regression tests.",
+        "Each high-priority issue has a test that would catch the reported behavior.",
     ),
     "general": _Outline(
         "Separate the interaction boundary from the core behavior. Reuse existing interfaces.",
         "Define one concrete example of the expected result and test the smallest working path.",
         "Compare the result with the example and check an invalid input.",
         "Cover the main failure path and document how to repeat the checks.",
+        "A second person can reproduce the success and failure cases.",
     ),
 }
 _RU: dict[Focus, _Outline] = {
@@ -93,30 +114,35 @@ _RU: dict[Focus, _Outline] = {
         "Собрать первую страницу с переходом в основной раздел, начав с мобильного экрана.",
         "Проверить переход с клавиатуры и на телефоне, в том числе в режиме уменьшения движения.",
         "Проверить навигацию, пустое состояние и уменьшение движения в браузере.",
+        "Из каждого состояния можно перейти дальше с клавиатуры.",
     ),
     "api": _Outline(
         "Проверять запросы на входе. Отделить прикладную логику от транспорта.",
         "Описать одну операцию с примерами корректного и некорректного ввода. Реализовать её.",
         "Корректный запрос даёт ожидаемый результат. Ошибочный ввод не меняет данные.",
         "Проверить операцию и ошибки валидации в интеграционном тесте.",
+        "Тест проверяет ответ и неизменность данных после отказа.",
     ),
     "bugfix": _Outline(
         "Проследить путь сбоя до компонента, сохранив остальные интерфейсы.",
         "Воспроизвести проблему в падающем регрессионном тесте до изменения кода.",
-        "Тест падает до исправления и проходит после него. Остальные проверки проходят.",
+        "Тест воспроизводит причину сбоя. Остальные проверки проходят.",
         "Исправить причину сбоя и повторить связанные проверки.",
+        "Регрессионный тест и существующие проверки проходят вместе.",
     ),
     "review": _Outline(
         "Описать затронутые компоненты и границы доверия. Отделить ревью от реализации.",
         "Сопоставить поведение с требованиями без изменения файлов.",
         "Подтвердить каждое замечание воспроизводимой проверкой. Указать пробелы в покрытии.",
         "Расставить приоритеты замечаний и предложить регрессионные тесты.",
+        "Для каждой критичной проблемы предложен тест, который её обнаружит.",
     ),
     "general": _Outline(
         "Отделить интерфейс от прикладной логики. Переиспользовать существующие компоненты.",
         "Описать один пример ожидаемого результата и проверить минимальный рабочий сценарий.",
         "Сравнить результат с примером и проверить ошибочный ввод.",
         "Проверить основной сценарий отказа и описать, как повторить тесты.",
+        "Другой человек может воспроизвести успешный сценарий и отказ.",
     ),
 }
 
@@ -126,6 +152,7 @@ class Proposal:
     draft: Draft
     language: str
     questions: dict[str, str]
+    deliverables: list[dict[str, object]]
 
     def handoff(self, provider: str, lifecycle: str, files: object) -> dict[str, object]:
         if not isinstance(files, list):
@@ -165,8 +192,17 @@ def propose(idea: str, answers: Answers, focus: Focus) -> Proposal:
     checks = [outline.check]
     architecture = outline.architecture
     first = outline.first
-    follow_up = [outline.follow_up]
-    if focus == "web" and re.search(r"\b(blog|блог\w*)\b", idea.casefold()):
+    follow_up = [(outline.follow_up, outline.verify)]
+    included, excluded = _scope(idea, answers.constraints)
+
+    def requested(pattern: str) -> bool:
+        return (
+            focus == "web"
+            and bool(re.search(pattern, included))
+            and not re.search(pattern, excluded)
+        )
+
+    if requested(r"\b(blog|блог\w*)\b"):
         architecture += (
             " Хранить публикации отдельно от шаблонов списка и статьи."
             if ru
@@ -182,12 +218,18 @@ def propose(idea: str, answers: Answers, focus: Focus) -> Proposal:
             if ru
             else "Open an article from the list and navigate back."
         )
-    if focus == "web" and re.search(r"\b(portfolio|портфолио)\b", idea.casefold()):
+    if requested(r"\b(portfolio|портфолио)\b"):
         follow_up.insert(
             0,
-            "Связать список проектов с описанием каждого проекта."
+            (
+                "Связать список проектов с описанием каждого проекта.",
+                "Из списка открывается нужный проект, а из карточки можно вернуться.",
+            )
             if ru
-            else "Link the project list to each project's detail page.",
+            else (
+                "Link the project list to each project's detail page.",
+                "Each link opens the matching project with a way back to the list.",
+            ),
         )
     fields = {
         "title": title,
@@ -215,11 +257,26 @@ def propose(idea: str, answers: Answers, focus: Focus) -> Proposal:
     ):
         if value:
             context.append(f"{label} — {_plain(value)}")
+    # A plain Markdown request has no verified disjoint file scopes. Keep it sequential.
+    deliverables: list[dict[str, object]] = []
+    tasks = []
+    for index, (outcome, acceptance) in enumerate([(first, " ".join(checks)), *follow_up], 1):
+        deliverables.append(
+            {
+                "id": str(index),
+                "outcome": outcome,
+                "acceptance": acceptance,
+                "after": [str(index - 1)] if index > 1 else [],
+            }
+        )
+        if index > 1:
+            prefix = f"После шага {index - 1}" if ru else f"After step {index - 1}"
+            tasks.append(f"{prefix} — {outcome} {acceptance}")
     draft = Draft(
         goal=goal.removeprefix("# "),
         brief=brief,
         architecture=architecture,
-        first="\n\n".join((first, *context, *checks)),
-        tasks=follow_up,
+        first="\n\n".join((first, *context, " ".join(checks))),
+        tasks=tasks,
     )
-    return Proposal(draft, "ru" if ru else "en", questions)
+    return Proposal(draft, "ru" if ru else "en", questions, deliverables)

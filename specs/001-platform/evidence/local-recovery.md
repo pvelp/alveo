@@ -1,7 +1,7 @@
 # Owner-local recovery and inventory
 
 2026-12-12 · FR-001-008 / SC-001-008 and FR-001-011 / SC-001-011.
-The baseline is the private baseline revision with the
+The baseline is `c701f804eca59e4d58c5ab3df12c2571ac9d81fc` with the
 uncommitted source hashes below. All data and uv tool stores in these
 checks were temporary. No personal inventory or migration was attempted.
 

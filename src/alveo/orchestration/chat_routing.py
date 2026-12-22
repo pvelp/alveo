@@ -76,7 +76,9 @@ def specialties(brief: str) -> list[str]:
     return [role for role, hints in _HINTS.items() if words & hints]
 
 
-def _match(briefs: dict[str, str], roles: tuple[str, ...]) -> dict[str, str]:
+def _match(
+    briefs: dict[str, str], roles: tuple[str, ...], *, specialists_only: bool = False
+) -> dict[str, str]:
     """Maximize specialist matches before assigning unclassified work by roster order."""
     options = {task: [r for r in specialties(text) if r in roles] for task, text in briefs.items()}
     owners: dict[str, str] = {}
@@ -95,6 +97,8 @@ def _match(briefs: dict[str, str], roles: tuple[str, ...]) -> dict[str, str]:
     for task in sorted(briefs, key=lambda key: len(options[key])):
         place(task, set())
     preferred = {task: role for role, task in owners.items()}
+    if specialists_only:
+        return {task: preferred[task] for task in briefs if task in preferred}
     fallback = iter(role for role in roles if role not in owners)
     return {task: preferred[task] if task in preferred else next(fallback) for task in briefs}
 
@@ -168,13 +172,15 @@ def route(
     assigned: dict[str, str],
     limit: int,
     skip: frozenset[str] = frozenset(),
+    grouped: bool = False,
 ) -> list[Assignment]:
     """Propose one wave from eligible roles and capacity supplied by the coordinator."""
     if (feature is None) == (request is None):
         raise ValueError("Choose one Spec Kit feature or one local Markdown request.")
     recipients = set(assigned.values())
     if (
-        len(recipients) != len(assigned)
+        (not grouped and len(recipients) != len(assigned))
+        or (grouped and (not feature or not 2 <= len(assigned) <= 3 or len(recipients) != 1))
         or not recipients.issubset(roles)
         or len(assigned) > limit
         or assigned.keys() & skip

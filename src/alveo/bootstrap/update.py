@@ -169,6 +169,42 @@ def update_wheel(
         return report
     if approval != digest:
         raise ValueError("Approval does not match the reviewed local update.")
+    _stage(
+        slot, destination, wheel, data, sha256, uv, installer, python, interpreter, cache, cached
+    )
+    switch = manage_package("upgrade", base, slot, None, None)
+    if any(switch[key] != value for key, value in current.items()):
+        raise ValueError("Active installation changed during staging.")
+    _dedicated(slot)
+    _health(slot, version)
+    _dedicated(base)
+    forward = str(switch["digest"])
+    try:
+        result = manage_package("upgrade", base, slot, None, forward)
+    except ValueError:
+        raise ValueError(
+            "Activation unconfirmed. Keep both slots and preview recovery from a separate CLI: "
+            + json.dumps(
+                ["alveo", "update", str(slot), "--installation", str(base), "--rollback", forward]
+            )
+        ) from None
+    return {**report, "changed": result["changed"], "switch": result}
+
+
+def _stage(
+    slot: Path,
+    destination: tuple[int, int],
+    wheel: Path,
+    data: bytes,
+    sha256: str,
+    uv: Path,
+    installer: dict[str, str],
+    python: Path,
+    interpreter: dict[str, str],
+    cache: Path,
+    cached: tuple[int, int],
+) -> None:
+    """Create one new dedicated installation without touching other launchers."""
     parent = os.open(slot.parent, os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         info = os.fstat(parent)
@@ -202,20 +238,3 @@ def update_wheel(
         f"alveo-cli @ {installed.as_uri()}#sha256={sha256}",
         cache=cache,
     )
-    switch = manage_package("upgrade", base, slot, None, None)
-    if any(switch[key] != value for key, value in current.items()):
-        raise ValueError("Active installation changed during staging.")
-    _dedicated(slot)
-    _health(slot, version)
-    _dedicated(base)
-    forward = str(switch["digest"])
-    try:
-        result = manage_package("upgrade", base, slot, None, forward)
-    except ValueError:
-        raise ValueError(
-            "Activation unconfirmed. Keep both slots and preview recovery from a separate CLI: "
-            + json.dumps(
-                ["alveo", "update", str(slot), "--installation", str(base), "--rollback", forward]
-            )
-        ) from None
-    return {**report, "changed": result["changed"], "switch": result}

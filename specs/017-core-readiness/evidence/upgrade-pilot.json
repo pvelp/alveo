@@ -1,0 +1,174 @@
+{
+  "release": "32893ab6e187f97a627ed7e77465dce1e9c6b2c6a325302a6f9f65ed2f066850",
+  "checkout": "904b0afbd64ec6b12859a3a4186cfc2869094e6d1800a078ac53ae3aa94f3263",
+  "checkout_version": "0.1.0a1",
+  "restored": true,
+  "observations": [
+    {
+      "existing": false,
+      "pair": 0,
+      "release": {
+        "preview_ms": 337.955667,
+        "ready_ms": 699.409125
+      },
+      "checkout": {
+        "preview_ms": 351.220916,
+        "ready_ms": 698.176083
+      }
+    },
+    {
+      "existing": false,
+      "pair": 1,
+      "checkout": {
+        "preview_ms": 346.91175,
+        "ready_ms": 698.621958
+      },
+      "release": {
+        "preview_ms": 338.70975,
+        "ready_ms": 672.045292
+      }
+    },
+    {
+      "existing": false,
+      "pair": 2,
+      "release": {
+        "preview_ms": 339.28175,
+        "ready_ms": 680.346459
+      },
+      "checkout": {
+        "preview_ms": 347.199,
+        "ready_ms": 696.332917
+      }
+    },
+    {
+      "existing": false,
+      "pair": 3,
+      "checkout": {
+        "preview_ms": 351.197791,
+        "ready_ms": 699.864458
+      },
+      "release": {
+        "preview_ms": 344.604709,
+        "ready_ms": 685.537167
+      }
+    },
+    {
+      "existing": false,
+      "pair": 4,
+      "release": {
+        "preview_ms": 329.7885,
+        "ready_ms": 669.3185
+      },
+      "checkout": {
+        "preview_ms": 347.345917,
+        "ready_ms": 696.303875
+      }
+    },
+    {
+      "existing": false,
+      "pair": 5,
+      "checkout": {
+        "preview_ms": 348.296417,
+        "ready_ms": 696.5245
+      },
+      "release": {
+        "preview_ms": 335.791875,
+        "ready_ms": 673.9755
+      }
+    },
+    {
+      "existing": true,
+      "pair": 0,
+      "release": {
+        "preview_ms": 332.80525,
+        "ready_ms": 678.06925
+      },
+      "checkout": {
+        "preview_ms": 349.30625,
+        "ready_ms": 702.313833
+      }
+    },
+    {
+      "existing": true,
+      "pair": 1,
+      "checkout": {
+        "preview_ms": 351.652875,
+        "ready_ms": 709.411375
+      },
+      "release": {
+        "preview_ms": 331.301417,
+        "ready_ms": 673.029458
+      }
+    },
+    {
+      "existing": true,
+      "pair": 2,
+      "release": {
+        "preview_ms": 335.655083,
+        "ready_ms": 674.515333
+      },
+      "checkout": {
+        "preview_ms": 344.224458,
+        "ready_ms": 698.551458
+      }
+    },
+    {
+      "existing": true,
+      "pair": 3,
+      "checkout": {
+        "preview_ms": 352.50825,
+        "ready_ms": 703.17025
+      },
+      "release": {
+        "preview_ms": 338.981834,
+        "ready_ms": 681.626875
+      }
+    },
+    {
+      "existing": true,
+      "pair": 4,
+      "release": {
+        "preview_ms": 332.428375,
+        "ready_ms": 678.160958
+      },
+      "checkout": {
+        "preview_ms": 347.0975,
+        "ready_ms": 696.794917
+      }
+    },
+    {
+      "existing": true,
+      "pair": 5,
+      "checkout": {
+        "preview_ms": 347.023833,
+        "ready_ms": 705.55275
+      },
+      "release": {
+        "preview_ms": 339.922416,
+        "ready_ms": 675.40225
+      }
+    }
+  ],
+  "medians_ms": {
+    "empty": {
+      "release": {
+        "preview_ms": 338.33270849999997,
+        "ready_ms": 677.1609794999999
+      },
+      "checkout": {
+        "preview_ms": 347.821167,
+        "ready_ms": 697.3502914999999
+      }
+    },
+    "existing": {
+      "release": {
+        "preview_ms": 334.2301665,
+        "ready_ms": 676.73575
+      },
+      "checkout": {
+        "preview_ms": 348.201875,
+        "ready_ms": 702.7420415
+      }
+    }
+  }
+}

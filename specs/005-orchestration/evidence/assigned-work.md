@@ -13,7 +13,7 @@ uv run --locked --extra sidecar --extra mcp --extra registry --offline pytest -q
 The full local suite passed 1,333 tests without skips on the same day. Ruff lint
 and formatting, strict mypy and the Sidecar schema comparison passed. The source
 hashes below identify working tree changes over base
-the private baseline revision.
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 
 ```sh
 uv run --locked --extra sidecar --extra mcp --extra registry --offline pytest -q -rs

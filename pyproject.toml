@@ -40,7 +40,14 @@ dev = [
 
 [tool.uv.build-backend]
 module-name = "alveo"
-source-include = ["README.ru.md", "uv.lock", "docs/assets/readme/*.svg", "docs/assets/readme/*.png"]
+source-include = [
+    "README.ru.md",
+    "uv.lock",
+    "docs/assets/readme/*.svg",
+    "docs/assets/readme/*.png",
+    "docs/assets/office-desk.png",
+    "docs/assets/office-mobile.png",
+]
 
 [tool.ruff]
 target-version = "py312"

@@ -5,7 +5,7 @@
 
 On 2026-12-12 all 57 tests in the following two suites passed on macOS ARM64,
 CPython 3.13.8, SQLite 3.54.1 and pytest 9.2.0. Ruff and strict mypy passed
-for the modules below. The base revision was the private baseline revision.
+for the modules below. The base revision was `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 
 ```sh
 .venv/bin/pytest -q tests/orchestration/test_advisor_inputs.py tests/orchestration/test_package_staleness.py

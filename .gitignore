@@ -38,6 +38,8 @@ __pycache__/
 .DS_Store
 .claude/settings.local.json
 .codex/
+/integrations/**/.mcp.json
+/integrations/openclaw/openclaw.json
 .agents/*
 !.agents/skills/
 .agents/skills/*

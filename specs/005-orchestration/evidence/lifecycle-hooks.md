@@ -11,7 +11,7 @@ On 2026-12-12, 175 tests passed without skips in the focused suites below and 31
 team decision tests passed separately on macOS ARM64, Python 3.13.8, SQLite 3.54.1,
 pytest 9.2.0 and uv 0.11.7. Ruff 0.17.7 passed lint and formatting and mypy 2.4.1
 passed strict checking on the affected modules. The working tree was based on
-the private baseline revision.
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 
 - Owner-approved attachment and reattachment create distinct registration-bound
   events. Reapplying a policy produces no duplicate attachment. Local requests,

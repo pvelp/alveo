@@ -272,7 +272,7 @@ jobs:
             pypi) source="alveo-cli==$PACKAGE" ;;
             *) exit 1 ;;
           esac
-          uv tool install --no-config --no-cache --no-build --python 3.13.18 --constraints core/constraints.txt "$source"
+          uv tool install --compile-bytecode --no-config --no-cache --no-build --python 3.13.18 --constraints core/constraints.txt "$source"
       - name: Verify installed resources and conversational startup
         id: installed
         shell: bash

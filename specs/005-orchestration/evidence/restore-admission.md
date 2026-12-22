@@ -46,7 +46,7 @@ transactionally. Unknown schemas remain untouched. No schema change was needed.
 .venv/bin/mypy src/alveo/orchestration/recovery.py src/alveo/orchestration/scheduler.py
 ~~~
 
-Working tree based on the private baseline revision at verification.
+Working tree based on `c701f804eca59e4d58c5ab3df12c2571ac9d81fc` at verification.
 
 | Verified input | SHA-256 |
 | --- | --- |

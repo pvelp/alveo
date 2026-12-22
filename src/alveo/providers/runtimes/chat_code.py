@@ -125,6 +125,7 @@ def repair_prompt(
         objective,
         files=files,
         editable=scope.targets,
+        work_order=contract.work_order(files, scope.targets, scope.profile),
         test=scope.profile,
         changes=changes,
         test_report=result.model_dump(),

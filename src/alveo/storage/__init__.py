@@ -231,19 +231,16 @@ class LocalEventStore:
         scope: ProjectScope,
         event: EventInput,
         expected_sequence: int | None,
-        deadline: float | None,
+        deadline: float | None = None,
+        *,
+        following: EventInput | None = None,
     ) -> StoredEvent:
         keys = _scope_keys(scope)
         if expected_sequence is not None and (
             type(expected_sequence) is not int or not 0 <= expected_sequence <= _MAX_SEQUENCE
         ):
             raise StorageError("The expected sequence must be a nonnegative SQLite integer.")
-        _validate_identifiers((event.event_id, event.actor_id, event.kind, event.correlation_id))
-        if event.causation_id is not None:
-            _validate_identifiers((event.causation_id,))
-        if type(event.schema_version) is not int or event.schema_version not in (1, 2):
-            raise StorageError("Unsupported event schema version.")
-        payload = _encode_payload(event.payload)
+        payload = _event_payload(event)
         with (
             self._connect(timeout=_remaining_timeout(deadline)) as connection,
             _transaction(connection, write=True, deadline=deadline),
@@ -255,6 +252,11 @@ class LocalEventStore:
                 (*keys, event.event_id),
             ).fetchone()
             if existing is not None:
+                # A single-event retry cannot establish that a pair was committed.
+                if following is not None:
+                    raise ConcurrentWrite(
+                        "The project journal changed. Read the current state again."
+                    )
                 saved = _stored_event(scope, cast(_EventRow, existing))
                 proposed = (event.actor_id, event.kind, event.correlation_id, event.causation_id)
                 committed = (saved.actor_id, saved.kind, saved.correlation_id, saved.causation_id)
@@ -269,25 +271,11 @@ class LocalEventStore:
             last_sequence = _head_sequence(connection, keys)
             if expected_sequence is not None and last_sequence != expected_sequence:
                 raise ConcurrentWrite("The project journal changed. Read the current state again.")
-            if last_sequence == _MAX_SEQUENCE:
-                raise StorageError("The project sequence is exhausted.")
-            row: _EventRow = (
-                event.event_id,
-                last_sequence + 1,
-                event.actor_id,
-                event.kind,
-                event.correlation_id,
-                event.causation_id,
-                payload,
-                event.schema_version,
-                1,
-                datetime.now(UTC).isoformat(),
-            )
-            connection.execute(
-                f"INSERT INTO execution_event (tenant_id, project_id, {_EVENT_COLUMNS}) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (*keys, *row),
-            )
+            row = _insert_event(connection, keys, last_sequence, event, payload)
+            if following is not None:
+                row = _insert_event(
+                    connection, keys, last_sequence + 1, following, _event_payload(following)
+                )
             return _stored_event(scope, row)
 
     def head_sequence(self, scope: ProjectScope) -> int:
@@ -296,6 +284,23 @@ class LocalEventStore:
         with self._connect(read_only=True) as connection, _transaction(connection):
             _require_schema(_schema_header(connection))
             return _head_sequence(connection, keys)
+
+    @contextmanager
+    def _kind_snapshot(
+        self, scope: ProjectScope, kind: str
+    ) -> Iterator[tuple[int, Iterator[StoredEvent]]]:
+        """Stream a single kind alongside the full scoped head in one read transaction."""
+        keys = _scope_keys(scope)
+        _validate_identifiers((kind,))
+        with self._connect(read_only=True) as connection, _transaction(connection):
+            _require_schema(_schema_header(connection))
+            head = _head_sequence(connection, keys)
+            rows = connection.execute(
+                f"SELECT {_EVENT_COLUMNS} FROM execution_event "
+                "WHERE tenant_id = ? AND project_id = ? AND kind = ? ORDER BY sequence",
+                (*keys, kind),
+            )
+            yield head, (_stored_event(scope, cast(_EventRow, row)) for row in rows)
 
     def get_event(self, scope: ProjectScope, event_id: str) -> StoredEvent | None:
         """Find a single event ID in exactly one scope."""
@@ -521,6 +526,44 @@ def _head_sequence(connection: sqlite3.Connection, keys: tuple[str, str]) -> int
 def _validate_identifiers(values: tuple[str, ...]) -> None:
     if any(not isinstance(value, str) or not value or value != value.strip() for value in values):
         raise StorageError("Event and scope identifiers must be nonempty and unpadded.")
+
+
+def _event_payload(event: EventInput) -> str:
+    _validate_identifiers((event.event_id, event.actor_id, event.kind, event.correlation_id))
+    if event.causation_id is not None:
+        _validate_identifiers((event.causation_id,))
+    if type(event.schema_version) is not int or event.schema_version not in (1, 2):
+        raise StorageError("Unsupported event schema version.")
+    return _encode_payload(event.payload)
+
+
+def _insert_event(
+    connection: sqlite3.Connection,
+    keys: tuple[str, str],
+    last_sequence: int,
+    event: EventInput,
+    payload: str,
+) -> _EventRow:
+    if last_sequence == _MAX_SEQUENCE:
+        raise StorageError("The project sequence is exhausted.")
+    row: _EventRow = (
+        event.event_id,
+        last_sequence + 1,
+        event.actor_id,
+        event.kind,
+        event.correlation_id,
+        event.causation_id,
+        payload,
+        event.schema_version,
+        1,
+        datetime.now(UTC).isoformat(),
+    )
+    connection.execute(
+        f"INSERT INTO execution_event (tenant_id, project_id, {_EVENT_COLUMNS}) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (*keys, *row),
+    )
+    return row
 
 
 def _encode_payload(payload: dict[str, JsonValue]) -> str:

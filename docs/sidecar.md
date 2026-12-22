@@ -1,9 +1,9 @@
 # Local Sidecar
 
-Install the base CLI with `uv tool install .`. To add the optional HTTP and AG-UI
-service, use `uv tool install '.[sidecar]'` from the checkout. The `mcp` extra adds
+Install the base CLI with `uv tool install --compile-bytecode .`. To add the optional HTTP and AG-UI
+service, use `uv tool install --compile-bytecode '.[sidecar]'` from the checkout. The `mcp` extra adds
 the local MCP stdio server. Both extras can be installed together with
-`uv tool install '.[sidecar,mcp]'`. Stateful run operations require a Python
+`uv tool install --compile-bytecode '.[sidecar,mcp]'`. Stateful run operations require a Python
 build linked to SQLite with the WAL fix. Check `alveo doctor --json`.
 
 ## Configure the loopback API

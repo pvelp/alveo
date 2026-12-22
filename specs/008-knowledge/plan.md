@@ -114,7 +114,18 @@ browser network, storage, hidden approvals or edits to project records.
 
 For T020 under ADR-054, prepare an inert request only on a fresh current
 office view. Bind it to the private journal, project, roster and role.
-Revalidate the request in the coordinator without echoing private host
-identifiers. The request is untrusted data and cannot authenticate a host,
-grant access or perform navigation. Actual navigation remains separate
-under ADR-053. Reject imported, demo, stale and foreign choices.
+Preserve the existing full-roster preview. Neither the browser nor the
+CLI authenticates a host or navigates. Reject demo, imported, stale
+and foreign choices.
+
+Under ADR-053 and ADR-037 use the installed coordinator Skill and native
+Codex app tools. The owner must explicitly ask to open that employee's
+chat in the original coordinator. Keep the copied selection separate
+from the host's private, freshly verified target. Check the exact local
+project, thread, directory, archive state and activity against the
+journal. Check any available turn ID and require the current running turn
+for active work. Never fetch transcripts to fill missing metadata.
+Return a minimized match without host identifiers. The authenticated
+coordinator alone can open the same target once. Stop on uncertainty.
+Verify with disposable projects and synthetic observations. Record live
+host qualification separately.

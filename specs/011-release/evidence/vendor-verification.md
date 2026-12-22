@@ -31,7 +31,7 @@ Ruff 0.17.7 passed lint and format checks on all three changed Python
 files. Mypy 2.4.1 passed on both validator modules.
 
 The checkout included local edits on Git base
-the private development baseline. The focused candidate digest
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc`. The focused candidate digest
 was `5ca0f3bc9ec981a7c4a9d21ea080c71a9c545d5b88a6255efd3287a872b4a47c`
 before and after the run. Earlier runs with concurrent source changes
 were discarded. A broader run that included the installed wheel,

@@ -126,7 +126,7 @@ separate.
 
 ## Reviewed inputs
 
-The base commit was the private development baseline. These SHA-256 values refer to
+The base commit was `c701f804eca59e4d`. These SHA-256 values refer to
 the scoped working files, including uncommitted changes. Runtime command
 identities bind both stage programs, tool pins, images and isolation flags.
 

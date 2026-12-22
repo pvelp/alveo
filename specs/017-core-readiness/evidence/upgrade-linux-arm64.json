@@ -1,0 +1,71 @@
+{
+  "dependencies": {
+    "rich": "15.0.0",
+    "pydantic": "2.14.4",
+    "typing-inspection": "0.4.5",
+    "annotated-doc": "0.0.7",
+    "Pygments": "2.21.0",
+    "shellingham": "1.5.4",
+    "typing_extensions": "4.16.0",
+    "mdurl": "0.1.2",
+    "urllib3": "2.8.0",
+    "typer": "0.29.3",
+    "PyYAML": "6.0.4",
+    "annotated-types": "0.8.0",
+    "pydantic_core": "2.50.5",
+    "markdown-it-py": "4.3.0",
+    "dulwich": "1.2.21"
+  },
+  "release": "32893ab6e187f97a627ed7e77465dce1e9c6b2c6a325302a6f9f65ed2f066850",
+  "checkout": "cab773a91fd18260557f59f6f51aee2b3db55a6774ac6c58f23de854f484f793",
+  "checkout_version": "0.1.0a1",
+  "restored": true,
+  "observations": [
+    {
+      "existing": false,
+      "pair": 0,
+      "release": {
+        "preview_ms": 380.440708,
+        "ready_ms": 759.4015
+      },
+      "checkout": {
+        "preview_ms": 381.954875,
+        "ready_ms": 771.699792
+      }
+    },
+    {
+      "existing": true,
+      "pair": 0,
+      "release": {
+        "preview_ms": 371.992583,
+        "ready_ms": 762.001167
+      },
+      "checkout": {
+        "preview_ms": 388.351333,
+        "ready_ms": 775.3405
+      }
+    }
+  ],
+  "medians_ms": {
+    "empty": {
+      "release": {
+        "preview_ms": 380.440708,
+        "ready_ms": 759.4015
+      },
+      "checkout": {
+        "preview_ms": 381.954875,
+        "ready_ms": 771.699792
+      }
+    },
+    "existing": {
+      "release": {
+        "preview_ms": 371.992583,
+        "ready_ms": 762.001167
+      },
+      "checkout": {
+        "preview_ms": 388.351333,
+        "ready_ms": 775.3405
+      }
+    }
+  }
+}

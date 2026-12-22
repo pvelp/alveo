@@ -1,5 +1,8 @@
 """Prepare a bounded, goal-specific software roster for conversational startup."""
 
+import hashlib
+import json
+
 from alveo.bootstrap.recommendations import _MEMBERS, Focus
 from alveo.bootstrap.team import SOFTWARE_STARTER, software_starter
 from alveo.config import BootstrapManifest
@@ -107,6 +110,45 @@ def practice(focus: Focus, role: str) -> dict[str, object]:
         "guidance": text,
         "skills": [_skill(pin, content=True) for pin in verified_superpowers_pins(names)],
         "activated": False,
+        "granted_permissions": [],
+    }
+
+
+def compare_practice(focus: Focus, role: str, brief: str) -> dict[str, object]:
+    """Prepare a local comparison without loading project data or modifying defaults."""
+    from alveo.catalog.specialties import PROCEDURES, VERSIONS, matches, rehearsal
+    from alveo.registry.superpowers import practice_requirements
+
+    if not brief.strip() or len(brief.splitlines()) != 1 or len(brief.encode()) > 4096:
+        raise ValueError("Provide one brief on stdin, at most 4096 bytes.")
+    names, current = _binding(focus, role)
+    pins = [pin.model_dump(mode="json") for pin in verified_superpowers_pins(names)]
+    required, checks = practice_requirements(names)
+    common = {
+        "role": role,
+        "focus": focus,
+        "skills": pins,
+        "required_capabilities": required,
+        "mandatory_checks": checks,
+    }
+
+    def arm(text: str, version: str) -> dict[str, str]:
+        body = json.dumps(
+            {**common, "guidance": text, "version": version}, sort_keys=True, separators=(",", ":")
+        )
+        return {"guidance": text, "sha256": hashlib.sha256(body.encode()).hexdigest()}
+
+    candidate = None
+    if role in PROCEDURES and matches(role, brief):
+        version = VERSIONS[role]
+        candidate = {**arm(current + " " + rehearsal(role), version), "version": version}
+    return {
+        **common,
+        "baseline": arm(current, "baseline"),
+        "candidate": candidate,
+        "state": "needs-independent-evaluation" if candidate else "keep-baseline",
+        "activated": False,
+        "execution_available": False,
         "granted_permissions": [],
     }
 

@@ -1,0 +1,191 @@
+{
+  "dependencies": {
+    "shellingham": "1.5.4",
+    "markdown-it-py": "4.3.0",
+    "dulwich": "1.2.21",
+    "Pygments": "2.21.0",
+    "pydantic_core": "2.50.5",
+    "annotated-doc": "0.0.7",
+    "pydantic": "2.14.4",
+    "rich": "15.0.0",
+    "typer": "0.29.3",
+    "typing-inspection": "0.4.5",
+    "urllib3": "2.8.0",
+    "mdurl": "0.1.2",
+    "annotated-types": "0.8.0",
+    "typing_extensions": "4.16.0",
+    "PyYAML": "6.0.4"
+  },
+  "release": "32893ab6e187f97a627ed7e77465dce1e9c6b2c6a325302a6f9f65ed2f066850",
+  "checkout": "cab773a91fd18260557f59f6f51aee2b3db55a6774ac6c58f23de854f484f793",
+  "checkout_version": "0.1.0a1",
+  "restored": true,
+  "observations": [
+    {
+      "existing": false,
+      "pair": 0,
+      "release": {
+        "preview_ms": 332.103625,
+        "ready_ms": 671.769458
+      },
+      "checkout": {
+        "preview_ms": 350.757667,
+        "ready_ms": 708.153958
+      }
+    },
+    {
+      "existing": false,
+      "pair": 1,
+      "checkout": {
+        "preview_ms": 349.059542,
+        "ready_ms": 707.112584
+      },
+      "release": {
+        "preview_ms": 337.284542,
+        "ready_ms": 680.010167
+      }
+    },
+    {
+      "existing": false,
+      "pair": 2,
+      "release": {
+        "preview_ms": 333.493166,
+        "ready_ms": 680.854625
+      },
+      "checkout": {
+        "preview_ms": 352.516625,
+        "ready_ms": 713.845041
+      }
+    },
+    {
+      "existing": false,
+      "pair": 3,
+      "checkout": {
+        "preview_ms": 353.800541,
+        "ready_ms": 704.790041
+      },
+      "release": {
+        "preview_ms": 341.323542,
+        "ready_ms": 680.566458
+      }
+    },
+    {
+      "existing": false,
+      "pair": 4,
+      "release": {
+        "preview_ms": 336.659375,
+        "ready_ms": 677.785208
+      },
+      "checkout": {
+        "preview_ms": 347.077666,
+        "ready_ms": 702.064041
+      }
+    },
+    {
+      "existing": false,
+      "pair": 5,
+      "checkout": {
+        "preview_ms": 353.018125,
+        "ready_ms": 708.884042
+      },
+      "release": {
+        "preview_ms": 333.008708,
+        "ready_ms": 671.932541
+      }
+    },
+    {
+      "existing": true,
+      "pair": 0,
+      "release": {
+        "preview_ms": 340.710041,
+        "ready_ms": 686.908875
+      },
+      "checkout": {
+        "preview_ms": 346.759833,
+        "ready_ms": 697.825125
+      }
+    },
+    {
+      "existing": true,
+      "pair": 1,
+      "checkout": {
+        "preview_ms": 352.510625,
+        "ready_ms": 708.5365
+      },
+      "release": {
+        "preview_ms": 339.960667,
+        "ready_ms": 683.997042
+      }
+    },
+    {
+      "existing": true,
+      "pair": 2,
+      "release": {
+        "preview_ms": 339.571625,
+        "ready_ms": 677.912583
+      },
+      "checkout": {
+        "preview_ms": 351.063958,
+        "ready_ms": 707.750542
+      }
+    },
+    {
+      "existing": true,
+      "pair": 3,
+      "checkout": {
+        "preview_ms": 351.919292,
+        "ready_ms": 702.6515
+      },
+      "release": {
+        "preview_ms": 335.564583,
+        "ready_ms": 678.69575
+      }
+    },
+    {
+      "existing": true,
+      "pair": 4,
+      "release": {
+        "preview_ms": 337.131125,
+        "ready_ms": 678.514041
+      },
+      "checkout": {
+        "preview_ms": 349.755,
+        "ready_ms": 702.23675
+      }
+    },
+    {
+      "existing": true,
+      "pair": 5,
+      "checkout": {
+        "preview_ms": 347.857333,
+        "ready_ms": 706.458958
+      },
+      "release": {
+        "preview_ms": 340.291208,
+        "ready_ms": 679.7065
+      }
+    }
+  ],
+  "medians_ms": {
+    "empty": {
+      "release": {
+        "preview_ms": 335.07627049999996,
+        "ready_ms": 678.8976875000001
+      },
+      "checkout": {
+        "preview_ms": 351.63714600000003,
+        "ready_ms": 707.6332709999999
+      }
+    },
+    "existing": {
+      "release": {
+        "preview_ms": 339.766146,
+        "ready_ms": 679.201125
+      },
+      "checkout": {
+        "preview_ms": 350.40947900000003,
+        "ready_ms": 704.555229
+      }
+    }
+  }
+}

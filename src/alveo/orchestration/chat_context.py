@@ -28,6 +28,17 @@ _GUIDANCE = {
     "repeated-test-failure": "Review both failures and the remaining repair allowance.",
 }
 
+CHECK_GUIDANCE = {
+    **_GUIDANCE,
+    "reminder-spent": "The same-chat reminder was already used. Do not resend. Inspect the turn.",
+    "unverified": "No current check. Verify the task in the same chat before continuing.",
+    "current": "The latest checked turn matches the assignment. Keep the existing review gates.",
+    "activity": "New activity followed the assignment. Confirm the current scope in the same chat.",
+    "unconfirmed": "Check delivery in the same chat before continuing. Never resend blindly.",
+    "in-progress": "Wait for the original turn and check its receipt in the same chat.",
+    "recovered": "A checked reply replaced the stale result in the same chat. Continue review.",
+}
+
 
 class Context:
     """Summarize observations without copying host data or conferring authority."""
@@ -52,6 +63,70 @@ class Context:
             health[job.role] = "clear" if current and job.token in self.checked else "unknown"
         health.update(dict.fromkeys(self.recovery, "attention"))
         return health
+
+    def checks(self, board: Board, health: dict[str, str]) -> dict[str, dict[str, str]]:
+        """Explain the next precaution, including direct activity before any failed handoff."""
+        reasons = dict.fromkeys(board.members, "unverified")
+        stale = set()
+        for result in board.results:
+            role = str(result["role"])
+            thread = board.members.get(role)
+            if not thread or result["thread"] != thread:
+                continue
+            key = (thread, role, result["feature"], result["task"])
+            recovered = key in stale and result["state"] == "review"
+            if result["state"] == "stale":
+                stale.add(key)
+            elif result["state"] != "not-sent":
+                stale.discard(key)
+            if board.last_turns.get(thread) != result["turn"]:
+                continue
+            if result["token"] in self.checked:
+                reasons[role] = "recovered" if recovered else "current"
+        for role, thread in board.members.items():
+            if (
+                thread
+                and thread in board.activity
+                and board.last_turns.get(thread) == board.activity[thread]
+            ):
+                reasons[role] = "activity"
+        for job in board.pending.values():
+            if job.role in reasons:
+                waiting = "unconfirmed" if job.state == "reserved" else "in-progress"
+                reasons[job.role] = "current" if health[job.role] == "clear" else waiting
+        for role, issue in self.recovery.items():
+            reasons[role] = str(issue["signal"])
+        for job in board.pending.values():
+            group = board.groups.get(job.token)
+            if (
+                group
+                and job.parent
+                and (group, job.parent) in board.reminded
+                and reasons.get(job.role) in {"wrong-marker", "missing-marker", "wrong-task"}
+            ):
+                reasons[job.role] = "reminder-spent"
+                self.recovery[job.role]["reminder"] = CHECK_GUIDANCE["reminder-spent"]
+        # A repair keeps the verified author. Pending turns still require
+        # reconciliation, even when the next operation is already known.
+        continuity = {
+            attempt.job.role
+            for token, attempt in board.attempts.items()
+            if token in self.checked
+            and attempt.job.thread == board.members.get(attempt.job.role)
+            and board.next_step(token) == "repair"
+        }
+        routes = dict.fromkeys(board.members, "bound")
+        for role in continuity:
+            routes[role] = "continue"
+        for job in board.pending.values():
+            routes[job.role] = "reconcile"
+        for role, reason in reasons.items():
+            if role in self.recovery or reason == "activity":
+                routes[role] = "restore"
+        return {
+            role: {"reason": reason, "next": CHECK_GUIDANCE[reason], "context": routes[role]}
+            for role, reason in reasons.items()
+        }
 
     def flag(
         self, job: Pending | dict[str, object], signal: str, attempt: Attempt | None = None
@@ -139,6 +214,9 @@ class Context:
     def check_failures(self, board: Board, attempt: Attempt) -> None:
         job = attempt.job
         if not job.code or job.code.stage != "repair" or not job.code.previous:
+            return
+        # A distinct proposal may still have one approved Balanced repair.
+        if job.token in board.groups and board.next_step(job.token) == "repair":
             return
         prior = board.attempts[job.code.previous]
         if (

@@ -89,8 +89,8 @@ Probe results expire after executable, configuration or boundary changes. A stre
 - **FR-006-014** Extend FR-006-013 with individually approved Python changes, offline tests and advisory review by the opposite client. Limit disclosure to named files and the objective. Produce a portable patch, preserve the project and require independent human acceptance.
 - **SC-006-006** Both client orders can propose changes and review the exact tested snapshot. Deny missing grants, stale files, extra edits, duplicate dispatch, command substitution and tampered evidence. Demonstrate passing and failing tests in a real isolated local container. Distinguish protocol fixtures from authenticated clients.
 
-FR-006-013 and SC-006-005 cover both Desktop 0.88.0 and 0.89.0 on macOS.
-Both require matching bundle metadata and a pinned Local scripts CLI.
+FR-006-013 and SC-006-005 cover Desktop 0.88.0, 0.89.0 and 0.92.0 on macOS.
+Each requires matching bundle metadata and its pinned Local scripts CLI.
 A version change invalidates even a session with an unchanged CLI digest.
 
 ## US4 — Scoped code work from project chats (P0)
@@ -129,3 +129,8 @@ Verify each operation with a successful local journey and a denial, stale input 
 - **SC-006-025** Verify common and unfamiliar projects, ambiguous roots and changed evidence. Keep unsupported execution explicit and require approved isolation for every runner.
 - **FR-006-026** P1 Allow a private owner-defined check for selected plain text sources and immutable baseline tests. Require a local digest-pinned image, fixed argument vector, bounded output and offline confinement. Report evidence only.
 - **SC-006-026** Verify permissions, source scope, changed settings, image policy, invalid reports, zero-test refusal and real offline test results with synthetic inputs. No pull, network, host mounts or real employee calls.
+
+### Post-delivery second opinion
+
+- **FR-006-027** Under ADR-061 allow an independent, separately approved Desktop review of a verified applied integration. Keep the Codex roster and existing acceptance unchanged. Do not send project context beyond the exact preview.
+- **SC-006-027** Require a verified recipient and one durable dispatch per integration. Reject changed inputs, stale approvals and duplicate sends. Poll only the recorded delivery. An uncertain outcome stops and every result is advisory.

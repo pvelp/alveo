@@ -2,7 +2,7 @@
 
 Verified on 2026-12-12 with Python 3.13.8, SQLite 3.54.1, pytest 9.2.0,
 Ruff 0.17.7 and mypy 2.4.1. The working tree was based on
-the private baseline revision. File hashes below identify
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc`. File hashes below identify
 the tested changes.
 
 The first focused run failed to import the missing resolver. Further red tests

@@ -63,6 +63,12 @@ evidence owners. Record proof and status in the canonical tasks and release reco
 | 11 · Installation, artifacts, licenses, docs and release review | [011](spec.md), FR-011-001, FR-011-005–007, FR-011-010 | T001, T005–T007, T010–T012 |
 | 12 · AI-DLC composition and Evolution | [003](../003-canon/spec.md), FR-003-017; [005](../005-orchestration/spec.md), FR-005-014–015; [009](../009-learning/spec.md), FR-009-006–007 | T008 |
 
+For local reporting, require milestone handoff, foreground reconciliation
+and patch acceptance in journey 5, Desktop second-opinion checks in
+journey 9, daily learning and the offline review scorer in journey 12
+and workspace enumeration in journey 13. Missing suites must prevent
+a local pass. These checks do not replace authenticated host evidence.
+
 ## CR v2.1 regression sequence
 
 1. Before changing behavior, identify the checkout, dirty feature inputs, installed toolchain and last tested revision. Run the existing CLI, bootstrap, registry, context, migration and handoff suites. Record any pre-existing failure alongside its command and environment.
@@ -212,3 +218,35 @@ wheel in a fresh uv tool directory and check interactive startup, stack
 advice, resume and the demo office on synthetic inputs. Preserve the prior
 release and the user's active CLI. PyPI and live provider acceptance retain
 their own gates.
+
+### Local evidence for the remaining acceptance checks
+
+For T002, T004, T005 and T009, keep the [local results](evidence/remaining-gates.md)
+separate from signed observations. Journey 7 requires operator review.
+Journey 12 also requires the applied-chat lesson checks. Journey 11 must
+exercise Linux and WSL evidence validation, uv installation and the local
+publication rehearsal. Journey 13 requires feature context isolation.
+Omitting any of those files must produce an incomplete journey. These tests
+cannot attest to a platform, provider, publication or real transfer.
+
+### Future signing review
+
+Before proposing a change to ADR-032 or ADR-065, evaluate Cosign separately
+for distribution artifacts, operator decisions and independent evaluation
+receipts. Compare identity and issuer binding, offline verification, privacy
+of project metadata, replay across projects, revocation and verification of
+historical signatures. Include a migration and rollback exercise on synthetic
+records. A future ADR and owner approval are required before changing trust
+roots, sending metadata externally or accepting a different signature format.
+
+## First public Core beta
+
+The owner requested a feature freeze after 030 and authorized an integration
+merge after successful CI and review. Use a clean checkout based on public
+main. Preserve prior changelog and release metadata. Exclude local history,
+private trials, journals and signing material. Run Kingfisher before push.
+Use the normal release automation with a one-time Release-As footer for
+0.1.0-beta.1 and the beta prerelease series thereafter. Review the bot's
+proposal and run Verify and Core candidate on its exact head before owner
+review. Keep all protected approval and signature gates. Do not publish
+from the rehearsal. See [publishing](../../docs/releases/publishing.md).

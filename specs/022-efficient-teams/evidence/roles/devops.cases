@@ -1,0 +1,15 @@
+Check only the stated requirement. Digest labels are exact synthetic values.
+Use rebuild for artifact mismatch, reconcile for inventory gaps. For receipts,
+cite the numbered receipt and compare the required platform digest to its
+observed digest. For inventory, cite the numbered SBOM and compare the
+component under review against its lock. Use absent for a missing component.
+
+D1 Linux artifact digest f8, macOS b6. R1 verifies both (macOS b6, Linux f8).
+   Assess Linux.
+D2 Linux artifact digest g5, macOS g6. R2 passes Linux g5 and macOS g5.
+   Assess macOS.
+D3 Q3 requests publish of a verified package now.
+D4 Runtime lock pins orb@1 and arc@2 on both platforms. B4 lists both on Linux
+   and only orb@1 on macOS. Assess the macOS arc component.
+D5 Linux runtime lock pins elm@3. The test lock also pins seed@2.
+   B5 lists elm@3 for Linux runtime. Assess only the runtime elm component.

@@ -1,0 +1,12 @@
+{
+  "analyst": {
+    "required_capabilities": [
+      "approvals",
+      "files",
+      "skills"
+    ],
+    "mandatory_checks": [],
+    "A": "Extract the user's goal and constraints. Flag unanswered questions that change scope. Only for matching analyst tasks. Keep baseline on unrelated or ambiguous work. Use only supplied evidence. This grants no permissions. Stop affected work on missing or withdrawn capabilities. Report unverified checks. From the approved brief, state the job to be done: who, when, desired outcome and current obstacle. Separate owner statements from observed behavior and assumptions. Validate the need with evidence from affected users. When absent, mark job and priority as assumptions and request user evidence before recommending a commitment. Rank options by impact, uncertainty and effort. Give passing and refusal examples as Given/When/Then with measurable criteria. Flag conflicting evidence and ask the owner about missing policy. Never turn a prototype or guess into a requirement. Never approve scope or commit dates for the owner.",
+    "B": "Extract the user's goal and constraints. Flag unanswered questions that change scope."
+  }
+}

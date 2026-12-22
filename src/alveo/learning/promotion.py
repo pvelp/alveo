@@ -11,7 +11,13 @@ from alveo.bootstrap.project import _lock_project
 from alveo.config.models import ConfigModel, StableId
 from alveo.domain.roles import SchemaV1
 from alveo.learning.candidate import CandidateJournal
-from alveo.learning.evaluate import ComponentPin, EvaluationPlan, RunObservation, compare
+from alveo.learning.evaluate import (
+    ComponentPin,
+    EvaluationPlan,
+    RunObservation,
+    compare,
+    paired_summary,
+)
 from alveo.learning.experience import ExperienceJournal, _digest
 from alveo.learning.sanitize import Procedure
 from alveo.registry.lifecycle import RegistryLifecycle
@@ -28,9 +34,13 @@ from alveo.storage import EventInput, ProjectScope, owner_storage_location
 type Digest = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
 type Receipt = Annotated[str, StringConstraints(pattern=r"^candidate-[a-f0-9]{64}$")]
 type Revision = Annotated[str, StringConstraints(pattern=r"^promotion-[a-f0-9]{64}$")]
-type Action = Literal["review", "evaluate", "approve", "promote", "monitor", "rollback", "revoke"]
+type Domain = Literal["alveo.private-promotion.v1", "alveo.private-promotion.v2"]
+type Action = Literal[
+    "assess", "review", "evaluate", "approve", "promote", "monitor", "rollback", "revoke"
+]
 type State = Literal[
     "pending-review",
+    "assessed",
     "reviewed",
     "evaluated",
     "evaluation-failed",
@@ -65,6 +75,10 @@ class PromotionAuthority(ConfigModel):
         tuple[ComponentPin, ...],
         Field(max_length=16, strict=False, exclude_if=lambda pins: not pins),
     ] = ()
+    # Do not add a byte to the signed representation of pre-operator policies.
+    review_mode: Literal["service", "operator"] = Field(
+        default="service", exclude_if=lambda mode: mode == "service"
+    )
     reviewer: Signer
     grader: Signer
     human: Signer
@@ -98,8 +112,19 @@ class PromotionAuthority(ConfigModel):
             raise ValueError("Promotion duties require independently provisioned signing keys.")
         return self
 
+    @property
+    def domain(self) -> Domain:
+        return (
+            "alveo.private-promotion.v2"
+            if self.review_mode == "operator"
+            else "alveo.private-promotion.v1"
+        )
+
     def signer(self, action: Action) -> Signer:
-        if action in ("review", "monitor"):
+        transition(self.domain, action)
+        if action in ("assess", "monitor") or (
+            action == "review" and self.review_mode == "service"
+        ):
             return self.reviewer
         if action == "evaluate":
             return self.grader
@@ -133,7 +158,7 @@ class Evidence(ConfigModel):
 
 
 class Command(ConfigModel):
-    domain: Literal["alveo.private-promotion.v1"] = "alveo.private-promotion.v1"
+    domain: Domain = "alveo.private-promotion.v1"
     authority_sha256: Digest
     receipt: Receipt
     procedure_sha256: Digest
@@ -189,7 +214,8 @@ def verify_signature(payload: bytes, signer: Signer, signature: bytes) -> None:
         raise ValueError("The assigned authority signature is invalid.") from None
 
 
-_TRANSITIONS: dict[Action, tuple[tuple[State, ...], State]] = {
+type Transition = tuple[tuple[State, ...], State]
+_LEGACY: dict[Action, Transition] = {
     "review": (("pending-review",), "reviewed"),
     "evaluate": (("reviewed",), "evaluated"),
     "approve": (("evaluated",), "approved"),
@@ -198,6 +224,26 @@ _TRANSITIONS: dict[Action, tuple[tuple[State, ...], State]] = {
     "rollback": (("released-private", "monitored"), "rolled-back"),
     "revoke": (("reviewed", "evaluated", "approved", "released-private", "monitored"), "revoked"),
 }
+
+
+_OPERATOR: dict[Action, Transition] = {
+    "assess": (("pending-review",), "assessed"),
+    "evaluate": (("assessed",), "evaluated"),
+    "review": (("evaluated",), "approved"),
+    "promote": _LEGACY["promote"],
+    "monitor": _LEGACY["monitor"],
+    "rollback": _LEGACY["rollback"],
+    "revoke": (("assessed", "evaluated", "approved", "released-private", "monitored"), "revoked"),
+}
+
+
+def transition(domain: Domain, action: Action) -> Transition:
+    """Use one protocol for live checks and historical lifecycle observations."""
+    protocols = {"alveo.private-promotion.v1": _LEGACY, "alveo.private-promotion.v2": _OPERATOR}
+    try:
+        return protocols[domain][action]
+    except KeyError:
+        raise ValueError("This action is unavailable under the selected review policy.") from None
 
 
 class PromotionJournal:
@@ -224,9 +270,12 @@ class PromotionJournal:
             last = history[-1] if history else None
             previous = last.revision if last else None
             previous_state: State = last.command.result if last else "pending-review"
-            allowed, result = _TRANSITIONS[cmd.action]
+            allowed, result = transition(policy.domain, cmd.action)
             if (
-                row.kind != "learning.private-promotion"
+                cmd.domain != policy.domain
+                or (cmd.evidence_sha256 is not None) != (cmd.action == "evaluate")
+                or (cmd.observation is not None) != (cmd.action == "monitor")
+                or row.kind != "learning.private-promotion"
                 or row.event_id != record.revision
                 or row.actor_id != cmd.actor
                 or row.causation_id != (previous or cmd.receipt)
@@ -316,7 +365,7 @@ class PromotionJournal:
         observation: Observation | None,
     ) -> Command:
         status = self._status(receipt, history)
-        allowed, state = _TRANSITIONS[action]
+        allowed, state = transition(policy.domain, action)
         now = time.time()
         if status.state not in allowed or not now < expires_at <= now + 86400:
             raise ValueError("The requested promotion transition or signing window is unavailable.")
@@ -356,6 +405,7 @@ class PromotionJournal:
         if action not in ("revoke", "rollback") and self._source(policy, receipt)[0] != digest:
             raise ValueError("Candidate authority changed during the transition.")
         return Command(
+            domain=policy.domain,
             authority_sha256=_digest(policy.model_dump(mode="json")),
             receipt=receipt,
             procedure_sha256=digest,
@@ -367,6 +417,43 @@ class PromotionJournal:
             observation=observation,
             result=state,
         )
+
+    def review_summary(
+        self, receipt: str, expires_at: int, evidence: Evidence
+    ) -> dict[str, object]:
+        """Display only the comparison bound to the exact command the operator will sign."""
+        with _lock_project(self.feed.root):
+            policy = self._authority()
+            if policy.review_mode != "operator":
+                raise ValueError("Final operator review requires an operator policy.")
+            history = self._history(policy)
+            command = self._command(policy, history, receipt, "review", expires_at, None, None)
+            evaluation = history[-1].command
+            if evaluation.evidence_sha256 != _digest(evidence.model_dump(mode="json")):
+                raise ValueError("The submitted comparison differs from the signed evaluation.")
+            result = compare(evidence.plan, evidence.observations)
+            digest, _, procedure = self._source(policy, receipt)
+            if (
+                not result.passed
+                or digest != command.procedure_sha256
+                or evidence.plan.candidate.sha256 != digest
+                or policy.baseline_sha256 != evidence.plan.baseline.sha256
+                or self._authority() != policy
+            ):
+                raise ValueError("The reviewed procedure or its evidence changed.")
+            return {
+                "operator": policy.human.actor,
+                "assessor": policy.reviewer.actor,
+                "grader": policy.grader.actor,
+                "procedure": procedure.model_dump(mode="json"),
+                "procedure_sha256": digest,
+                "baseline_sha256": policy.baseline_sha256,
+                "evaluation_sha256": evaluation.evidence_sha256,
+                "comparison": paired_summary(evidence.plan, result),
+                "expires_at": command.expires_at,
+                "decision": "approve-private-release",
+                "signing_ascii": command.signing_bytes().decode("ascii"),
+            }
 
     def preview(
         self,

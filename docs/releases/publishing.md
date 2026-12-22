@@ -5,6 +5,15 @@ a separately signed decision and a protected deployment can publish it.
 The Core scope includes macOS ARM64 and Linux ARM64 and x86-64.
 Live runtime qualifications, WSL2 and Sidecar are outside this scope.
 
+## First public beta
+
+Feature development is frozen after 030. The integration commit requests
+`Release-As: 0.1.0-beta.1`. The expected GitHub tag is `v0.1.0-beta.1` and
+the Python version is `0.1.0b1`. Keep the prior version on the integration
+branch. Verify the bot's four-file change and rehearse both workflows
+on its final head before review. A green rehearsal provides no deployment
+authority. Use the merge build for the owner's decision. PyPI is deferred.
+
 ## One-time setup
 
 For the public `pvelp/alveo` repository, keep workflow permissions read-only
@@ -83,7 +92,7 @@ GitHub succeeded, dispatch only the separately authorized PyPI operation
 against the original run. If the upload succeeded but verification failed,
 rerun only the failed read-only verification. Check both file digests
 against the approved checksums. A partial upload needs owner review and
-a fresh version. For an installed alpha use `uv tool install alveo-cli==0.1.0a1`
+a fresh version. For an installed alpha use `uv tool install --compile-bytecode alveo-cli==0.1.0a1`
 only once that version is published.
 
 ### Post-publication proof

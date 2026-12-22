@@ -41,7 +41,7 @@ a store error. The coordinator now returns an explicit denial.
 
 macOS 26.6.2 ARM64, CPython 3.13.8, SQLite 3.54.1, Pydantic 2.14.4,
 pytest 9.2.0. Ruff 0.17.7 lint and format and strict mypy 2.4.1 passed on
-the affected modules. Working tree on the private baseline revision.
+the affected modules. Working tree on `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 
 ```sh
 .venv/bin/pytest -q tests/integration/test_{employee_profiles,workspace_employees,workspace_binding,workspace_context}.py \

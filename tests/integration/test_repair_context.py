@@ -71,7 +71,7 @@ def test_review_changes_do_not_repeat_findings_or_request_path(tmp_path, monkeyp
     paths = configured(tmp_path)
     runner(monkeypatch, "passed")
     group, author = start(paths)
-    result(paths, author, change())
+    result(paths, author, change(2))
     call(paths, advance(paths, group))
     (review,) = call(paths, advance(paths, group, refresh=True))["calls"]
     assert "same chat" not in review["args"]["prompt"]

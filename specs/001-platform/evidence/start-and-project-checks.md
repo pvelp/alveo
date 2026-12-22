@@ -2,7 +2,7 @@
 
 Targeted development verification on 2026-12-16 on macOS ARM64, Python
 3.13.8, uv 0.11.7 and pytest 9.2.0. The checkout included local changes
-over the private development baseline. This record covers
+over `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`. This record covers
 [ADR-059](../../../docs/project/adr.md#adr-059--first-use-conversation-and-stack-advice)
 and [ADR-060](../../../docs/project/adr.md#adr-060--owner-selected-offline-project-checks).
 No external model calls, real projects or releases were involved.

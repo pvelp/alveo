@@ -1,4 +1,4 @@
-"""Local Evolution proposals and dual-owner procedure transfer."""
+"""Local Evolution proposals and signed procedure transfer."""
 
 import hashlib
 from pathlib import Path
@@ -12,7 +12,7 @@ from alveo.cli.skills import _ERRORS, Packet, PolicyPin, _evidence, _journal, _p
 from alveo.learning.experience import ExperienceJournal
 from alveo.learning.improve import propose
 from alveo.learning.promotion import Signer
-from alveo.learning.resolution import Adoption, LearningResolver
+from alveo.learning.resolution import Adoption, LearningResolver, OwnerAdoption
 from alveo.registry.lifecycle import RegistryLifecycle
 from alveo.security.intake import _read_file
 
@@ -68,9 +68,24 @@ def transfer(
     adoption_signature: Annotated[
         Path | None, typer.Option(help="Detached target signature.")
     ] = None,
+    same_owner: Annotated[
+        bool, typer.Option("--same-owner", help="One human owns both projects.")
+    ] = False,
+    owner_signature: Annotated[
+        Path | None, typer.Option(help="Joint export and acceptance signature for --same-owner.")
+    ] = None,
 ) -> None:
-    """Preview a release, adopt with both signatures or resolve a signed selection."""
+    """Preview, adopt or resolve a private release. Defaults to two independent owners."""
     try:
+        if same_owner:
+            if export_signature or adoption_signature:
+                raise ValueError("Use only a joint owner signature.")
+        elif owner_signature or bool(export_signature) != bool(adoption_signature):
+            raise ValueError("Independent approvals are required.")
+        if (pin is None) == (expires_at is None) or (
+            not pin and (owner_signature or export_signature)
+        ):
+            raise ValueError("Choose exactly one transfer operation.")
         origin = _journal(root, store, authority_sha256, promotion_sha256)
         destination = RegistryLifecycle(target, target_store)
 
@@ -80,8 +95,8 @@ def transfer(
                 raise ValueError("Destination authority changed.")
             return _parsed(raw, Signer)
 
-        resolver = LearningResolver(origin, destination, signer)
-        if expires_at is not None and not (pin or export_signature or adoption_signature):
+        resolver = LearningResolver(origin, destination, signer, same_owner=same_owner)
+        if expires_at is not None:
             selection = resolver.preview(expires_at)
             emit(
                 {
@@ -90,24 +105,30 @@ def transfer(
                     "adopted": False,
                 }
             )
-        elif pin and expires_at is None and bool(export_signature) == bool(adoption_signature):
-            selection = _parsed(_read_file(pin, 8192), Adoption)
-            if export_signature and adoption_signature:
-                resolver.adopt(
-                    selection, _read_file(export_signature, 64), _read_file(adoption_signature, 64)
-                )
-                emit({"adopted": True, "pin": selection.model_dump(mode="json")})
-            else:
-                procedure = resolver.resolve(selection)
-                emit(
-                    {
-                        "pin": selection.model_dump(mode="json"),
-                        "procedure": procedure.model_dump(mode="json"),
-                    }
-                )
+            return
+        if pin is None:
+            raise ValueError("Missing reviewed selection.")
+        raw = _read_file(pin, 8192)
+        selection = _parsed(raw, OwnerAdoption) if same_owner else _parsed(raw, Adoption)
+        if isinstance(selection, OwnerAdoption) and owner_signature:
+            resolver.adopt_owned(selection, _read_file(owner_signature, 64))
+        elif isinstance(selection, Adoption) and export_signature and adoption_signature:
+            resolver.adopt(
+                selection, _read_file(export_signature, 64), _read_file(adoption_signature, 64)
+            )
         else:
-            raise ValueError("Select one operation.")
+            procedure = resolver.resolve(selection)
+            emit(
+                {
+                    "pin": selection.model_dump(mode="json"),
+                    "procedure": procedure.model_dump(mode="json"),
+                }
+            )
+            return
+        emit({"adopted": True, "pin": selection.model_dump(mode="json")})
     except _ERRORS:
         fail(
-            ValueError("Check project authority, release, deadline, exact pin and both signatures.")
+            ValueError(
+                "Check project authority, release, deadline, exact pin and required signatures."
+            )
         )

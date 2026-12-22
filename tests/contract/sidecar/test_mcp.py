@@ -101,6 +101,9 @@ def test_pinned_sdk_discovers_profiles_and_calls_scoped_read_only_tools(launch) 
         ) as client:
             assert client.protocol_version == "2026-07-28"
             tools = await client.list_tools()
+            assert _contract_digest(tools.tools) == (
+                "4eb172cc048fb8aadd4d4f2c76d1c74c28b04804b04900aa7355f4ae5a6a022a"
+            )
             assert {tool.name for tool in tools.tools} == {
                 "alveo_profile",
                 "project_context",
@@ -140,8 +143,10 @@ def test_pinned_sdk_discovers_profiles_and_calls_scoped_read_only_tools(launch) 
     assert registration.read_bytes() == existing
 
 
-def test_sdk_legacy_client_is_rejected_without_transport_fallback(launch) -> None:
+@pytest.mark.parametrize("options", [[], ["--workforce"]])
+def test_sdk_legacy_client_is_rejected_without_transport_fallback(launch, options) -> None:
     args, _, _ = launch
+    args = [*args, *options]
 
     async def verify() -> None:
         client = Client(
@@ -289,6 +294,9 @@ def test_mcp_requires_exact_owner_confirmation_and_records_one_decision(launch):
             tools = await client.list_tools()
             name = "decide_run_plan"
             tool = next(t for t in tools.tools if t.name == name)
+            assert _contract_digest([tool]) == (
+                "1086b8c9696d3e6d9877ee7df91fb6bc817ab88ebe33b2888b401713290027b0"
+            )
             assert tool.annotations.read_only_hint is False
             scope = {"tenant": "primary", "project": "accounts"}
             args_ok = scope | {"confirmation": confirmation}
@@ -308,3 +316,103 @@ def test_mcp_requires_exact_owner_confirmation_and_records_one_decision(launch):
     store = LocalEventStore(bound.journal[0], create=False)
     assert len(store.read_events(author.scope, kinds=(DECISION,))) == 1
     assert store.get_event(author.scope, digest) is None
+
+
+def test_workforce_reader_gets_only_aggregate_results_and_packaged_templates(launch):
+    from alveo.registry.catalog import load_builtin_catalog
+
+    args, root, _ = launch
+    path = Path(args[args.index("--config") + 1])
+    config = json.loads(path.read_text())
+    config["tokens"][0]["role"] = "reader"
+    path.write_text(json.dumps(config))
+    tasks = root / _FEATURE / "tasks.md"
+    tasks.write_text("- [x] T001 Private prose\n- [ ] T002 Depends on T999\n")
+    scope = {"tenant": "primary", "project": "accounts"}
+    query = scope | {"feature": _FEATURE}
+
+    async def verify():
+        connection = StdioServerParameters(command=sys.executable, args=[*args, "--workforce"])
+        async with Client(connection, read_timeout_seconds=5) as client:
+            tools = (await client.list_tools()).tools
+            assert _contract_digest(tools) == (
+                "36d4f7a726f0a3a4dbba5ecd1bbb9a3dcd5c5eceb7ccd6947d0849e5669186fb"
+            )
+            assert {t.name for t in tools} == {
+                "project_status",
+                "project_blockers",
+                "team_templates",
+            }
+            assert all(t.annotations.read_only_hint for t in tools)
+            for name in (
+                "decide_run_plan",
+                "project_context",
+                "alveo_profile",
+                "bootstrap_preview",
+            ):
+                denied = await client.call_tool(name, {})
+                assert denied.is_error and "unavailable" in denied.content[0].text
+            for tool in tools:
+                params = scope if tool.name == "team_templates" else query
+                for other in ({"project": "other"}, {"tenant": "private", "project": "other"}):
+                    denial = await client.call_tool(tool.name, params | other)
+                    assert denial.is_error and "not found" in denial.content[0].text
+            for feature in (str(root / _FEATURE), "../other/" + _FEATURE):
+                invalid = await client.call_tool("project_status", scope | {"feature": feature})
+                assert invalid.is_error and feature not in invalid.content[0].text
+
+            status = await client.call_tool("project_status", query)
+            blockers = await client.call_tool("project_blockers", query)
+            teams = await client.call_tool("team_templates", scope)
+            assert status.structured_content == {"completed": 1, "open": 1}
+            assert blockers.structured_content == {
+                "missing_artifacts": 1,
+                "reasons": {"missing": 1},
+                "truncated": False,
+            }
+            assert teams.structured_content == {
+                "templates": [t.identity.id for t in load_builtin_catalog().teams]
+            }
+            for result in (status, blockers, teams):
+                assert json.loads(result.content[0].text) == result.structured_content
+            tasks.write_text("- [x] T001 Private prose\n")
+            updated = await client.call_tool("project_status", query)
+            assert updated.structured_content == {"completed": 1, "open": 0}
+            config["tokens"][0]["expires_at"] = "2000-01-01T00:00:00Z"
+            path.write_text(json.dumps(config))
+            with pytest.raises(MCPError, match="authorization changed"):
+                await client.call_tool("project_status", query)
+
+    asyncio.run(verify())
+
+
+def test_workforce_discards_result_if_grant_expires_during_call(launch, monkeypatch):
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+
+    from alveo.server import mcp
+
+    args, _, _ = launch
+    config = Path(args[args.index("--config") + 1])
+    tools = mcp._Tools(config, f"Bearer {_TOKEN}", workforce=True)
+    ctx = SimpleNamespace(method="tools/call", protocol_version="2026-07-28")
+    params = types.CallToolRequestParams(
+        name="team_templates", arguments={"tenant": "primary", "project": "accounts"}
+    )
+
+    async def dispatch(context):
+        result = await tools.call(context, params)
+        assert not result.is_error
+        expired = datetime(2099, 1, 1, tzinfo=UTC)
+        monkeypatch.setattr(mcp, "datetime", SimpleNamespace(now=lambda tz: expired))
+        return result
+
+    with pytest.raises(MCPError, match="valid bearer"):
+        asyncio.run(tools.authorize(ctx, dispatch))
+
+
+def _contract_digest(tools):
+    schemas = {tool.name: [tool.input_schema, tool.output_schema] for tool in tools}
+    assert len(schemas) == len(tools)
+    raw = json.dumps(schemas, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(raw.encode()).hexdigest()

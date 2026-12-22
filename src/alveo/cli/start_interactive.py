@@ -23,6 +23,17 @@ def _preview(plan: dict[str, Any]) -> None:
     if not registration["root"].isprintable() or not env["store"].isprintable():
         raise ValueError("Choose printable project and journal paths.")
     typer.echo(f"ALVEO  {plan['mode'].title()}  ·  {registration['root']}")
+    work = plan.get("first_work", {})
+    if work.get("deliverables"):
+        first = work["deliverables"][0]
+        typer.echo(f"First result  {first['outcome']}")
+        typer.echo(f"Verify  {first['acceptance']}")
+        if work["state"] == "canonical":
+            typer.echo(f"First proposed group  {', '.join(work['waves'][0])}")
+    elif work.get("state") == "select-feature":
+        typer.echo("Select the active Spec Kit feature before assigning work.")
+    elif work:
+        typer.echo("Check the existing backlog before assigning work.")
     typer.echo(f"Provider  {registration['provider']}  ·  {plan['onboarding']['lifecycle']}")
     typer.echo(f"Team ({team['size']})  {team['focus']}  ·  proposed roles and practices")
     for role, binding in team["bindings"].items():

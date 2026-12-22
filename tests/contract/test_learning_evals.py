@@ -426,3 +426,92 @@ def test_invalid_or_incomplete_pairs_have_no_summary():
         for r in rows
     ]
     assert paired_summary(other, compare(other, changed)) is None
+
+
+def test_sensitivity_removes_whole_projects_without_leaking_identity():
+    from alveo.learning.evaluate import compare, paired_summary
+
+    plan, rows = _evaluation()
+    for i, row in enumerate(rows):
+        if row.side == "candidate" and row.project == _HELD_OUT:
+            rows[i] = row.model_copy(update={"quality": row.quality - 1500})
+    record = compare(plan, rows)
+    assert not record.passed
+    report = paired_summary(plan, record)
+    assert report["sensitivity"] == {
+        "omitted_unit": "project",
+        "mean_delta_min": -500,
+        "mean_delta_max": 1000,
+        "direction_changes": True,
+    }
+    assert "unseen" not in str(report)
+    assert paired_summary(plan, compare(plan, rows[:-1])) is None
+
+
+def test_sensitivity_preserves_pair_weight_when_project_sizes_differ():
+    from alveo.learning.evaluate import compare, paired_summary
+
+    plan, rows = _evaluation()
+    first, second = plan.fixtures
+    third = first.model_copy(
+        update={
+            "id": "third",
+            "sha256": _sha("third"),
+            "project": ProjectScope(tenant_id="synthetic", project_id="third-project"),
+        }
+    )
+    fourth = first.model_copy(update={"id": "fourth", "sha256": _sha("fourth")})
+    plan = plan.model_copy(update={"fixtures": (first, second, third, fourth)})
+    expanded = []
+    for fixture, delta in zip(plan.fixtures, [0, 100, 400, 0], strict=True):
+        for row in rows:
+            if row.fixture_id != first.id:
+                continue
+            expanded.append(
+                row.model_copy(
+                    update={
+                        "fixture_id": fixture.id,
+                        "fixture_sha256": fixture.sha256,
+                        "project": fixture.project,
+                        "plan_sha256": plan.sha256,
+                        "quality": 6000 + (delta if row.side == "candidate" else 0),
+                        "receipt_sha256": _sha(f"{fixture.id}-{row.side}-{row.repetition}"),
+                    }
+                )
+            )
+    report = paired_summary(plan, compare(plan, expanded))
+    assert report["sensitivity"]["mean_delta_min"] == 100 / 3
+    assert report["sensitivity"]["mean_delta_max"] == 250
+    assert report["sensitivity"]["direction_changes"] is False
+
+
+def test_strong_average_cannot_hide_a_weaker_held_out_task():
+    from alveo.learning.evaluate import compare, paired_summary
+
+    plan, rows = _evaluation()
+    rows = [
+        row.model_copy(update={"quality": 5800 if row.project == _HELD_OUT else 9000})
+        if row.side == "candidate"
+        else row
+        for row in rows
+    ]
+    record = compare(plan, reversed(rows))
+    assert record.unseen_metrics.quality_gain > plan.minimum_quality_gain
+    assert not record.passed
+    assert [(error.code, error.fixture_id) for error in record.issues] == [
+        ("held-out-quality-regression", "held-out")
+    ]
+    assert paired_summary(plan, record)["quality"]["losses"] == 2
+
+
+def test_repeats_are_paired_before_comparing_held_out_task_means():
+    from alveo.learning.evaluate import compare
+
+    plan, rows = _evaluation()
+    changed = [
+        row.model_copy(update={"quality": 5900 if row.repetition == 1 else 8100})
+        if row.side == "candidate"
+        else row
+        for row in rows
+    ]
+    assert compare(plan, changed).passed

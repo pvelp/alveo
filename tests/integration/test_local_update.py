@@ -57,7 +57,9 @@ def invoke(*args, denied=False):
     return json.loads(result.stdout)
 
 
-def test_installed_wheel_update_and_separately_approved_rollback(tmp_path, distribution):
+def test_installed_wheel_update_and_separately_approved_rollback(
+    tmp_path, distribution, assert_precompiled
+):
     (wheel,) = distribution.glob("*.whl")
     base = tmp_path / "old"
     slot = tmp_path / "new slot"
@@ -119,6 +121,7 @@ def test_installed_wheel_update_and_separately_approved_rollback(tmp_path, distr
     assert result["changed"] and result["digest"] == plan["digest"]
     assert slot.stat().st_mode & 0o777 == 0o700
     assert launcher.resolve(strict=True) == slot / "tools/alveo-cli/bin/alveo"
+    assert_precompiled(launcher)
     assert run("doctor", "--json")["alveo"] == plan["wheel"]["version"]
     undo = result["rollback_preview"][1:]
     preview = run(*undo)

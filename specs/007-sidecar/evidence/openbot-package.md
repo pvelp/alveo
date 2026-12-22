@@ -3,7 +3,7 @@
 On 2026-12-12, [FR-007-006 and SC-007-002](../spec.md) were exercised on macOS
 ARM64 with Python 3.13.8, uv 0.11.7, pytest 9.2.0, Ruff 0.17.7 and mypy 2.4.1.
 This record covers the offline owner workflow in the [plan](../plan.md).
-The source base was the private baseline revision with these local inputs.
+The source base was `c701f804eca59e4d58c5ab3df12c2571ac9d81fc` with these local inputs.
 
 | File | SHA-256 |
 |---|---|

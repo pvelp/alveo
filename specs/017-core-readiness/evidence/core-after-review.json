@@ -1,0 +1,139 @@
+{
+  "after": "b75cf13e8bcc0428d6b9f2b079225677f3096b1aec4ea960acd3e5b808f00e3e",
+  "campaign_status": "not-run",
+  "candidate": "b75cf13e8bcc0428d6b9f2b079225677f3096b1aec4ea960acd3e5b808f00e3e",
+  "collection_sha256": "e008cbba03f6973b8b0c6e3fbf36f1403ce1fd5cdaeba7bc8ff40dd0e126a6a7",
+  "elapsed_seconds": 732.62,
+  "environment": {
+    "architecture": "arm64",
+    "pytest": "9.2.0",
+    "python": "3.13.8",
+    "sqlite": "3.54.1",
+    "system": "Darwin"
+  },
+  "excluded_count": 95,
+  "journeys": [
+    {
+      "candidate": "b75cf13e8bcc0428d6b9f2b079225677f3096b1aec4ea960acd3e5b808f00e3e",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 252,
+      "scenario": 1,
+      "skipped": 0
+    },
+    {
+      "candidate": "b75cf13e8bcc0428d6b9f2b079225677f3096b1aec4ea960acd3e5b808f00e3e",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 183,
+      "scenario": 2,
+      "skipped": 0
+    },
+    {
+      "candidate": "b75cf13e8bcc0428d6b9f2b079225677f3096b1aec4ea960acd3e5b808f00e3e",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 184,
+      "scenario": 3,
+      "skipped": 0
+    },
+    {
+      "candidate": "b75cf13e8bcc0428d6b9f2b079225677f3096b1aec4ea960acd3e5b808f00e3e",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 65,
+      "scenario": 4,
+      "skipped": 0
+    },
+    {
+      "candidate": "b75cf13e8bcc0428d6b9f2b079225677f3096b1aec4ea960acd3e5b808f00e3e",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 1124,
+      "scenario": 5,
+      "skipped": 0
+    },
+    {
+      "candidate": "b75cf13e8bcc0428d6b9f2b079225677f3096b1aec4ea960acd3e5b808f00e3e",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 39,
+      "scenario": 6,
+      "skipped": 0
+    },
+    {
+      "candidate": "b75cf13e8bcc0428d6b9f2b079225677f3096b1aec4ea960acd3e5b808f00e3e",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 166,
+      "scenario": 7,
+      "skipped": 0
+    },
+    {
+      "candidate": "b75cf13e8bcc0428d6b9f2b079225677f3096b1aec4ea960acd3e5b808f00e3e",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 65,
+      "scenario": 8,
+      "skipped": 0
+    },
+    {
+      "candidate": "b75cf13e8bcc0428d6b9f2b079225677f3096b1aec4ea960acd3e5b808f00e3e",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 243,
+      "scenario": 9,
+      "skipped": 0
+    },
+    {
+      "candidate": "b75cf13e8bcc0428d6b9f2b079225677f3096b1aec4ea960acd3e5b808f00e3e",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 448,
+      "scenario": 10,
+      "skipped": 0
+    },
+    {
+      "candidate": "b75cf13e8bcc0428d6b9f2b079225677f3096b1aec4ea960acd3e5b808f00e3e",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 103,
+      "scenario": 11,
+      "skipped": 0
+    },
+    {
+      "candidate": "b75cf13e8bcc0428d6b9f2b079225677f3096b1aec4ea960acd3e5b808f00e3e",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 194,
+      "scenario": 12,
+      "skipped": 0
+    },
+    {
+      "candidate": "b75cf13e8bcc0428d6b9f2b079225677f3096b1aec4ea960acd3e5b808f00e3e",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 423,
+      "scenario": 13,
+      "skipped": 0
+    }
+  ],
+  "local_journeys_complete": true,
+  "partial_collection": false,
+  "profile": "core",
+  "pytest_exit": 0,
+  "selected_passed": 4519
+}

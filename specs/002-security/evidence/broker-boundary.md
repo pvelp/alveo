@@ -4,7 +4,7 @@ FR-002-006, TM-02, TM-03 and TM-05. On 2026-12-12 the focused run passed 196 che
 without skips in 6.01 seconds on macOS ARM64, Darwin 25.6.0, Python 3.13.8,
 SQLite 3.54.1 and pytest 9.2.0. Ruff 0.17.7 passed lint and formatting for seven
 files. Mypy 2.4.1 passed for four source files. The working tree was based on
-the private baseline revision. Independent review covered the broker,
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc`. Independent review covered the broker,
 profile admission and process lifecycle. See [runtime evidence](../../006-runtimes/evidence/process-boundary.md)
 for the process results and limits of the synthetic worker evidence.
 

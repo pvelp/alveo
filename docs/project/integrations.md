@@ -39,8 +39,8 @@ integration surfaces described here. Keep this file as planning evidence rather 
   [Agent Skills specification](https://github.com/agentskills/agentskills/blob/217be548739f21d6008915c29aefe320ea1a90af/docs/specification.mdx)
   [Anthropic skill-creator](https://github.com/anthropics/skills/tree/b9e19e6f44773509fbdd7001d77ff41a49a486c1/skills/skill-creator)
   [AGENTS.md convention](https://agents.md/)
-- Use `uv tool install .`, `uv tool install <wheel>` and an immutable Git source for the
-  ALVEO executable. The project's uv lock governs development and CI. A clean tool
+- Use `uv tool install --compile-bytecode` with a checkout, wheel or immutable Git
+  source for the ALVEO executable. The project's uv lock governs development and CI. A clean tool
   install resolves from the built package's dependency metadata. Test the released wheel
   path in an isolated tool environment and document release constraints for repeatability.
   [uv tools](https://docs.astral.sh/uv/concepts/tools/)
@@ -84,7 +84,7 @@ integration surfaces described here. Keep this file as planning evidence rather 
 | Codex | CLI 0.175.0, `e238de1bcd1053af0d24da373a37391f5dd4df63`, Apache-2.0 | CLI 0.46.0 on PATH. A [temporary 0.175.0 worker](../../specs/006-runtimes/evidence/native-codex.md) passed a scoped native test. Managed execution remains unqualified. |
 | Claude Code | 2.1.345, `5efafcb7de1a3075ecef3e21e3097e7e9831417a`, proprietary. Python Agent SDK 0.2.192, `a9cb12499e45131a14c4dadc9d574d05f3fb3eb3`, MIT SDK source with separate bundled CLI terms | CLI 2.1.296 on PATH. Local help only. Authentication, tool boundaries and sessions unverified. |
 | CopilotKit/OpenBot | 1.2.16, `c1c2776f1f919b26354aa0c8d7794d012fb945b0`, MIT app with separately licensed CopilotKit Intelligence | Required target by brief. No verified live instance. |
-| Nightly Labs OpenBot | Desktop 0.88.0, PolyForm Noncommercial 1.0.0 | [Local scripts protocol and installed client evidence](../../specs/006-runtimes/evidence/operator-delivery.md). Live recipient unverified. Separate from CopilotKit. |
+| Nightly Labs OpenBot | Desktop 0.88.0, 0.89.0 and [0.92.0](../../specs/006-runtimes/evidence/desktop-092.md), PolyForm Noncommercial 1.0.0 | [Local scripts protocol and installed client evidence](../../specs/006-runtimes/evidence/operator-delivery.md). Live recipient unverified. Separate from CopilotKit. |
 | AG-UI | 1.0 protocol, release/2026-12-08, `887c180fc9ef1711f2e48d0268b85a21c72023ea`, MIT. Python package `ag-ui-protocol==1.0.0` | Scoped run observations passed with the official Python event schema over real loopback HTTP. Interrupts and OpenBot client E2E remain open. |
 | MCP | 2026-07-28 current revision. Python SDK 2.3.0, `2118f14f8a19bc158d8a1cf90af58d85d187f849`, MIT | Discovery, scoped context and preview passed with the official subprocess client. The local profile rejects other revisions. Remote OAuth and approved effect decisions remain open. |
 | Local HTTP stack | FastAPI 0.167.0, MIT, Starlette 1.10.0 and Uvicorn 0.56.0, BSD-3-Clause | Optional dependency set verified with the console entry point, loopback listener and generated OpenAPI. Bind and auth behavior are local service tests. |
@@ -245,3 +245,72 @@ from [Can I use](https://caniuse.com/) is used unmodified under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 No optional platform binaries beyond the selected SWC or package
 lifecycle hooks are needed for the qualified static build paths.
+
+## Google clients and models
+
+Feature 014, T009. These are review targets from the upstream
+[release history](https://antigravity.google/docs/changelog/), not minimum
+versions or a promise of host support. No Google host or account has been
+qualified in ALVEO. The workspace scan found no agy or gemini executable on
+PATH, Antigravity application in /Applications or installed google-genai
+distribution in the development environment.
+
+| Surface | Version reviewed | Account and lifecycle | ALVEO boundary |
+|---|---|---|---|
+| Antigravity App | 2.42.0 | Vendor desktop application, personal or managed sign-in | Project Skill and optional local MCP candidate. No verified thread creation, project identity or replay control. |
+| Antigravity IDE | 2.10.0 | Separately released editor, check its own login, trust and settings | Check workspace Skill loading separately. Do not infer the App protocol or grant browser access. |
+| Antigravity CLI | 1.5.30 | `agy`, personal or managed account, optional separately billed API key | Interactive Skill candidate. Headless runs default to fresh state and support explicit conversation IDs. Do not select the latest conversation or assume a CLI ID controls a desktop chat. |
+| [Gemini CLI](https://github.com/google-gemini/gemini-cli/releases/tag/v0.74.1) | 0.74.1, Apache-2.0 | Separate enterprise compatibility path. Individual plan access moved to Antigravity CLI on 2026-06-18. | Preserve installed configuration. No new managed runner. Check entitlement separately before use. |
+| [Google Gen AI Python SDK](https://pypi.org/project/google-genai/3.12.0/) | 3.12.0, Apache-2.0 | Optional separately authorized Gemini Developer API credential and model access | Model inference only. No shell, tools, project discovery or account fallback. Test model availability independently of the editor. |
+
+### Compatibility and reuse
+
+- Google distributes the Antigravity clients under its [service terms](https://antigravity.google/terms/).
+  Inspect [authentication](https://antigravity.google/docs/install/) for each
+  surface. Keep clients external. No client source or redistribution right
+  is assumed. The SDK license does not convey API access.
+- [Antigravity Skills](https://antigravity.google/docs/skills/) and
+  [Gemini CLI Skills](https://geminicli.com/docs/cli/skills/) both recognize
+  `.agents/skills`. Reuse the packaged ALVEO project Skill. Check collisions
+  with parent, user and old workspace paths. Never replace GEMINI.md or
+  duplicate a project backlog. Remote agents cannot rely on private local files.
+- [Antigravity MCP](https://antigravity.google/docs/mcp/) uses
+  `mcp_config.json`. [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/)
+  uses `settings.json`. Both describe an `mcpServers` mapping. Neither schema
+  proves negotiation with ALVEO's MCP 2026-07-28 endpoint. Require the exact
+  handshake and restricted tools. On failure keep the CLI path and preserve
+  the workspace trust decision. Never enable repository servers automatically.
+- Follow the [transition guidance](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/)
+  for individual accounts. The [Gemini CLI parser](https://github.com/google-gemini/gemini-cli/blob/v0.74.1/packages/cli/src/config/config.ts)
+  and [Antigravity headless controls](https://antigravity.google/docs/cli/headless/)
+  expose different resume semantics. Neither confers permission to send,
+  accept or rerun a task. Offer an explicit handoff where session control
+  cannot be verified.
+- The [SDK transport](https://github.com/googleapis/python-genai/blob/main/google/genai/_api_client.py)
+  and [model implementation](https://github.com/googleapis/python-genai/blob/main/google/genai/models.py)
+  include retries and [function calls](https://ai.google.dev/gemini-api/docs/function-calling).
+  Verify the exact installed version, use an explicit API version and model,
+  disable automatic calls and test request count under transport failures.
+  Keep project and role authorization in ALVEO. A provider response is an
+  untrusted proposal. Live acceptance requires the separate T013 campaign.
+
+### Expected behavior without a client installation
+
+| User goal | Assessment | What still needs proof |
+|---|---|---|
+| Continue a locally registered project from a Google editor | Likely compatible if its workspace Skill loads and the trusted ALVEO CLI is available | Skill precedence, terminal consent and host behavior in a trusted folder |
+| Start in an empty folder by mentioning ALVEO | Possible with a preloaded Skill, [plugin](https://antigravity.google/docs/build-plugins/) or explicit bootstrap prompt | The first project Skill appears only after setup. A Codex marketplace entry does not install an Antigravity plugin. |
+| Read progress and blockers over MCP | Configuration shape matches. Wire compatibility is unknown | Prove the exact protocol, project grant and denial paths. CLI remains independent. |
+| Assign independent work to Google subagents | The host offers [parallel workers and custom roles](https://antigravity.google/docs/subagents/). ALVEO has no native binding. | Map work scopes, permissions and verified results. Tier names such as flash and pro do not identify an exact API model. |
+| Resume a desktop employee chat through the CLI | Unsupported by the documented [ACP implementation](https://antigravity.google/docs/ide/extensions/acp/) | The CLI session list excludes App and IDE conversations. Loading these IDs returns -32002. Keep one surface per session or request explicit handoff. |
+| Select Gemini for a role from another editor | Technically feasible via the SDK. No native ALVEO provider today | Separate account consent, bounded transport, timeout recovery, model capability and independent review |
+
+Use the existing project journal and task authority even if a host offers
+its own planning or team mode. A host-reported result alone cannot accept
+a task. See the [local evidence](../../specs/014-universal-integration/evidence/google.md).
+
+## Optional design references · 2026-12-21
+
+[NOCA and community cybersecurity skills](../../specs/021-fewer-model-turns/evidence/upstreams.md)
+covers the inspected revisions, license terms, two defensive role exercises
+and the boundaries for any future desktop adapter. Static assessment only.

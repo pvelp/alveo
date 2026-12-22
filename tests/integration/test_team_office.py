@@ -172,3 +172,25 @@ def test_text_review_is_visible_until_closed_and_staleness_is_checked(tmp_path):
     tasks = paths[0] / FEATURE / "tasks.md"
     tasks.write_text(tasks.read_text().replace("[ ]", "[x]", 1))
     check("ready")
+
+
+def test_snapshot_routes_owner_decisions_and_rechecks_after_drift(tmp_path, monkeypatch):
+    paths, _ = ready(tmp_path, monkeypatch)
+
+    def state():
+        snapshot = next(snapshots(*paths, watch=True))
+        assert not any(x in str(snapshot) for x in ("app.py", "change.md", str(paths[0])))
+        return snapshot
+
+    src = paths[0] / "app.py"
+    source = src.read_bytes()
+    snapshot = state()
+    assert snapshot["checks"]["backend"] == "current"
+    assert snapshot["decisions"] == [{"role": "backend", "task": "", "action": "patch"}]
+    src.write_text("owner edits")
+    changed = state()
+    assert changed["checks"]["backend"] == "stale-input"
+    assert changed["decisions"] == [{"role": "backend", "task": "", "action": "inspect"}]
+    src.write_bytes(source)
+    invoke(paths, approval=invoke(paths)["digest"])
+    assert state()["decisions"] == []

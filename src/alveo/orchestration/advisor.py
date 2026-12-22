@@ -4,7 +4,7 @@ import hashlib
 import heapq
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
@@ -32,8 +32,9 @@ from alveo.orchestration.workflow import (
     StepDefinition,
     WorkStep,
 )
-from alveo.providers.runtimes.profiles import assess_profile
+from alveo.providers.runtimes.profiles import runtime_profiles
 from alveo.providers.specs._inspection import LocalInspection, local_path
+from alveo.security.isolation import HostPlatform, RuntimeReceipt, _current
 
 type Trigger = Literal[
     "attach",
@@ -91,6 +92,21 @@ class ModelPreferences(ConfigModel):
     complex: ModelName | None = None
 
 
+class VerifiedModel(ConfigModel):
+    """One available setting with independently demonstrated work and skill coverage."""
+
+    name: ModelName
+    roles: Identifiers = ()
+    skills: Annotated[tuple[DefinitionRef, ...], Field(max_length=128)] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ModelReceipt(RuntimeReceipt):
+    """Coordinator-verified model inventory in preference order. Confers no execution grant."""
+
+    models: tuple[VerifiedModel, ...]
+
+
 @dataclass(frozen=True, slots=True)
 class ModelSettings:
     """Trusted runtime observations supplied by the coordinator, never the input file."""
@@ -98,19 +114,84 @@ class ModelSettings:
     report: CapabilityReport
     current: ProfileBinding
     preferences: ModelPreferences
+    receipt: ModelReceipt | None = None
 
-    def recommend(self, runtime: RuntimeId, complexity: Complexity) -> str | None:
-        model = getattr(self.preferences, complexity)
-        if not isinstance(model, str) or self.report.provider != runtime:
-            return None
-        required = frozenset({"model-selection", f"model:{model}"})
-        observation = self.report.observation
+    def _available(self, runtime: RuntimeId) -> tuple[VerifiedModel, ...]:
+        receipt = self.receipt
+        if not isinstance(receipt, ModelReceipt) or self.report.provider != runtime:
+            return ()
+        probe = replace(
+            receipt.probe,
+            profile_id=self.report.profile_id,
+            host=HostPlatform.current(),
+            binding=self.current,
+        )
         if (
-            observation != self.current
-            or not assess_profile(self.report, self.current, required).eligible
+            self.report.observation != self.current
+            or not _current(receipt, probe)
+            or "model-selection" not in receipt.capabilities
+            or not any(
+                profile.profile_id == probe.profile_id
+                and profile.provider == runtime
+                and profile.mode == self.report.mode != "external"
+                and profile.candidate_version
+                == self.report.candidate_version
+                == self.current.version
+                for profile in runtime_profiles()
+            )
         ):
-            return None
-        return model
+            return ()
+        unsupported = {
+            entry.capability for entry in self.report.evidence if entry.status == "unsupported"
+        }
+        if "model-selection" in unsupported:
+            return ()
+        return tuple(m for m in receipt.models if f"model:{m.name}" not in unsupported)
+
+    def recommend(
+        self,
+        runtime: RuntimeId,
+        complexity: Complexity | None,
+        *,
+        role: str | None = None,
+        skills: tuple[DefinitionRef, ...] = (),
+    ) -> str | None:
+        """An explicit setting takes precedence. Never substitute for an unavailable choice."""
+        choice = getattr(self.preferences, complexity) if complexity is not None else None
+        for model in self._available(runtime):
+            if choice is not None:
+                if choice == model.name:
+                    return model.name
+            elif role in model.roles and set(skills).issubset(model.skills):
+                return model.name
+        return None
+
+
+class ModelRoute(ConfigModel):
+    """Exact setting under review. Dispatch still requires fresh host evidence and approval."""
+
+    name: ModelName
+    role: StableId
+    runtime: RuntimeId
+    skills: tuple[DefinitionRef, ...]
+    evidence_sha256: Digest
+
+    def matches(self, report: CapabilityReport, receipt: RuntimeReceipt | None) -> bool:
+        if (
+            not isinstance(receipt, ModelReceipt)
+            or receipt.evidence_sha256 != self.evidence_sha256
+            or report.mode != "headless"
+            or report.observation is None
+            or "--model" not in receipt.flags
+        ):
+            return False
+        settings = ModelSettings(report, report.observation, ModelPreferences(), receipt)
+        candidates = [m for m in settings._available(self.runtime) if m.name == self.name]
+        return (
+            len(candidates) == 1
+            and self.role in candidates[0].roles
+            and set(self.skills).issubset(candidates[0].skills)
+        )
 
 
 class StepObservation(ConfigModel):
@@ -166,6 +247,9 @@ class AdvisorCapacity(ConfigModel):
 
 
 class AdvisorPolicy(ConfigModel):
+    role_models: dict[StableId, ModelName] = Field(
+        default_factory=dict, max_length=128, exclude_if=lambda value: not value
+    )
     coordination_seconds: Count = Field(default=0, exclude_if=lambda value: value == 0)
     mode: Literal["manual", "recommend", "automatic"] = "recommend"
     allowed_roles: Identifiers = ()
@@ -311,6 +395,7 @@ class WorkerRecommendation(ConfigModel):
     assignment: EmployeeBinding | None = Field(default=None, exclude_if=lambda value: value is None)
     call_limit: Annotated[int, Field(ge=1, le=6)] = 1
     complexity: Complexity | None = Field(default=None, exclude_if=lambda value: value is None)
+    model_route: ModelRoute | None = Field(default=None, exclude_if=lambda value: value is None)
     model_selection: Literal["unverified", "verified-setting"] = "unverified"
     recommended_model: ModelName | None = Field(
         default=None, exclude_if=lambda value: value is None
@@ -773,11 +858,46 @@ def propose(
         steps, observed, order, rank, dependencies, inputs, scope, assignment
     )
     recommendations = []
+    verified = []
     for worker in workers:
         complexity = observed[worker.step].complexity
-        if complexity is not None:
-            settings = (model_settings or {}).get(worker.runtime)
-            model = settings.recommend(worker.runtime, complexity) if settings else None
+        settings = (model_settings or {}).get(worker.runtime)
+        if inputs.policy.role_models:
+            required_model = inputs.policy.role_models.get(worker.role)
+            if not required_model or not settings or not isinstance(settings.receipt, ModelReceipt):
+                raise AdvisorError("A verified model is required for every selected role.")
+            preferred = getattr(settings.preferences, complexity) if complexity else None
+            selected = ModelRoute(
+                name=required_model,
+                role=worker.role,
+                runtime=worker.runtime,
+                skills=worker.skills,
+                evidence_sha256=settings.receipt.evidence_sha256,
+            )
+            if (
+                settings.current != settings.report.observation
+                or preferred not in (None, required_model)
+                or not selected.matches(settings.report, settings.receipt)
+            ):
+                raise AdvisorError("The verified model differs from the required role setting.")
+            verified.append((worker.step, required_model, selected.evidence_sha256))
+            worker = worker.model_copy(
+                update={
+                    "complexity": complexity,
+                    "model_selection": "verified-setting",
+                    "model_route": selected,
+                    "recommended_model": required_model,
+                    "rationale": (*worker.rationale, "model-selection-required"),
+                }
+            )
+        elif complexity is not None or settings is not None:
+            model = None
+            if settings is not None:
+                model = settings.recommend(
+                    worker.runtime, complexity, role=worker.role, skills=worker.skills
+                )
+                if model and settings.receipt:
+                    verified.append((worker.step, model, settings.receipt.evidence_sha256))
             reason = "model-selection-verified" if model else "model-selection-unverified"
             worker = worker.model_copy(
                 update={
@@ -789,7 +909,6 @@ def propose(
             )
         recommendations.append(worker)
     workers = tuple(recommendations)
-    verified = [(w.step, w.recommended_model) for w in workers if w.recommended_model]
     if verified:
         digests = digests.model_copy(update={"work": _digest([digests.work, verified])})
     changed = tuple(

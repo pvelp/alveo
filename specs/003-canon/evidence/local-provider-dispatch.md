@@ -2,7 +2,7 @@
 
 On 2026-12-12, 47 focused tests passed with no skips on macOS 26.6.2 ARM64,
 CPython 3.13.8 and SQLite 3.54.1. The source checkout was based on
-the private baseline revision. This receipt covers provider
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc`. This receipt covers provider
 dispatch, local protocols and workspace validation. Authenticated Codex and
 Claude execution remains separate under T012.
 

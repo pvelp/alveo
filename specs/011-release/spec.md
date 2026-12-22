@@ -72,3 +72,8 @@ Use the [constitution](../../.specify/memory/constitution.md), [project index](.
 - **SC-011-012** Demonstrate the installed startup journey in fixtures and the entire user journey in a separately authorized real project with native Codex chats. Distinguish the two. Retain the existing owner and platform gates.
 
 - **FR-011-013** P0 — Offer a reversible CLI update using a reviewed local wheel and the dedicated uv installation boundary. Preserve the active CLI if verification or staging fails. Keep installation by package name subject to FR-011-012.
+
+## US2 — First public Core beta
+
+- **FR-011-014** Freeze feature work at 030 for the first public GitHub Core beta. Permit qualification, documentation and fixes for release blockers. Keep the stable, PyPI and Full qualifications independent.
+- **SC-011-014** Integrate only reviewed public files on top of the published main history. Verify the integration and rehearse the bot's beta proposal against the same three Core installation targets. Confirm the exact release metadata, changelog, checksums and workflow outcomes. Keep preparation, owner approval, signing and deployment distinct.

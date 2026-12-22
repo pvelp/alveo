@@ -17,8 +17,9 @@ if [ "${2:-}" = --core ]; then
     uv run --locked --extra registry ruff check src tests scripts
     uv run --no-sync ruff format --check src tests scripts
     uv run --no-sync pytest -q tests/contract/test_core_distribution.py \
+        tests/contract/test_public_surfaces.py tests/contract/test_schema.py \
         tests/contract/test_distribution_checksums.py tests/integration/test_installed_workspace.py \
-        tests/integration/test_release_gates.py
+        tests/integration/test_release_gates.py tests/integration/test_chat_session.py
     # Keep verification receipts outside the exact inventory shipped to users.
     sh scripts/build_distribution.sh "$output/core" --core
     uv run --no-sync python scripts/verify_distribution.py smoke "$output/core" --core \

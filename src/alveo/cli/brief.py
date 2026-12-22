@@ -98,7 +98,7 @@ def _select(runtime: str, project: Path) -> Callable[[int, str], Message]:
                 raise ValueError
         except (OSError, ValueError):
             raise _Stop(
-                "Check OpenBot Desktop 0.88.0 or 0.89.0 and the agent's Local scripts access."
+                "Check the supported OpenBot Desktop version and Local scripts access."
             ) from None
         return lambda turn, text: Message.openbot(pins, text)
 

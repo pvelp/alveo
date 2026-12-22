@@ -5,9 +5,10 @@ It lets an operator install agent and team definitions, attach existing project 
 run work with verification and explicit permissions, and share reviewed procedural skills.
 The core targets local use via uv. Selected runtimes and services remain independently provisioned.
 
-[Constitution](../../.specify/memory/constitution.md) · [Architecture](../../specs/001-platform/plan.md) ·
+[Positioning](positioning.md) · [Constitution](../../.specify/memory/constitution.md) · [Architecture](../../specs/001-platform/plan.md) ·
 [Decisions](adr.md) · [Integration audit](integrations.md) · [AI-DLC upstream audit](aidlc-upstream.md) · [Threat model](threatmodel.md) ·
-[Independent architecture review](architecture-review.md)
+[Independent architecture review](architecture-review.md) · [Competitive battlecard](battlecard.md) ·
+[Default agent training proposal](../../specs/016-team-delivery/agent-plan.md)
 
 [ADR-017 · Workspace identity and source ownership](adr.md#adr-017--workspace-identity-and-source-ownership)
 
@@ -46,10 +47,32 @@ defines stable interfaces and no shared write scopes.
 | 009 | Evolution and competence evaluation | 2 | 002, 004, 005 | [Spec](../../specs/009-learning/spec.md) · [Plan](../../specs/009-learning/plan.md) · [Tasks](../../specs/009-learning/tasks.md) |
 | 010 | Standalone and finance | 2 | 001, 002, 004, 005 | [Spec](../../specs/010-solo/spec.md) · [Plan](../../specs/010-solo/plan.md) · [Tasks](../../specs/010-solo/tasks.md) |
 | 011 | Verification, packaging and releases | 3 | 001–010 | [Spec](../../specs/011-release/spec.md) · [Plan](../../specs/011-release/plan.md) · [Tasks](../../specs/011-release/tasks.md) |
+| 012 | Autonomous Teams · 0.2 | 1 | 001–009, 011 | [Spec](../../specs/012-autonomous-teams/spec.md) · [Plan](../../specs/012-autonomous-teams/plan.md) · [Tasks](../../specs/012-autonomous-teams/tasks.md) |
+| 013 | Portable workforce | 1 | 004–006, 012 | [Spec](../../specs/013-portable-workforce/spec.md) · [Plan](../../specs/013-portable-workforce/plan.md) · [Tasks](../../specs/013-portable-workforce/tasks.md) |
+| 014 | Universal integration and time to value | 1 | 007, 011–013 | [Spec](../../specs/014-universal-integration/spec.md) · [Plan](../../specs/014-universal-integration/plan.md) · [Tasks](../../specs/014-universal-integration/tasks.md) |
+| 015 | Autonomous Workforce · 0.3 | 1 | 005, 008, 009, 012–014 | [Spec](../../specs/015-autonomous-workforce/spec.md) · [Plan](../../specs/015-autonomous-workforce/plan.md) · [Tasks](../../specs/015-autonomous-workforce/tasks.md) |
+| 016 | Team delivery from chat | 1 | 009, 014, 015 | [Spec](../../specs/016-team-delivery/spec.md) · [Plan](../../specs/016-team-delivery/plan.md) · [Tasks](../../specs/016-team-delivery/tasks.md) |
+| 017 | Stable Core readiness | 1 | 011, 014–016 | [Spec](../../specs/017-core-readiness/spec.md) · [Plan](../../specs/017-core-readiness/plan.md) · [Tasks](../../specs/017-core-readiness/tasks.md) |
+| 018 | Adaptive Balanced delivery | 1 | 014, 016, 017 | [Spec](../../specs/018-adaptive-balanced/spec.md) · [Plan](../../specs/018-adaptive-balanced/plan.md) · [Tasks](../../specs/018-adaptive-balanced/tasks.md) |
+| 019 | Balanced delivery performance | 1 | 014, 017, 018 | [Spec](../../specs/019-delivery-performance/spec.md) · [Plan](../../specs/019-delivery-performance/plan.md) · [Tasks](../../specs/019-delivery-performance/tasks.md) |
+| 020 | Adaptive execution | 1 | 018, 019 | [Spec](../../specs/020-adaptive-execution/spec.md) · [Plan](../../specs/020-adaptive-execution/plan.md) · [Tasks](../../specs/020-adaptive-execution/tasks.md) |
+| 021 | Fewer model turns | 1 | 020 | [Spec](../../specs/021-fewer-model-turns/spec.md) · [Plan](../../specs/021-fewer-model-turns/plan.md) · [Tasks](../../specs/021-fewer-model-turns/tasks.md) |
+| 022 | Efficient teams | 1 | 021 | [Spec](../../specs/022-efficient-teams/spec.md) · [Plan](../../specs/022-efficient-teams/plan.md) · [Tasks](../../specs/022-efficient-teams/tasks.md) |
+| 023 | Review continuity | 1 | 022 | [Spec](../../specs/023-review-continuity/spec.md) · [Plan](../../specs/023-review-continuity/plan.md) · [Tasks](../../specs/023-review-continuity/tasks.md) |
+| 024 | Decision context and minimum participation | 1 | 023 | [Spec](../../specs/024-decision-context/spec.md) · [Plan](../../specs/024-decision-context/plan.md) · [Tasks](../../specs/024-decision-context/tasks.md) |
+| 025 | Behavioral evidence | 1 | 024 | [Spec](../../specs/025-behavioral-evidence/spec.md) · [Plan](../../specs/025-behavioral-evidence/plan.md) · [Tasks](../../specs/025-behavioral-evidence/tasks.md) |
+| 026 | Overlapping delivery | 1 | 025 | [Spec](../../specs/026-overlapped-delivery/spec.md) · [Plan](../../specs/026-overlapped-delivery/plan.md) · [Tasks](../../specs/026-overlapped-delivery/tasks.md) |
+| 027 | Actionable review | 1 | 026 | [Spec](../../specs/027-actionable-review/spec.md) · [Plan](../../specs/027-actionable-review/plan.md) · [Tasks](../../specs/027-actionable-review/tasks.md) |
+| 028 | Verified repair and delivery | 1 | 027 | [Spec](../../specs/028-repair-delivery/spec.md) · [Plan](../../specs/028-repair-delivery/plan.md) · [Tasks](../../specs/028-repair-delivery/tasks.md) |
+| 029 | Team efficiency and operator effort | 1 | 028 | [Spec](../../specs/029-team-efficiency/spec.md) · [Plan](../../specs/029-team-efficiency/plan.md) · [Tasks](../../specs/029-team-efficiency/tasks.md) |
+| 030 | Autonomous quality and operator effort | 1 | 029 | [Spec](../../specs/030-autonomous-quality/spec.md) · [Plan](../../specs/030-autonomous-quality/plan.md) · [Tasks](../../specs/030-autonomous-quality/tasks.md) |
 
 ## Release evidence
 
 The owner ratified the constitution and approved the architecture on 2026-12-11.
+
+[ALVEO Core v0.1.0-alpha.4](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.4)
+shipped on GitHub on 2026-12-18. See the [release verification](../../specs/011-release/evidence/core-alpha-4.md).
 
 [ALVEO Core v0.1.0-alpha.3](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.3)
 is available on GitHub. See the [release verification](../../specs/011-release/evidence/core-alpha-3.md).

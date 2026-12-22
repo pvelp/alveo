@@ -115,6 +115,77 @@ For T012 reuse the existing evaluator's complete paired receipts.
 Summarize synthetic held-out pairs, individual regressions, the spread
 of project means and explicitly graded long-context behavior. Exclude
 training projects. Omit comparisons on incomplete or unbound evidence.
-Keep measured tokens separate from context estimates. Verify reordered
+Keep measured tokens separate from context estimates. Check sensitivity
+by excluding each unseen project and all its repetitions in turn.
+Preserve pair weighting among the remaining observations. Only report
+the range of those means and whether it spans opposite signs. Verify reordered
 receipts, failed candidates, role separation and missing assertion data.
 Do not collect live examples without separate approval.
+
+### T012 paired review study
+
+Under [ADR-062](../../docs/project/adr.md#adr-062--paired-review-on-frozen-delivery-tasks),
+keep the study outside the synthetic promotion pipeline. Exercise the
+offline grader on fixtures first. Freeze two distinct review inputs,
+the expected decisions, ordered boundary probes, model setting and both
+guidance versions before any authorized worker starts. Each worker sees
+one version and one case. A case must contain at least 16 KiB of identical
+intervening background between early constraints and code. Use separate
+fresh sessions and record the assignment hash for every result.
+
+Score the verdict, predicted boundary outcomes, and recall of the required
+case-specific scope after the intervening text. A full pass requires all
+three. Report pair transitions, the observed range of task-level changes,
+and a leave-one-task-out sensitivity check. Treat a two-task cohort as
+descriptive only. Report input bytes separately. Do not impute token counts
+or accept these results for promotion. Reject missing, repeated, rebound
+or incomparable observations. Keep the local material private and record
+only aggregate evidence. An owner-approved cohort is required for live work.
+
+### T013 local transfer and withdrawal
+
+Check both registrations, private store separation, source opt-in and
+public authority documents without opening event databases, creating
+stores, deriving trust or granting consent. Keep the two existing CLI
+authority filenames distinct. Verify signed selection, lookup and denial
+after source withdrawal with disposable projects first. The approved
+[same-owner option](../../docs/project/adr.md#adr-063--local-adoption-by-one-owner-of-two-projects)
+uses a separate source-bound signing domain. Test owner mismatch, cross-mode
+replay, changed pins, shared slots and source withdrawal. Keep T013 open until
+a separately authorized real project pair demonstrates reviewed adoption
+and withdrawal without evidence or permission leakage.
+
+### T014–T015 chat evidence for T013
+
+[ADR-064](../../docs/project/adr.md#adr-064--derive-private-lessons-from-applied-codex-integrations)
+authorizes a second source type limited to owner-applied integrations.
+Reuse the registration-bound ChatLog replay, application receipts and
+independent test/review checks under the project lock. Never acquire
+the same lock recursively. Derive a stable private source reference
+from the actual application event, its binding and the recorded review
+and test facts. Link intake to the real application event. Reject
+substituted, unverified, superseded or cancelled evidence. Do not mix
+these references with scheduler sources or expand discovery privileges.
+
+Test automatic feedback on approval, historical replay, disabled learning,
+incomplete application and untrusted evidence. Test the exact approved
+procedure from intake through signing, adoption and withdrawal on disposable
+registrations. Use real project evidence only under a separate grant.
+
+### Operator review decision
+
+The operator is the user of ALVEO. [ADR-065](../../docs/project/adr.md#adr-065--operator-signature-on-the-final-evolution-review)
+authorizes a separate promotion policy for their signature. Preserve the
+signed representation of prior policies. Verify the transition order for
+live commands and historical lifecycle receipts, signer identity, mode
+substitution, changed evaluation evidence, expiry and failed evaluation.
+Use separate tests for technical assessment, human review and transfer.
+No signed personal decision is implied by approving implementation.
+
+
+T016 uses an explicit operator mode for new setup templates and a distinct
+signed command domain. Route historical replay and live authorization
+through the same transition rules. Keep unmarked legacy authority bytes
+unchanged. Provide a local summary of the verified procedure and comparison
+bound to the exact operator command. Verify a release and withdrawal end
+to end with disposable project and signer fixtures.

@@ -1,7 +1,7 @@
 # Installed distributions and guide verification
 
 On 2026-12-12, the following focused selection passed on three environments.
-The checkout was dirty over the private baseline revision.
+The checkout was dirty over `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 The first macOS combined run caught a source edit between wheel creation
 and byte comparison. All rows below used the same frozen inputs after that
 failure. Concurrent feature changes require fresh integrated verification.
@@ -148,7 +148,7 @@ remain open.
 
 ## Final Linux installation matrix
 
-On 2026-12-12, a fresh snapshot over the private baseline revision
+On 2026-12-12, a fresh snapshot over `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`
 superseded the earlier Linux results for the changed wheel and sdist.
 The [Linux verification script](../../../scripts/verify_linux.sh) identifies
 the selected files and commands. This run reused the pinned Git, uv, managed
@@ -239,7 +239,7 @@ On 2026-12-13 (Europe/Moscow), the integrated multi-stage
 single-stage candidate. These [installation receipts, hashes and outstanding
 advisories](runtime-image.json) supersede earlier Linux and OCI results for
 the current snapshot. Its selected files were frozen over
-the private baseline revision. This was a local verification
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc`. This was a local verification
 run, with no hosted CI, WSL2, external runtime or publication claim.
 
 | Linux environment | Focused tests | uv wheel and sdist | pipx wheel | OCI build and WAL | Scan exit |
@@ -287,5 +287,5 @@ architectures produced the same wheel and sdist.
 ee81e7b8931a9e8c3fc3c79a828b324b21ee870f577b959bbbe5be82501c48a8  alveo_cli-0.1.0.dev0.tar.gz
 ce2bfcb091be931cdd981fbcb14865e6c698066e1ae1252ea5e11d859c4cb5ab  ARM64 sidecar.oci.tar
 2d23636be8fff4b3636996c36025fcbbba3acdd203d6e23c5ad5ebbc269eb112  x86_64 sidecar.oci.tar
-5a57f58cfe87c37c4f83a345028a073638a74c5eb03bf1a1dc0bb9ef38768908  runtime-image.json
+c361472e488fe0763b7b8ebc159e40cd6d7cb43f9420e0be3ce6d52c317ca642  runtime-image.json
 ```

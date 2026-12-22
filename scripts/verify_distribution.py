@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+from importlib.util import MAGIC_NUMBER
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -180,6 +181,8 @@ def smoke(artifact: Path, constraints: Path, *, require_wal: bool, core: bool = 
         for key in (
             "PYTHONPATH",
             "PYTHONHOME",
+            "PYTHONPYCACHEPREFIX",
+            "PYTHONOPTIMIZE",
             "VIRTUAL_ENV",
             "CONDA_PREFIX",
             "GITHUB_ACTIONS",
@@ -197,6 +200,7 @@ def smoke(artifact: Path, constraints: Path, *, require_wal: bool, core: bool = 
                 "uv",
                 "tool",
                 "install",
+                "--compile-bytecode",
                 "--no-config",
                 "--python",
                 sys.executable,
@@ -210,6 +214,16 @@ def smoke(artifact: Path, constraints: Path, *, require_wal: bool, core: bool = 
             environment,
         )
         command = str(bin_path / "alveo")
+        # Check the clean tool store before Python can compile imports on first use.
+        (package,) = (directory / "tools/alveo-cli").glob("lib/python*/site-packages/alveo")
+        for source in package.rglob("*.py"):
+            name = f"{source.stem}.{sys.implementation.cache_tag}.pyc"
+            compiled = source.parent / "__pycache__" / name
+            if not compiled.is_file():
+                raise ValueError(f"Missing bytecode for {source.relative_to(package)}.")
+            with compiled.open("rb") as stream:
+                if stream.read(len(MAGIC_NUMBER)) != MAGIC_NUMBER:
+                    raise ValueError(f"Invalid bytecode for {source.relative_to(package)}.")
         version = _run([command, "--version"], directory, environment).strip()
         help_text = _run([command, "--help"], directory, environment)
         completion = _run([command, "completion", "zsh"], directory, environment)

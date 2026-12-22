@@ -1,6 +1,6 @@
 # Offline coordinator and distribution evidence
 
-Evidence date 2026-12-11. The verification covered the pre-publication implementation, with the distribution
+Evidence date 2026-12-11. The verified implementation is `996db14`, with the distribution
 runner adjusted in the follow-up revision. The local suite ran on macOS ARM64 with CPython 3.13.8,
 SQLite 3.54.1 and uv 0.11.7. All 530 tests passed. Ruff lint and format passed, and
 strict mypy checked 60 source files.

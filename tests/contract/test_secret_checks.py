@@ -39,6 +39,8 @@ def test_ignore_local_data_without_hiding_public_inputs(tmp_path):
         "alveo-state/output.md",
         "client-replies/task-x.md",
         ".codex/auth.json",
+        "integrations/codex/plugins/alveo/.mcp.json",
+        "integrations/openclaw/openclaw.json",
         "PROJECT_IMPLEMENTATION_PROMPT.md",
         "exchange-authority.json",
     }
@@ -51,6 +53,10 @@ def test_ignore_local_data_without_hiding_public_inputs(tmp_path):
         ".github/workflows/verify.yml",
         "tests/fixtures/example.json",
         "docs/assets/readme/alveo.svg",
+        "integrations/codex/.agents/plugins/marketplace.json",
+        "integrations/codex/plugins/alveo/.codex-plugin/plugin.json",
+        "integrations/codex/mcp.example.json",
+        "integrations/openclaw/mcp.example.json",
     }
     result = subprocess.run(
         ["git", "-c", "core.excludesFile=/dev/null", "check-ignore", "--no-index", "--stdin"],

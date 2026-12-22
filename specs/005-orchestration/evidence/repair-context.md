@@ -24,7 +24,7 @@ conversation or additional attempt is enabled.
 ## Reproduction
 
 The local working tree included changes over
-the private development baseline. Tests used macOS ARM64,
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc`. Tests used macOS ARM64,
 Python 3.13.8, pytest 9.2.0, disposable project roots, synthetic host
 observations and a simulated test runner. No live chat or proposal was run.
 

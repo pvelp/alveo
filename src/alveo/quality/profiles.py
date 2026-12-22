@@ -16,6 +16,10 @@ DOCKER = {
 # ADR-045. List individual executable cases so a new local contract
 # in the same file is always mandatory until explicitly reviewed.
 PROVISIONED_EXECUTION = {
+    "tests/acceptance/test_evolving_029.py::"
+    "test_delivery_keeps_all_prior_checks_and_rejects_regressions",
+    "tests/acceptance/test_grouping_030.py::"
+    "test_each_original_fails_and_reference_passes_both_suites",
     "tests/integration/test_project_balanced.py::test_installed_project_balanced",
     "tests/acceptance/test_astro_installed.py::test_real_astro_static_export",
     "tests/acceptance/test_astro_installed.py::test_real_astro_content_collections",
@@ -74,7 +78,11 @@ def exclusion_reason(node: str, *, native: bool) -> str | None:
     path = node.split("::", 1)[0]
     if node in INSTALLED_EXECUTION or node.partition("[")[0] in PROVISIONED_EXECUTION:
         return "Provisioned Docker execution"
-    if node == "tests/acceptance/test_office_browser.py::test_office_browser":
+    if node in {
+        "tests/acceptance/test_office_browser.py::test_office_browser",
+        "tests/acceptance/test_office_browser.py::test_office_decision_inbox",
+        "tests/acceptance/test_delivery_metrics.py::test_efficiency_campaign_in_browser",
+    }:
         return "Local Chromium installation"
     if node in DOCKER:
         return "Docker Compose deployment"

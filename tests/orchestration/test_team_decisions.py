@@ -670,3 +670,49 @@ def test_expired_leases_do_not_reset_the_total_agent_limit(scaling):
     assert (
         preview_assignment(live, workflow, bounded, worker=workers[0], **args).worker == workers[0]
     )
+
+
+def test_required_routes_survive_decision_and_are_rechecked_before_lease(scaling):
+    from datetime import UTC, datetime, timedelta
+
+    from test_advisor_models import qualified_settings
+    from test_package_staleness import NOW
+
+    from alveo.orchestration.teams import assign_worker, preview_assignment, team_decision
+
+    scheduler, workflow, original, workers, packages, _ = scaling
+    observed = original.model_copy(
+        update={
+            "policy": original.policy.model_copy(
+                update={"role_models": {"backend": "engineer", "frontend": "designer"}}
+            )
+        }
+    )
+    trusted = qualified_settings()
+    inventory = {"codex": trusted}
+    store = scheduler._store.location[0]
+    action = dict(action="approve-all", model_settings=inventory)
+    preview = team_decision(workflow, observed, store, **action)
+    team_decision(workflow, observed, store, approval=preview["digest"], **action)
+    appointment = preview_assignment(
+        scheduler,
+        workflow,
+        observed,
+        step="api",
+        package_id=packages[0].package_id,
+        worker=workers[0],
+        deadline=NOW + timedelta(seconds=10),
+        model_settings=inventory,
+    )
+    assert appointment.model_route.name == "engineer"
+    auth = _authorize(scheduler, appointment)
+    from dataclasses import replace
+
+    expired = replace(trusted, receipt=replace(trusted.receipt, expires_at=datetime.now(UTC)))
+    with pytest.raises(ValueError):
+        assign_worker(
+            scheduler, workflow, observed, appointment, model_settings={"codex": expired}, **auth
+        )
+    assert scheduler.inspect(packages[0].package_id).phase.value == "ready"
+    assign_worker(scheduler, workflow, observed, appointment, model_settings=inventory, **auth)
+    assert scheduler.inspect(packages[0].package_id).phase.value == "leased"

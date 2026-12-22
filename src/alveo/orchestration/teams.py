@@ -10,11 +10,13 @@ from typing import Literal
 from pydantic import TypeAdapter
 
 from alveo.bootstrap.project import _lock_project
-from alveo.config.models import ConfigModel, StableId
+from alveo.config.models import ConfigModel, RuntimeId, StableId
 from alveo.domain.roles import SchemaV1
 from alveo.orchestration.advisor import (
     AdvisorInputs,
     Digest,
+    ModelRoute,
+    ModelSettings,
     TeamProposal,
     _digest,
     _unordered,
@@ -23,6 +25,8 @@ from alveo.orchestration.advisor import (
 from alveo.orchestration.advisor_events import _snapshot as advisor_snapshot
 from alveo.orchestration.advisor_events import observe_advisor
 from alveo.orchestration.budget import BudgetUsage
+from alveo.orchestration.chat_events import ChatLog
+from alveo.orchestration.chat_protocol import Board
 from alveo.orchestration.runs import _journal_id, _project
 from alveo.orchestration.scheduler import (
     _STREAM,
@@ -152,12 +156,20 @@ def _rebuild(
     inputs: AdvisorInputs,
     store: Path,
     bindings: Mapping[str, str] | None,
+    model_settings: Mapping[RuntimeId, ModelSettings] | None,
 ) -> TeamProposal:
     if bindings is None:
-        return propose(graph, inputs.model_copy(update={"previous": None}))
+        return propose(
+            graph, inputs.model_copy(update={"previous": None}), model_settings=model_settings
+        )
 
     update = observe_advisor(
-        graph, inputs, store, bindings=bindings, request=inputs.trigger == "request"
+        graph,
+        inputs,
+        store,
+        bindings=bindings,
+        request=inputs.trigger == "request",
+        model_settings=model_settings,
     )
     if update.proposal is None:
         raise ValueError("No current scheduler proposal is available.")
@@ -173,12 +185,13 @@ def team_decision(
     selected: tuple[str, ...] = (),
     approval: str | None = None,
     bindings: Mapping[str, str] | None = None,
+    model_settings: Mapping[RuntimeId, ModelSettings] | None = None,
 ) -> dict[str, object]:
     """Rebuild the current scoped recommendation before inspecting or confirming a choice."""
     if action is None and (selected or approval is not None):
         raise ValueError("Select a decision action before supplying steps or approval.")
     # Use the journal for suppression. Operator-provided prior digests are only advisory.
-    proposal = _rebuild(graph, inputs, store, bindings)
+    proposal = _rebuild(graph, inputs, store, bindings, model_settings)
     binding = proposal.scope
     if binding is None:
         raise ValueError("Team decisions require an owner-registered project in the inputs.")
@@ -246,9 +259,15 @@ class WorkerAssignment:
     worker: Principal
     revision: int
     deadline: datetime
+    model_route: ModelRoute | None = None
 
     def intent(self, policy_revision: str) -> EffectIntent:
-        payload = _digest({**asdict(self), "deadline": self.deadline.astimezone(UTC).isoformat()})
+        fields = asdict(self)
+        if self.model_route is None:
+            del fields["model_route"]
+        else:
+            fields["model_route"] = self.model_route.model_dump(mode="json")
+        payload = _digest({**fields, "deadline": self.deadline.astimezone(UTC).isoformat()})
         slot = _digest(["team-worker-v1", self.proposal, self.step])
         resource = Resource(
             tenant_id=self.worker.tenant_id,
@@ -280,12 +299,13 @@ def preview_assignment(
     worker: Principal,
     deadline: datetime,
     bindings: Mapping[str, str] | None = None,
+    model_settings: Mapping[RuntimeId, ModelSettings] | None = None,
 ) -> WorkerAssignment:
     """Bind the owner selection and worker to an admitted, file-scoped package."""
     scheduler._require_role(worker, AuthorityRole.EXECUTOR)
     if bindings is not None and bindings.get(step) != package_id:
         raise ValueError("The workflow step must select its reviewed scheduler package.")
-    proposal = _rebuild(graph, inputs, scheduler._store.location[0], bindings)
+    proposal = _rebuild(graph, inputs, scheduler._store.location[0], bindings, model_settings)
     binding = proposal.scope
     candidate = next((item for item in proposal.workers if item.step == step), None)
     if binding is None or proposal.state != "recommendation" or candidate is None:
@@ -344,6 +364,7 @@ def preview_assignment(
         worker,
         task.revision,
         deadline,
+        candidate.model_route,
     )
 
 
@@ -375,6 +396,7 @@ def assign_worker(
     authority: EffectAuthority,
     now: datetime,
     bindings: Mapping[str, str] | None = None,
+    model_settings: Mapping[RuntimeId, ModelSettings] | None = None,
 ) -> LeaseToken:
     """Consume one approved assignment slot with the scheduler's journal head check."""
 
@@ -388,6 +410,7 @@ def assign_worker(
             worker=preview.worker,
             deadline=preview.deadline,
             bindings=bindings,
+            model_settings=model_settings,
         )
         if current != preview or authority.roster != scheduler._roster:
             raise ValueError("A current reviewed assignment and authority roster are required.")
@@ -489,3 +512,98 @@ def retire_worker(
     if cleanup is None:
         return task
     return scheduler.confirm_cleanup(token, evidence=cleanup, usage=usage, now=now)
+
+
+def demonstrated_profiles(board: Board) -> dict[str, dict[str, int]]:
+    """Count prior independently checked work by exact bound employee and test profile."""
+    profiles: dict[str, dict[str, int]] = {}
+    for token, attempt in board.attempts.items():
+        job = attempt.job
+        reviewer = board.members.get(board.review_role(job))
+        if (
+            not job.code
+            or not job.thread
+            or job.thread != board.members.get(job.role)
+            or job.thread == reviewer
+            or attempt.replacement
+            or attempt.stopped
+            or board.groups.get(token) in board.stopped
+            or not attempt.test
+            or attempt.test.state != "passed"
+            or not attempt.test.tests
+            or not attempt.review
+            or attempt.review.state != "approve"
+            or not reviewer
+            or attempt.review.thread != reviewer
+            or not attempt.integration
+            or attempt.integration.state != "passed"
+            or not attempt.integration.tests
+        ):
+            continue
+        counts = profiles.setdefault(job.code.scope.profile, {})
+        counts[job.role] = counts.get(job.role, 0) + 1
+    return profiles
+
+
+def reassignment(log: ChatLog, board: Board, feature: str, task: str) -> dict[str, object] | None:
+    """Suggest one bound specialist after a confirmed standalone author failure."""
+    from alveo.orchestration.chat_delivery import REVIEWER, _source
+    from alveo.orchestration.chat_routing import specialties
+
+    last = next(
+        (r for r in reversed(board.results) if r["feature"] == feature and r["task"] == task),
+        None,
+    )
+    if not last or last["state"] != "failed" or board.pending:
+        return None
+    token = str(last["token"])
+    group = board.groups.get(token)
+    if not group or group not in board.stopped:
+        return None
+    claim = board.grants[group]
+    grant = claim.grant
+    if not grant or grant.itinerary or len(claim.pending) != 1:
+        return None
+    job = claim.pending[0]
+    if (
+        job.token != token
+        or not job.code
+        or job.code.stage != "change"
+        or job.code.failure
+        or board.members.get(job.role) != job.thread
+        or board.members.get(REVIEWER) != grant.reviewer
+        or not job.parent
+        or log.cancelled(job.parent)
+    ):
+        return None
+    try:
+        brief, _ = _source(log, log.location[0], job)
+    except (ValueError, OSError):
+        return None
+    candidates = [
+        role
+        for role in specialties(brief.decode())
+        if role not in ("lead", REVIEWER, job.role)
+        and board.members.get(role) not in (None, job.thread, grant.reviewer, board.coordinator)
+    ]
+    if len(candidates) != 1:
+        return None
+    return {
+        "task": task,
+        "previous": job.role,
+        "role": candidates[0],
+        "approval_required": True,
+        "authorized": False,
+    }
+
+
+def staffing_status(board: Board) -> dict[str, list[str]]:
+    """Only terminal reports release assignment slots. Roster bindings stay intact."""
+    assigned = {
+        job.role
+        for claim in board.grants.values()
+        if claim.grant and claim.grant.samples
+        for job in claim.pending
+    }
+    held = {job.role for job in board.pending.values()} & assigned
+    return {"held": sorted(held), "released": sorted(assigned - held)}

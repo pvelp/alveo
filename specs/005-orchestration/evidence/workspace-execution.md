@@ -3,7 +3,7 @@
 On 2026-12-12 the local coordinator checks for [005/T007](../tasks.md) and
 [003/T011](../../003-canon/tasks.md) passed on macOS ARM64, Python 3.13.8,
 SQLite 3.54.1 and uv 0.11.7. The working tree was based on
-the private baseline revision. The table below identifies
+`c701f804eca59e4d58c5ab3df12c2571ac9d81fc`. The table below identifies
 the reviewed changes independently of that base revision.
 
 ## Acceptance

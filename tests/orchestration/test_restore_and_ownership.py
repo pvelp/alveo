@@ -534,6 +534,43 @@ def test_prepared_grant_cannot_survive_restore_as_new_authority(
     assert journal.inspect(intent).claim is None
 
 
+def test_restore_revalidates_sealed_claim_and_unknown_outcome(tmp_path: Path, monkeypatch):
+    args, first, _, scheduler, _, binding, journal, intent, grant, authority = _pending_reservation(
+        tmp_path
+    )
+    worker = args["worker"]
+    claim = journal.claim(intent, binding, worker, grant, authority=authority, now=NOW)
+    journal.mark_unknown(intent, claim.claim_id, worker, evidence_ref="interrupted", now=NOW)
+    store = scheduler._store
+    expected = {
+        event.event_id: event.payload_json
+        for event in store.read_events(first.scope)
+        if event.kind in ("effect.dispatch-claimed", "effect.dispatch-unknown")
+    }
+    assert len(expected) == 2
+    output = args["restored"].parent
+    backup = output / "claimed"
+    manifest = backup_run(args["root"], store.location[0], first.run_id, backup)
+    assert manifest.checkpoint.effect_transitions_in_project == 2
+
+    verified = {}
+    verify = recovery.verify_effect_audit
+
+    def observe(event):
+        clock = verify(event)
+        assert clock == NOW
+        verified[event.event_id] = event.payload_json
+        return clock
+
+    monkeypatch.setattr(recovery, "verify_effect_audit", observe)
+    restored = output / "restored-claimed"
+    result = restore_run(args["root"], backup, restored, reviewed_digest=manifest.digest)
+    assert verified == expected
+    assert result.admission_available is False
+    assert "receiver-reconciliation-required" in result.blockers
+    assert store.head_sequence(first.scope) == manifest.checkpoint.head_sequence
+
+
 def test_older_backup_reconciles_live_claim_receipt_and_residual_worker(tmp_path: Path):
     args, first, second, scheduler, token, binding, journal, intent, grant, authority = (
         _pending_reservation(tmp_path)

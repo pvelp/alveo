@@ -102,6 +102,58 @@ def test_identical_assignments_in_two_workspaces_cannot_share_a_cache(setup, tmp
         resolver.resolve(request.model_copy(update={"workspace": None}))
 
 
+@pytest.mark.parametrize("revoked", ["personal", "commercial", "employer"])
+def test_revoking_one_warm_assignment_preserves_colliding_workspace_ids(tmp_path, revoked):
+    store = tmp_path / "store"
+    store.mkdir(mode=0o700)
+    sessions = {}
+    for name in ("personal", "commercial", "employer"):
+        root = tmp_path / name
+        root.mkdir()
+        bind(store, root, name)
+        request = ContextRequest(
+            workspace=name,
+            project="app",
+            employee="alex",
+            task="checkout",
+            preset="technical-writing",
+            budget=4000,
+            sources=(
+                add(root, "rules", "policy", "Keep notes private"),
+                add(root, "brief", "brief", "Accounts"),
+                add(root, "work", "task", "Check checkout [ref](extra.md)"),
+                add(root, "extra", "docs", f"Checkout flows for {name}"),
+            ),
+        )
+        resolver = ContextResolver(store, authorize=lambda scope, source: True)
+        cold = resolver.resolve(request)
+        assert cold.status == "ready" and cold.cache_hits == 0
+        assert resolver.resolve(request).cache_hits == 1
+        sessions[name] = resolver, request, cold.digest
+
+    projects = declaration()["projects"]
+    projects["app"].pop("assignments")
+    bind(store, tmp_path / revoked, revoked, projects=projects)
+    for name, (resolver, request, digest) in sessions.items():
+        if name == revoked:
+            with pytest.raises(ValueError, match="No current assignment"):
+                resolver.resolve(request)
+            with pytest.raises(ValueError, match="No current assignment"):
+                resolver.fetch(request, "extra")
+            continue
+        bundle = resolver.resolve(request)
+        assert bundle.digest == digest and bundle.scope.workspace == name
+        assert bundle.cache_hits == 1
+        assert resolver.fetch(request, "extra") == f"Checkout flows for {name}".encode()
+        with pytest.raises(ValueError, match="No current assignment"):
+            resolver.resolve(sessions[revoked][1])
+        assert all(
+            f"Checkout flows for {other}" not in bundle.model_dump_json()
+            for other in sessions
+            if other != name
+        )
+
+
 @pytest.mark.parametrize("reason", ["missing", "oversize", "conflict", "denied", "stale", "unsafe"])
 def test_mandatory_failures_hold_without_disclosing_text(setup, reason):
     resolver, request, denied, _, root = setup

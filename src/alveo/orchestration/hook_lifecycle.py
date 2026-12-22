@@ -90,7 +90,7 @@ def _check_release_chain(
     store: LocalEventStore, candidate: StoredEvent, release: StoredEvent, procedure: str
 ) -> None:
     """Check committed history only. Signing authority is enforced at promotion time."""
-    from alveo.learning.promotion import _TRANSITIONS, Record, State
+    from alveo.learning.promotion import Record, State, transition
 
     # Private release is exactly the fourth transition. Later monitoring and
     # withdrawal cannot rewrite or authorize this historical observation.
@@ -100,13 +100,17 @@ def _check_release_chain(
     previous = None
     state: State = "pending-review"
     policy = None
+    domain = None
     actors = {candidate.actor_id}
     for event in rows:
         record = Record.model_validate_json(event.payload_json)
         command = record.command
-        allowed, result = _TRANSITIONS[command.action]
+        if domain is None:
+            domain = command.domain
+        allowed, result = transition(domain, command.action)
         if (
-            event.schema_version != 1
+            command.domain != domain
+            or event.schema_version != 1
             or event.kind != "learning.private-promotion"
             or event.event_id != record.revision
             or event.actor_id != command.actor
@@ -131,7 +135,7 @@ def _check_release_chain(
 def skill_transition(store: LocalEventStore, registration: str, row: StoredEvent) -> str | None:
     """Classify a committed, registration-bound candidate or private promotion."""
     from alveo.learning.candidate import _KIND, _procedure_id, _Stored
-    from alveo.learning.experience import _capture_id, _digest
+    from alveo.learning.experience import _digest
     from alveo.learning.promotion import Record
     from alveo.learning.sanitize import Procedure
 
@@ -161,9 +165,22 @@ def skill_transition(store: LocalEventStore, registration: str, row: StoredEvent
         or data.registration_instance != registration
         or candidate.event_id != data.identifier(candidate.actor_id)
         or not data.sources
-        or candidate.causation_id != _capture_id(registration, data.sources[0].event_id)
+        or candidate.causation_id != data.cause
     ):
         raise ValueError("Invalid candidate event identity.")
+    if data.sources[0].event_id.startswith("chat-"):
+        from alveo.orchestration.chat_accept import _RECEIPT
+
+        parent = store.get_event(candidate.scope, data.cause)
+        if (
+            parent is None
+            or parent.kind != _RECEIPT
+            or parent.actor_id != "local-cli"
+            or parent.schema_version != 1
+            or parent.revision != 1
+            or parent.sequence >= candidate.sequence
+        ):
+            raise ValueError("Invalid candidate application receipt.")
     if data.reasons or data.procedure_id is None:
         return None
     body = store.get_event(row.scope, data.procedure_id)

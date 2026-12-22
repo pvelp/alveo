@@ -30,12 +30,12 @@ rows. T001 was dependency-ready, with an Astro checkpoint before any code
 assignment. The four projected waves stopped at manual T005. No site code
 was built, modified or sent. The [separate Astro checks](../../006-runtimes/evidence/astro-collections.md)
 used disposable fixtures. Autonomous dependent waves (T045) and independent
-same-chat recovery (T049) remain open. See [repair guidance](repair-context.md)
+same-chat recovery (T049) were outside this earlier check. See the [subsequent grant tests](milestone-delivery.md). See [repair guidance](repair-context.md)
 for the scope of the existing repair.
 
 ## Reproduction
 
-Local changes over the private development baseline on macOS
+Local changes over `c701f804eca59e4d58c5ab3df12c2571ac9d81fc` on macOS
 26.6.2 arm64 with Python 3.13.8, uv 0.11.7, pytest 9.2.0, Ruff 0.17.7,
 mypy 2.4.1 and Node 24.10.0. Use a private temporary directory and a
 populated offline uv cache. No live model, chat or GitHub call is needed.

@@ -1,6 +1,67 @@
 # T006 · README diagrams
 
-## Current bilingual quick start
+## Office 2.0 gallery and alpha.4 quick start
+
+The [English](../../../README.md) and [Russian](../../../README.ru.md)
+quick starts use the [verified Core wheel](core-alpha-4.md). Both examples
+ran in separate empty folders with a temporary home using the installed
+`0.1.0a4`. The chat guide loaded, both terminal previews suggested three
+roles without writing a file and the demo produced a local HTML page.
+
+Gallery images come from the working tree on `c701f80`. With Playwright
+1.58.2 and Chromium 145.0.7632.6 offline, use reduced motion and a fresh
+`alveo team office --demo --output studio.html` from the development CLI.
+
+- Capture the floor and coordinator at 1360 CSS pixels. Select Frontend
+  and Inspect desk. Toggle Night off for the daylight desk. At 390 CSS
+  pixels restore Night for the narrow view.
+- At 1290 CSS pixels, open Tasks and select the Backend checkpoint.
+  Capture the board, activity and selected worker.
+- For Timeline, use the temporary `ready` fixture from
+  `tests/integration/test_chat_accept.py` with its synthetic runner.
+  Render the first office snapshot, select Timeline at 1080 CSS pixels
+  and capture the filters and transition list. Review approval is visible.
+  No live project, provider or owner application was involved.
+
+Independent review checked the five captions, role and task identifiers,
+availability in the wheel and the return to Office before Inspect desk.
+Local Markdown previews with table support loaded all nine embedded images
+per page in light and dark modes at 390 and 976 CSS pixels. Opening all five
+details sections did not widen the page beyond the viewport. All 75 local
+link and image references per README resolved, including local anchors.
+Hosted GitHub rendering and a fresh download of alpha.4 were outside this run.
+
+The regression for source distribution contents initially failed for
+`office-desk.png` and `office-mobile.png`. Both files now have explicit
+source includes. The test compares each linked or embedded README visual
+with the archive member byte for byte. The combined run passed all 48 cases in 110.34 seconds on macOS ARM64 with Python 3.13.8.
+
+```bash
+export PATH="$PWD/.venv/bin:$PATH" UV_OFFLINE=1 UV_PYTHON_DOWNLOADS=never
+export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+# Set NODE_PATH to the cached Playwright installation.
+ALVEO_OFFICE_PLAYWRIGHT=1 python -m pytest -q -p no:cacheprovider --tb=short tests/acceptance/test_documentation.py tests/acceptance/test_office_browser.py tests/unit/test_office.py tests/integration/test_team_office.py tests/integration/test_office_dashboard.py tests/acceptance/test_release_artifacts.py tests/integration/test_uv_install.py
+```
+
+SHA-256 prefixes of the reviewed working files follow.
+
+```text
+542e6bb7ec7de210  README.md
+0521fe8c5adc2be1  README.ru.md
+325c438edb501331  docs/assets/readme/office.png
+21e9acf9faa665a5  docs/assets/readme/tasks.png
+04d7846f2be7a4ce  docs/assets/readme/timeline.png
+b2f962bc26f1e6c0  docs/assets/office-desk.png
+ad7a8967d6e71547  docs/assets/office-mobile.png
+facd2e4b515e8b92  src/alveo/ui/office.py
+3a6d01b46b0d212f  src/alveo/ui/office.html
+1b69e24f66c1d811  src/alveo/ui/office.js
+a985c7a2aa2bdfb5  src/alveo/ui/dashboard.js
+e35fda067c38a585  tests/acceptance/test_documentation.py
+7db93076b8d0cf2f  pyproject.toml
+```
+
+## Earlier bilingual quick start
 
 On 2026-12-13 the README refresh replaced the Mermaid diagrams below with
 a shared SVG cover and localized workflow and team diagrams. Local Chromium

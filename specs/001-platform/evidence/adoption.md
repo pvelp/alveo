@@ -70,7 +70,7 @@ uv run --locked --offline --no-sync pytest -q \
 ```
 
 Local macOS ARM64, Python 3.13.8, uv 0.11.7, pytest 9.2.0, Ruff 0.17.7 and mypy 2.4.1.
-The working tree was based on the private baseline revision.
+The working tree was based on `c701f804eca59e4d58c5ab3df12c2571ac9d81fc`.
 The following SHA-256 values identify the local inputs before integration.
 Release qualification and the integrated revision belong to feature 011.
 

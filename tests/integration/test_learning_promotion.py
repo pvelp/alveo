@@ -222,7 +222,7 @@ def test_separated_roster_bound_registration_and_expiring_human_approval(tmp_pat
         service.apply(pending, keys["release"].sign(pending.signing_bytes()))
 
 
-def _cli_promotion(tmp_path, *, rollback):
+def _cli_promotion(tmp_path, *, rollback, source=None, operator=False, baseline_sha256="1" * 64):
     import hashlib
     import json
 
@@ -232,7 +232,10 @@ def _cli_promotion(tmp_path, *, rollback):
     from alveo.cli import app, learning_candidates
     from alveo.learning.promotion import binding
 
-    _, feed, draft, _, _, rights = setup_candidate(tmp_path)
+    if source is None:
+        _, feed, draft, _, _, rights = setup_candidate(tmp_path)
+    else:
+        feed, draft, rights = source
     store = feed._store.location[0]
     runner = CliRunner()
     common = ["--store", str(store), "--root", str(tmp_path)]
@@ -251,7 +254,27 @@ def _cli_promotion(tmp_path, *, rollback):
     )
     candidate_authority.chmod(0o600)
     pin = hashlib.sha256(candidate_authority.read_bytes()).hexdigest()
-    receipt = submit(learning_candidates._service(feed, pin), draft)
+    service = learning_candidates._service(feed, pin)
+    if source is None:
+        receipt = submit(service, draft)
+    else:
+        candidate_file = store / "review-draft.json"
+        candidate_file.write_text(json.dumps(draft))
+        prepare = [
+            "learning",
+            "candidate",
+            "prepare",
+            str(candidate_file),
+            *common,
+            "--authority-sha256",
+            pin,
+        ]
+        preview = runner.invoke(app, prepare)
+        assert preview.exit_code == 0, preview.output
+        receipt_id = json.loads(preview.stdout)["receipt_id"]
+        recorded = runner.invoke(app, [*prepare, "--approve", receipt_id])
+        assert recorded.exit_code == 0, recorded.output
+        receipt = service.inspect(receipt_id)
     keys = {r: Ed25519PrivateKey.generate() for r in ("reviewer", "grader", "human", "release")}
     ctx = runner.invoke(app, ["skills", "authority-context", *common])
     assert ctx.exit_code == 0, ctx.output
@@ -261,10 +284,11 @@ def _cli_promotion(tmp_path, *, rollback):
             {
                 "schema_version": 1,
                 **json.loads(ctx.stdout)["binding"],
+                **({"review_mode": "operator"} if operator else {}),
                 "kind": "skill",
                 "artifact_id": receipt.procedure.id,
                 "version": receipt.procedure.version,
-                "baseline_sha256": "1" * 64,
+                "baseline_sha256": baseline_sha256,
                 **{
                     r: {"actor": r, "key": k.public_key().public_bytes_raw().hex()}
                     for r, k in keys.items()
@@ -281,7 +305,7 @@ def _cli_promotion(tmp_path, *, rollback):
         "--promotion-sha256",
         hashlib.sha256(authority.read_bytes()).hexdigest(),
     ]
-    packet = evidence(receipt, feed.scope)
+    packet = evidence(receipt, feed.scope, baseline_sha256=baseline_sha256)
     plan = packet.plan.model_copy(update={"candidate_author_id": "local-candidate-owner"})
     packet = packet.model_copy(
         update={
@@ -294,9 +318,9 @@ def _cli_promotion(tmp_path, *, rollback):
     evidence_file = tmp_path / "evaluation.json"
     evidence_file.write_text(packet.model_dump_json())
     for action, role in (
-        ("review", "reviewer"),
+        ("assess" if operator else "review", "reviewer"),
         ("evaluate", "grader"),
-        ("approve", "human"),
+        ("review" if operator else "approve", "human"),
         ("promote", "release"),
         ("rollback", "human"),
     ):
@@ -316,6 +340,17 @@ def _cli_promotion(tmp_path, *, rollback):
             ],
         )
         assert preview.exit_code == 0, preview.output
+        if operator and action == "review":
+            deadline = str(json.loads(preview.stdout)["expires_at"])
+            view = ["skills", "preview", receipt.receipt_id, "review", deadline, *args, "--summary"]
+            assert runner.invoke(app, view).exit_code == 2
+            report = runner.invoke(app, [*view, "--evidence", str(evidence_file)])
+            assert report.exit_code == 0, report.output
+            assert json.loads(report.stdout)["signing_ascii"] == preview.stdout
+            assert json.loads(report.stdout)["operator"] == "human"
+            assert json.loads(report.stdout)["procedure"] == receipt.procedure.model_dump(
+                mode="json"
+            )
         command_file = tmp_path / "command.json"
         command_file.write_bytes(preview.stdout.encode())
         detached = tmp_path / "signature"
