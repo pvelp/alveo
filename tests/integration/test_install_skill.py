@@ -4,6 +4,7 @@ import hashlib
 import json
 import subprocess
 
+from rich.text import Text
 from test_local_update import private_installer, uv_path  # noqa: F401
 from typer.testing import CliRunner
 
@@ -13,7 +14,8 @@ from alveo.cli import app
 
 def test_install_command_exposes_offline_preview():
     output = CliRunner().invoke(app, ["install", "--help"])
-    assert output.exit_code == 0 and "--sha256" in output.stdout
+    assert output.exit_code == 0
+    assert "--sha256" in Text.from_ansi(output.stdout).plain
 
 
 def test_install_from_wheel_and_recover_missing_skill(
