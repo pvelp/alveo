@@ -236,6 +236,23 @@ def test_external_execution_is_explicit_and_never_waives_previews(collection):
     assert reason("tests/acceptance/test_office_browser.py::test_office_browser")
     assert reason("tests/acceptance/test_office_browser.py::test_office_decision_inbox")
     assert reason("tests/acceptance/test_delivery_metrics.py::test_efficiency_campaign_in_browser")
+    for module, execution_name, local_name in (
+        (
+            "evolving_029",
+            "test_delivery_keeps_all_prior_checks_and_rejects_regressions",
+            "test_revisions_extend_the_frozen_parcel_product",
+        ),
+        (
+            "grouping_030",
+            "test_each_original_fails_and_reference_passes_both_suites",
+            "test_three_independent_edits_with_hidden_grading",
+        ),
+    ):
+        prefix = f"tests/acceptance/test_{module}.py::"
+        assert {prefix + execution_name, prefix + local_name} <= collection
+        assert reason(prefix + execution_name) == "Provisioned Docker execution"
+        assert not reason(prefix + local_name)
+        assert not reason(prefix + "test_new_guard")
     assert not reason("tests/acceptance/test_delivery_metrics.py::test_new_guard")
     assert not reason("tests/acceptance/test_office_browser.py::test_other")
     assert not reason("tests/contract/runtimes/test_frontend_browser.py::test_new_guard")

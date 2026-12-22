@@ -244,12 +244,28 @@ def test_check_transfer_detects_unbound_or_denied_authority(tmp_path, owner):  #
     source = Path(args[1])
     candidate = source / "candidate-authority.json"
     release = source / "promotion-authority.json"
-    trusted = json.loads(candidate.read_bytes())
+    # Use a synthetic, well-formed unbound example. Never round-trip the
+    # candidate authority from the provisioned store into a test file.
+    layers = ("platform", "user_org", "project", "role", "skills_powers", "task")
+    candidate.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "binding": {
+                    "scope": {"tenant_id": "example", "project_id": "other"},
+                    "registration_instance": "1" * 64,
+                    "registration_sha256": "0" * 64,
+                    "store_sha256": "2" * 64,
+                },
+                "prepare": {**dict.fromkeys(layers, "allow"), "role": "deny"},
+                "source_rights": [
+                    {"source_sha256": "3" * 64, "license": "MIT", "attribution": "Example"}
+                ],
+            }
+        )
+    )
     policy = json.loads(release.read_bytes())
-    trusted["binding"]["registration_sha256"] = "0" * 64
-    trusted["prepare"]["role"] = "deny"
     policy["store_sha256"] = "0" * 64
-    candidate.write_text(json.dumps(trusted))
     release.write_text(json.dumps(policy))
     result = run.invoke(app, command)
     assert result.exit_code == 0
