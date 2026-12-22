@@ -1,4 +1,4 @@
-![ALVEO · One request. A reviewed patch. You decide what to apply.](docs/assets/readme/balanced.svg)
+![ALVEO](docs/assets/readme/alveo.svg)
 
 **English** / [Русский](README.ru.md) · [Start](#quick-start) · [Checks](#which-checks-can-i-run) · [Office](#team-office) · [Context](#same-chat-recovery) · [Timings](#delivery-time) · [Review](#code-review) · [Team](#agent-teams)
 
@@ -6,9 +6,7 @@
 
 > Add search to my blog. Keep drafts out of the results. Have a second agent check the change and show me the tests before applying it.
 
-![Six agents in the simulated Office. Frontend is working on T018, Backend is checking T020 and QA has a patch ready.](docs/assets/readme/office.png)
-
-*Office 2.0 · Source build · Fictional team · [Try the offline demo](#team-office)*
+![Balanced · One request. A reviewed patch. You decide what to apply.](docs/assets/readme/balanced.svg)
 
 ## Quick start
 
@@ -96,6 +94,10 @@ ALVEO reads project markers such as `package.json`, `pyproject.toml` and `go.mod
 Add `--prepare` to `alveo start` to preview compatible tools and downloads. If several stacks are present or the choice is unclear, you can still plan work and select tools later. A custom check covers one explicitly approved assignment and runs offline on the selected files.
 
 ### Team office
+
+![Six agents in the simulated Office. Frontend is working on T018, Backend is checking T020 and QA has a patch ready.](docs/assets/readme/office.png)
+
+*Office 2.0 · Source build · Fictional team*
 
 **Try it without a project.** Run this from a writable folder and open the new `studio.html` in your browser. The demo uses a fictional team and sends no messages. Choose a new filename if one already exists.
 
