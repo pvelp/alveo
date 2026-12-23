@@ -63,3 +63,4 @@ in both README files. [Diagram evidence](evidence/readme-colors.md).
 - [ ] T024 [US2] FR-011-014 / SC-011-014 Freeze feature work after 030, inspect the public file set, run security and platform CI and integrate the reviewed changes on green.
 - [ ] T025 [US2] FR-011-014 / SC-011-014 After T024 inspect the Release Please beta PR, rehearse Verify and Core candidate and present the exact proposal for owner review.
 - [ ] T026 [US2] FR-011-014 / SC-011-014 After T025 and owner approval verify the merged candidate, independent review, signed decision, protected GitHub deployment and installed public assets separately. PyPI remains subject to T019.
+- [x] T027 [US2] FR-011-014 / SC-011-014 Block cross-feature patch suggestions before repeating the beta rehearsal. Verify explicit selection, multiple ready patches and return with a different default feature. [Evidence](evidence/beta-resume.md)

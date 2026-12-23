@@ -425,13 +425,16 @@ $("lighting").onclick=()=>{
   $("lighting").setAttribute("aria-pressed",night);
   ctx=bg.getContext("2d");room();ctx=floor.getContext("2d");draw(time);
 };
+function patchDecisions(){
+  return (data.decisions||[]).filter(row=>row.action==="patch");
+}
 function totals(){
   tickets();
   $("logtitle").textContent=data.demo?"Example events":"Recent replies";
   $("count").textContent=maxPage?"":people.length+" members";
   const active=people.filter(p=>["running","checking"].includes(p.state)).length;
   const ready=data.queue?" · "+data.queue.length+" ready to assign":"";
-  const patches=data.work.filter(w=>w.state==="patch").length;
+  const patches=patchDecisions().length;
   $("summary").textContent=people.length+" team members · "+active+" active"+ready+" · "+patches+" ready for handoff";
 }
 // A drag transports no project data. Only a task chosen on this page
@@ -772,7 +775,7 @@ function focus(index){
   const tasks=data.work.filter(w=>w.role===person.role);
   if(!tasks.length)node(panel,"p","No pending assignment.");
   for(const w of tasks)node(panel,"p",(w.task||"Private task")+" · "+labels[w.state]);
-  if(tasks.some(w=>w.state==="patch"))node(panel,"p","Review the patch separately before applying it.");
+  if(patchDecisions().some(row=>row.role===person.role))node(panel,"p","Review the patch separately before applying it.");
   const history=data.history.filter(w=>w.role===person.role).reverse();
   if(history.length){
     const list=node(panel,"details","","history");
