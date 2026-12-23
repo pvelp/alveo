@@ -1,18 +1,18 @@
 ![ALVEO](docs/assets/readme/alveo.svg)
 
-**English** / [Русский](README.ru.md) · [Start](#quick-start) · [Checks](#which-checks-can-i-run) · [Office](#team-office) · [Context](#same-chat-recovery) · [Review](#code-review) · [Team](#agent-teams)
+**English** / [Русский](README.ru.md) · [Start](#quick-start) · [Checks](#which-checks-can-i-run) · [Office](#team-office) · [Context](#same-chat-recovery) · [Timings](#delivery-time) · [Review](#code-review) · [Team](#agent-teams)
 
 **ALVEO coordinates a team of AI agents in your project folder.** Describe a change once. The coordinator proposes who should work on it, which files each agent needs and how to check the result. Review the plan, then come back for a tested patch or a specific decision.
 
 > Add search to my blog. Keep drafts out of the results. Have a second agent check the change and show me the tests before applying it.
 
-![Six agents in the simulated Office. Frontend is working on T018, Backend is checking T020 and QA has a patch ready.](docs/assets/readme/office.png)
-
-*Office 2.0 in the development build · Fictional team · [Try the offline demo](#team-office)*
+![Balanced · One request. A reviewed patch. You decide what to apply.](docs/assets/readme/balanced.svg)
 
 ## Quick start
 
 ### Install with uv
+
+> **First Core beta** · [Preview 0.1.0-beta.1](https://github.com/pvelp/alveo/pull/12) or [try it from source](docs/cli-guide.md#install-from-a-local-checkout). See [GitHub Releases](https://github.com/pvelp/alveo/releases) for published packages. The command below installs alpha.4. Office 2.0 and grouped tasks require a newer build.
 
 Install [ALVEO Core v0.1.0-alpha.4](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.4) with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.12+ on macOS ARM64 or Linux ARM64 / x86-64.
 
@@ -34,7 +34,7 @@ Open your project folder and paste one of these prompts. The command in the prom
 
 > Read `alveo start --guide`. Keep our code, plans and backlog. Find the next ready task for site search. Show me who should take it, which files they need and how we’ll test it.
 
-**Returning to a project in the development build**
+**Returning to a project in the beta**
 
 > Where did we stop? Tell me what passed, what was applied and what still needs me.
 
@@ -58,7 +58,7 @@ For this example, expect a coordinator, a frontend developer and a reviewer. Rev
 | An existing app | Keep existing documents. ALVEO suggests checks from project files without running scripts. |
 | Spec Kit | Select a feature. Its `spec.md`, `plan.md` and `tasks.md` remain the source of truth. |
 
-**Trying 0.3 from source?** The [development build](docs/cli-guide.md#install-from-a-local-checkout) adds Office 2.0, local alerts and a [team library](docs/team-library.md). With its optional [local Codex plugin](integrations/README.md), try “ALVEO, start a portfolio site” or “ALVEO, continue this project.” These additions are outside the alpha.4 wheel.
+With the optional [local Codex plugin](integrations/README.md), try “ALVEO, start a portfolio site” or “ALVEO, continue this project.” Install the plugin separately.
 
 ### One project, separate chats
 
@@ -66,13 +66,19 @@ Talk to the coordinator in the main chat or ask a specialist directly in their o
 
 1. **Approve setup.** Review the proposed files, team, any tool downloads and chat greetings.
 2. **Approve the work.** Check the tasks, files and recipients. In **Balanced** mode, the default, the coordinator runs the agreed tests, requests independent review, allows up to one repair per task and retests the combined patch. Choose **Guided** with `--guided` for step-by-step decisions.
-3. **Review the patch.** You decide whether to apply it. Keep the chat open for agent messages. In 0.3 you can [continue approved local steps](docs/coordinator.md#continue-after-the-chat-closes) after closing it.
+3. **Review the patch.** You decide whether to apply it. Keep the chat open for agent messages. In the beta you can [continue approved local steps](docs/coordinator.md#continue-after-the-chat-closes) after closing it.
 
 > Take the independent tasks from this Spec Kit feature. Show me one plan. After approval, come back with a verified patch or a blocker.
 
 [Start from chat](docs/cli-guide.md#start-from-a-project-chat) · [Connect employee chats](docs/cli-guide.md#keep-a-team-in-separate-codex-chats) · [Ask only when a decision is needed](docs/coordinator.md#ask-only-when-a-decision-is-needed)
 
-![Balanced workflow from the project chat through parallel frontend and backend tasks, tests, independent review and a separate decision to apply the patch](docs/assets/readme/balanced.svg)
+#### Give the team a batch of work
+
+> Group small independent edits where safe. Show me the people, files and checks first. Come back with one patch or a decision you need from me.
+
+In the beta, Balanced can [group up to three ready Spec Kit tasks](docs/cli-guide.md#let-the-coordinator-size-a-balanced-change) for one developer. Each change gets its own tests and independent review. Dependent tasks run in stages.
+
+For a single Python module, [agree on an edge case up front](docs/cli-guide.md#require-known-examples-before-review). ALVEO checks it before review, after a repair and at integration. If a past fix established a useful example, ask to see it in the next plan.
 
 ### Which checks can I run?
 
@@ -89,6 +95,10 @@ Add `--prepare` to `alveo start` to preview compatible tools and downloads. If s
 
 ### Team office
 
+![Six agents in the simulated Office. Frontend is working on T018, Backend is checking T020 and QA has a patch ready.](docs/assets/readme/office.png)
+
+*Office 2.0 · Source build · Fictional team*
+
 **Try it without a project.** Run this from a writable folder and open the new `studio.html` in your browser. The demo uses a fictional team and sends no messages. Choose a new filename if one already exists.
 
 ```sh
@@ -97,11 +107,16 @@ alveo team office --demo --output studio.html
 
 Select **Backend** and open **Tasks**. The **!** beside Backend flags a context warning while T020 is still being checked. QA already has a patch for T016. In a real project, ask the coordinator to compare the reply with the assignment before continuing.
 
+<details>
+<summary><strong>Inside Office · From a teammate’s desk to the task board</strong></summary>
+
 | Follow one employee · **Inspect desk** | See the whole team · **Tasks** |
 | --- | --- |
 | [![Frontend working on T018 at a desk at sunset](docs/assets/office-desk.png)](docs/assets/office-desk.png) | [![Tasks and activity with Backend selected and a context warning for T020](docs/assets/readme/tasks.png)](docs/assets/readme/tasks.png) |
 
-**Office 2.0 · development build.** Click either image to enlarge it. Switch back to **Office**, select **Frontend**, then choose **Inspect desk**. Use the arrow keys to visit teammates. [See the mobile view](docs/assets/office-mobile.png). For a real project, [follow the private journal](docs/office.md#follow-your-project). The animation illustrates recorded work. Keep exports private.
+**Office 2.0 · Source build.** Click either image to enlarge it. Switch back to **Office**, select **Frontend**, then choose **Inspect desk**. Use the arrow keys to visit teammates. [See the mobile view](docs/assets/office-mobile.png). For a real project, [follow the private journal](docs/office.md#follow-your-project). The animation illustrates recorded work. Keep exports private.
+
+</details>
 
 | When you want to… | Open |
 | --- | --- |
@@ -109,16 +124,7 @@ Select **Backend** and open **Tasks**. The **!** beside Backend flags a context 
 | See what happened before a patch | [Timeline](docs/office.md#read-the-development-timeline) · Filter approvals, changes, reviews and checks. |
 | Compare direct work with Balanced | [Efficiency](docs/office.md#compare-delivery-measurements) · Supply paired measurements of elapsed time, operator effort, acceptance, defects and context errors. |
 
-<details>
-<summary><strong>See a test and review in the timeline</strong></summary>
-
-![A synthetic project journal shows the proposed change, passing test and approval by an independent reviewer](docs/assets/readme/timeline.png)
-
-This example comes from a temporary test project. The reviewer approved the change. Applying it still needs a separate owner decision.
-
-</details>
-
-**Live controls and alerts · 0.3.** In a supported client, ask **“Use live office controls for this feature.”** [Request an assignment, pause, review or chat](docs/office.md#send-one-request-from-a-live-office) and confirm the preview in the coordinator. For local alerts while you work, run [`alveo team resume --notify --watch`](docs/coordinator.md#get-local-notifications). Add `--quiet` to hear only about blocks and decisions.
+**Live controls and alerts in the beta.** In a supported client, ask **“Use live office controls for this feature.”** [Request an assignment, pause, review or chat](docs/office.md#send-one-request-from-a-live-office) and confirm the preview in the coordinator. For local alerts while you work, run [`alveo team resume --notify --watch`](docs/coordinator.md#get-local-notifications). Add `--quiet` to hear only about blocks and decisions.
 
 ### Same-chat recovery
 
@@ -128,7 +134,7 @@ The coordinator checks for changed inputs, missing new files and repeated test f
 
 **Context Health** shows which employees have a verified check, an unresolved warning or no current evidence. Ask the coordinator to suggest specialists for the next tasks or [find lessons from accepted work](docs/daily-learning.md#find-lessons-from-other-completed-tasks).
 
-![The coordinator compares the task with the journal and either continues checks or flags a mismatch for review in the same chat](docs/assets/readme/context.svg)
+![Pick up where you left off. ALVEO checks the original task in the same chat.](docs/assets/readme/context.svg)
 
 [How the checks work](docs/coordinator.md#recover-context-in-the-same-chat) · [24 retrieval experiments](specs/008-knowledge/evidence/context-rot.md)
 
@@ -199,8 +205,6 @@ Both commands preview a plan. Review it before [queuing the request](docs/cli-gu
 
 On macOS, ask **Codex** or **OpenBot Desktop** to propose a Python patch. ALVEO runs `unittest` offline in Docker and sends the other client the original code, proposed changes and test result for review.
 
-![ALVEO asks for approval at each step. One agent proposes a patch, Docker runs tests, the other agent reviews the code and you decide what to apply.](docs/assets/readme/workflow.svg)
-
 [Set up the clients and permissions →](docs/client-delivery.md#review-a-python-change) · [See the test results](specs/006-runtimes/evidence/code-delivery.md)
 
 > **Before you run it** — This workflow needs a Workspace assignment, a Markdown request without a specification provider, configured clients and a cached Docker image. Model calls may incur charges. The patch stays in a separate file until you decide to apply it.
@@ -211,11 +215,7 @@ On macOS, ask **Codex** or **OpenBot Desktop** to propose a Python patch. ALVEO 
 - **Fixed** · A consistent set of roles for repeatable work.
 - **Elastic** · A flexible team with an agent limit for product development.
 
-**In the 0.3 development build**, the [team library](docs/team-library.md) lets you preview, install and roll back a preset. With [adaptive staffing](docs/staffing.md), the coordinator considers workload and prior verified results. A specialist can request scoped help from a peer.
-
-Here's how the `software-engineering` starter team divides the work.
-
-![The lead assigns work to analysts, architects, engineers and specialists in testing, security, operations and documentation. An independent reviewer checks the result.](docs/assets/readme/team.svg)
+**In the beta**, the [team library](docs/team-library.md) lets you preview, install and roll back a preset. With [adaptive staffing](docs/staffing.md), the coordinator considers workload and prior verified results. A specialist can request scoped help from a peer.
 
 The lead delegates tasks and the reviewer can request changes. This division follows [Anthropic’s workflow patterns](https://www.anthropic.com/engineering/building-effective-agents). For execution in persistent Codex chats, see the [coordinator workflow](#one-project-separate-chats).
 
@@ -249,13 +249,13 @@ The wizards produce drafts for review. Check the role versions and any capabilit
 | [Workspace](docs/cli-guide.md#bind-a-workspace) | Connect repositories and knowledge folders. Set agent permissions per project. |
 | [Task context](docs/cli-guide.md#inspect-a-workspace-task-context) | Inspect sources and estimate token usage before sending a task. |
 | [Skills and Powers](docs/power-catalog.md) | Package instructions and tools for a role and review requested permissions. |
-| [Evolution](docs/daily-learning.md) | Propose a Skill improvement from accepted work. The 0.3 development build lets you [compare versions](docs/daily-learning.md#read-paired-results) before activation. |
+| [Evolution](docs/daily-learning.md) | Propose a Skill improvement from accepted work. The beta lets you [compare versions](docs/daily-learning.md#read-paired-results) before activation. |
 | [MCP and AG-UI](docs/sidecar.md) | Read context and observe work in progress through a local service. |
 
 <details>
 <summary><strong>CLI reference and troubleshooting</strong></summary>
 
-The development build lists these everyday commands in `alveo --help`.
+The beta lists these everyday commands in `alveo --help`.
 
 ```text
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮
@@ -282,10 +282,23 @@ The first command checks the environment and SQLite compatibility for the journa
 
 </details>
 
+## Delivery time
+
+<details>
+<summary><strong>How batching and independent review affected two trials</strong></summary>
+
+In one [paired Codex trial](specs/030-autonomous-quality/evidence/grouping.md), the team made the same three edits two ways. Grouping reduced requests to the developer from three to one. The resulting code matched byte for byte.
+
+Including setup, separate assignments took 35.05 seconds and the group took 29.91 seconds.
+
+Timing stopped at a verified patch, before owner acceptance. In a [separate trial of 30 linked tasks](specs/029-team-efficiency/evidence/comparison.md#thirty-linked-rail-objectives), direct Codex took 139 seconds and Balanced with independent review took 293 seconds. Both completed all 30 tasks. To evaluate the trade-off in your project, [compare active human time, rework and defects](docs/office.md#compare-delivery-measurements).
+
+</details>
+
 ## Roadmap
 
 - **From chat to an accepted patch.** [Verify the full workflow](specs/014-universal-integration/tasks.md) with the installed Codex plugin, including leaving the project and resuming it.
-- **Measure the trade-offs.** [Compare matched tasks](specs/014-universal-integration/measurements.md) with and without ALVEO. Track time to first action, owner effort and defects through acceptance. [Local startup timings](specs/014-universal-integration/evidence/metrics.md) cover the CLI only.
+- **Measure the trade-offs.** [Compare owner effort](specs/014-universal-integration/measurements.md) through acceptance with direct Codex, native Codex subagents and Balanced.
 - **Reuse experience safely.** [Verify a transfer and withdrawal](specs/009-learning/tasks.md) of a reviewed Skill between two real projects.
 - **Reach more environments.** [Qualify more clients](specs/014-universal-integration/tasks.md) and [verify installation and release channels](specs/011-release/tasks.md). OpenClaw and Lobster currently have [examples](integrations/README.md) only.
 
