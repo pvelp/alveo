@@ -1,4 +1,4 @@
-![ALVEO](docs/assets/readme/alveo.svg)
+![ALVEO](docs/assets/readme/alveo-cover.svg)
 
 [English](README.md) / **Русский** · [Старт](#быстрый-старт) · [Проверки](#какие-проверки-можно-запустить) · [Офис](#офис-команды) · [Контекст](#контекст-в-том-же-чате) · [Замеры](#сколько-времени-занимает-работа) · [Ревью](#ревью-кода) · [Команда](#команды-агентов)
 
@@ -6,19 +6,20 @@
 
 > Добавь поиск по блогу. Черновики не должны попадать в результаты. Пусть второй агент проверит изменения. Перед применением покажи мне результаты тестов.
 
-![Balanced · Один запрос. Проверенный патч. Вы решаете, что применить.](docs/assets/readme/balanced-ru.svg)
+![Balanced · Один запрос. Проверенный патч. Вы решаете, что применить.](docs/assets/readme/balanced-review-ru.svg)
 
 ## Быстрый старт
 
 ### Установка через uv
 
-> **Первая бета Core** · [Изменения версии 0.1.0-beta.1](https://github.com/pvelp/alveo/pull/12) уже можно [попробовать из исходников](docs/cli-guide.md#install-from-a-local-checkout). Для готовых пакетов смотрите [GitHub Releases](https://github.com/pvelp/alveo/releases). Команда ниже устанавливает alpha.4. Для Office 2.0 и группировки задач нужна более новая сборка.
-
-Установите [ALVEO Core v0.1.0-alpha.4](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.4). Понадобятся [uv](https://docs.astral.sh/uv/getting-started/installation/) и Python 3.12+ на macOS ARM64 или Linux ARM64 / x86-64.
+Установите [ALVEO Core v0.1.0-beta.1](https://github.com/pvelp/alveo/releases/tag/v0.1.0-beta.1). Понадобятся [uv](https://docs.astral.sh/uv/getting-started/installation/) и Python 3.12+ на macOS ARM64 или Linux ARM64 / x86-64.
 
 ```sh
-uv tool install --compile-bytecode https://github.com/pvelp/alveo/releases/download/v0.1.0-alpha.4/alveo_cli-0.1.0a4-py3-none-any.whl
+uv tool install --compile-bytecode https://github.com/pvelp/alveo/releases/download/v0.1.0-beta.1/alveo_cli-0.1.0b1-py3-none-any.whl
+alveo --version
 ```
+
+Ожидаемый результат — `alveo 0.1.0b1`. В эту версию входят [Office 2.0](#офис-команды) и [группировка задач](docs/cli-guide.md#let-the-coordinator-size-a-balanced-change).
 
 **Выберите один способ запуска.** Для локального планирования можно обойтись без Docker и аккаунта ИИ-сервиса. Для работы с агентами нужен настроенный клиент.
 
@@ -95,7 +96,7 @@ ALVEO определяет стек по файлам проекта, напри
 
 ![В демонстрационном офисе шесть агентов. Frontend работает над T018, Backend проверяет T020, у QA готов патч.](docs/assets/readme/office.png)
 
-*Office 2.0 · Версия из исходников · Вымышленная команда*
+*Office 2.0 · Демонстрационная команда*
 
 **Попробуйте без проекта.** Выполните команду в папке с правом записи и откройте новый файл `studio.html` в браузере. В демо работает вымышленная команда. Сообщения агентам не отправляются. Если файл уже есть, выберите другое имя.
 
@@ -112,7 +113,7 @@ alveo team office --demo --output studio.html
 | --- | --- |
 | [![Frontend за рабочим столом выполняет T018](docs/assets/office-desk.png)](docs/assets/office-desk.png) | [![Доска задач и история работы. У Backend предупреждение о контексте при проверке T020](docs/assets/readme/tasks.png)](docs/assets/readme/tasks.png) |
 
-**Office 2.0 · сборка из исходников.** Нажмите на снимок, чтобы увеличить его. Вернитесь в **Office**, выберите **Frontend** и нажмите **Inspect desk**. Переключайтесь между сотрудниками стрелками. [Посмотрите мобильную версию](docs/assets/office-mobile.png). В своём проекте [подключите обновления из журнала](docs/office.md#follow-your-project). Анимация иллюстрирует записанные события. Храните экспортированные файлы в закрытой папке.
+Нажмите на снимок, чтобы увеличить его. Вернитесь в **Office**, выберите **Frontend** и нажмите **Inspect desk**. Переключайтесь между сотрудниками стрелками. [Посмотрите мобильную версию](docs/assets/office-mobile.png). В своём проекте [подключите обновления из журнала](docs/office.md#follow-your-project). Анимация иллюстрирует записанные события. Храните экспортированные файлы в закрытой папке.
 
 </details>
 
@@ -132,7 +133,7 @@ alveo team office --demo --output studio.html
 
 **Context Health** показывает, у кого есть свежая проверка, где нужно разобраться и по кому пока нет данных. Попросите координатора подобрать специалистов для следующих задач или [предложить улучшения навыков по принятой работе](docs/daily-learning.md#find-lessons-from-other-completed-tasks).
 
-![Продолжайте в том же чате. ALVEO сверит задачу с журналом.](docs/assets/readme/context-ru.svg)
+![Продолжайте в том же чате. ALVEO сверит задачу с журналом.](docs/assets/readme/context-recovery-ru.svg)
 
 [Как устроена проверка](docs/coordinator.md#recover-context-in-the-same-chat) · [24 эксперимента по отбору контекста](specs/008-knowledge/evidence/context-rot.md)
 
@@ -253,7 +254,7 @@ alveo team create
 <details>
 <summary><strong>Справка по CLI и диагностика</strong></summary>
 
-Основные команды из `alveo --help` в сборке из исходников.
+Основные команды из `alveo --help`.
 
 ```text
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮

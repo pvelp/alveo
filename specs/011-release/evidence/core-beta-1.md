@@ -84,3 +84,14 @@ policy and documentation checks. All 77 local links in each language
 resolved. The cover and Office preview fit both 390 and 960 pixel layouts.
 The SVGs use only internal references. Kingfisher 2.22.0 passed on the
 staged guide changes and reachable public history.
+
+## T006 · Published beta quick start
+
+Both guides now use the [published Core beta](https://github.com/pvelp/alveo/releases/tag/v0.1.0-beta.1).
+On macOS ARM64, a fresh uv tool directory installed the linked wheel with
+cached dependencies. The CLI reported `alveo 0.1.0b1`, printed the startup
+guide and rendered the Office demo. Both languages passed the installation
+example and source archive checks. All 78 local references in each guide
+resolved. Offline Chromium decoded all six inline images per language at
+390 and 960 pixels without horizontal page overflow. The cover, Balanced
+and context illustrations have new filenames and unchanged contents.
