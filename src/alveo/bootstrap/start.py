@@ -194,7 +194,11 @@ def _resume_chat(
             "No recorded team here. Verify the original --store before connecting. "
             f"No startup choices were applied. {action}"
         )
-    if missing_tasks and route == "select":
+    if (
+        missing_tasks
+        and route == "select"
+        and not any(row["state"] == "patch" for row in report["delivery"])
+    ):
         route = "prepare-tasks"
         action = "Finish tasks.md for the selected Spec Kit feature before assigning new work."
     elif offer_milestone:

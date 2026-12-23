@@ -250,3 +250,12 @@ Use the normal release automation with a one-time Release-As footer for
 proposal and run Verify and Core candidate on its exact head before owner
 review. Keep all protected approval and signature gates. Do not publish
 from the rehearsal. See [publishing](../../docs/releases/publishing.md).
+
+### Return to a project with an outstanding patch
+
+Exercise a pending patch after the active Spec Kit feature changes. Keep
+the original delivery rows visible. Only offer patches belonging to the
+selected feature. If no patch matches, ask the owner to select the original
+feature. Do not write to the project or advance the checklist. Integrate
+the fix through a reviewed change on main and refresh the generated
+release proposal before the next rehearsal.

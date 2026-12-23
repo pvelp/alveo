@@ -205,6 +205,15 @@ def _results(
     return {"review": review, "delivery": delivery}
 
 
+def _matching_patches(report: dict[str, Any]) -> list[str]:
+    # A patch can combine several tasks. Never offer just part of it.
+    features: dict[str, set[str | None]] = {}
+    for row in report["delivery"]:
+        if row["state"] == "patch":
+            features.setdefault(row["patch_sha256"], set()).add(row["feature"])
+    return sorted(digest for digest, owners in features.items() if owners == {report["feature"]})
+
+
 def _next(report: dict[str, Any]) -> str:
     if "reference-required" in report["watchdog"].values():
         return "inspect"
@@ -226,6 +235,8 @@ def _next(report: dict[str, Any]) -> str:
         return "inspect"
     for step in ("test", "repair", "review", "wave", "integrate", "patch"):
         if any(row["state"] == step for row in report["delivery"]):
+            if step == "patch" and not _matching_patches(report):
+                return "select"
             return step
     if report["review"]:
         return "review"
@@ -252,6 +263,8 @@ def _next(report: dict[str, Any]) -> str:
 
 
 def _detail(report: dict[str, Any], action: str) -> str:
+    if action == "select" and any(row["state"] == "patch" for row in report["delivery"]):
+        return "Select the original feature before previewing its pending patch."
     if action == "assign" and report.get("availability", {}).get("reuse"):
         return (
             "Match the requested roles and preview the Balanced group without repeating setup. "
@@ -294,7 +307,7 @@ def _decision(report: dict[str, Any]) -> dict[str, Any]:
     elif report["blockers"] or report["context"]:
         action = "inspect"
     elif any(row["state"] == "patch" for row in rows):
-        action = "patch"
+        action = "patch" if _matching_patches(report) else "select"
     elif report["review"]:
         action = "review"
     elif step := next(
@@ -315,7 +328,7 @@ def _decision(report: dict[str, Any]) -> dict[str, Any]:
         "feature": report["feature"],
         "blockers": report["blockers"],
         "signals": sorted({item["signal"] for item in report["context"]}),
-        "patches": sorted({row["patch_sha256"] for row in rows if row["state"] == "patch"}),
+        "patches": _matching_patches(report),
     }
 
 

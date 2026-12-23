@@ -227,6 +227,18 @@ async function checkSwitch(page) {
     assert.equal(await page.locator("img").count(), 0);
   }
   await checkQueue(page, select);
+  const elsewhere = {...data, decisions:[], work:[{...reviewer,state:"patch",task:"T710"}]};
+  await select(elsewhere);
+  await page.locator("#focus b").filter({hasText:"Architect"}).waitFor();
+  await page.locator(".member").nth(1).press("Enter");
+  assert.match(await page.locator("#summary").innerText(), /0 ready for handoff/);
+  assert.match(await page.locator("#focus").innerText(), /Patch ready/);
+  assert.doesNotMatch(await page.locator("#focus").innerText(), /Review the patch separately/);
+  await select({...elsewhere,decisions:[{role:reviewer.role,task:"T710",action:"patch"}]});
+  await page.locator("#decisions").filter({hasText:"T710"}).waitFor();
+  await page.locator(".member").nth(1).press("Enter");
+  assert.match(await page.locator("#summary").innerText(), /1 ready for handoff/);
+  assert.match(await page.locator("#focus").innerText(), /Review the patch separately/);
   await select({...data, work:[
     {...architect,state:"running",task:"T710"},
     {...architect,state:"review",task:""},

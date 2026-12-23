@@ -40,13 +40,16 @@ _ACTIONS = {
 }
 
 
-def _decisions(report: dict[str, Any]) -> list[dict[str, str]]:
+def _decisions(report: dict[str, Any], feature: str | None = None) -> list[dict[str, str]]:
     """Keep only actionable role/task pairs. No instructions, patch pins or private paths."""
-    from alveo.orchestration.coordinator import _STOP
+    from alveo.orchestration.coordinator import _STOP, _matching_patches
 
+    eligible = None if feature is None else set(_matching_patches({**report, "feature": feature}))
     decisions = []
     for row in [*report["pending"], *report["delivery"], *report["review"]]:
         state = row["state"]
+        if state == "patch" and eligible is not None and row["patch_sha256"] not in eligible:
+            continue
         if state == "reconcile":
             action = "application"
         elif state == "reserved" or (
@@ -311,7 +314,7 @@ def snapshots(
                 for row in current["people"]
                 if row["role"] in report["context_checks"]
             }
-            current["decisions"] = _decisions(report)
+            current["decisions"] = _decisions(report, feature)
             if watch:
                 current["chat"] = chat_pins(log, board, report, text_work)
             if feature is not None:
