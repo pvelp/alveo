@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.0-beta.1](https://github.com/pvelp/alveo/compare/v0.1.0-alpha.4...v0.1.0-beta.1) (2026-12-23)
+
+
+### Features
+
+* coordinate adaptive agent teams with checked repairs and Office 2.0 ([#11](https://github.com/pvelp/alveo/issues/11)) ([ece26f9](https://github.com/pvelp/alveo/commit/ece26f9b07472803f9ac9da7002c654c2fd90261))
+
+
+### Bug Fixes
+
+* keep patch suggestions within the selected Spec Kit feature ([#14](https://github.com/pvelp/alveo/issues/14)) ([08fd2a7](https://github.com/pvelp/alveo/commit/08fd2a76c97c26d3d4cee9f3bc5bc6eed6a59e49))
+
 ## [0.1.0-alpha.4](https://github.com/pvelp/alveo/compare/v0.1.0-alpha.3...v0.1.0-alpha.4) (2026-12-16)
 
 
