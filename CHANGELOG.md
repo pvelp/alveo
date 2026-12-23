@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-beta.2](https://github.com/pvelp/alveo/compare/v0.1.0-beta.1...v0.1.0-beta.2) (2026-12-23)
+
+
+### Documentation
+
+* show the Core beta workflow in both README guides ([#13](https://github.com/pvelp/alveo/issues/13)) ([181c403](https://github.com/pvelp/alveo/commit/181c403759e73d84a1c8e33c27c8f290b60c2f6a))
+
 ## [0.1.0-beta.1](https://github.com/pvelp/alveo/compare/v0.1.0-alpha.4...v0.1.0-beta.1) (2026-12-23)
 
 
