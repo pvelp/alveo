@@ -1,4 +1,4 @@
-![ALVEO](docs/assets/readme/alveo.svg)
+![ALVEO](docs/assets/readme/alveo-cover.svg)
 
 **English** / [Русский](README.ru.md) · [Start](#quick-start) · [Checks](#which-checks-can-i-run) · [Office](#team-office) · [Context](#same-chat-recovery) · [Timings](#delivery-time) · [Review](#code-review) · [Team](#agent-teams)
 
@@ -6,19 +6,20 @@
 
 > Add search to my blog. Keep drafts out of the results. Have a second agent check the change and show me the tests before applying it.
 
-![Balanced · One request. A reviewed patch. You decide what to apply.](docs/assets/readme/balanced.svg)
+![Balanced · One request. A reviewed patch. You decide what to apply.](docs/assets/readme/balanced-review.svg)
 
 ## Quick start
 
 ### Install with uv
 
-> **First Core beta** · [Preview 0.1.0-beta.1](https://github.com/pvelp/alveo/pull/12) or [try it from source](docs/cli-guide.md#install-from-a-local-checkout). See [GitHub Releases](https://github.com/pvelp/alveo/releases) for published packages. The command below installs alpha.4. Office 2.0 and grouped tasks require a newer build.
-
-Install [ALVEO Core v0.1.0-alpha.4](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.4) with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.12+ on macOS ARM64 or Linux ARM64 / x86-64.
+Install [ALVEO Core v0.1.0-beta.1](https://github.com/pvelp/alveo/releases/tag/v0.1.0-beta.1) with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.12+ on macOS ARM64 or Linux ARM64 / x86-64.
 
 ```sh
-uv tool install --compile-bytecode https://github.com/pvelp/alveo/releases/download/v0.1.0-alpha.4/alveo_cli-0.1.0a4-py3-none-any.whl
+uv tool install --compile-bytecode https://github.com/pvelp/alveo/releases/download/v0.1.0-beta.1/alveo_cli-0.1.0b1-py3-none-any.whl
+alveo --version
 ```
+
+You should see `alveo 0.1.0b1`. This release includes [Office 2.0](#team-office) and [grouped tasks](docs/cli-guide.md#let-the-coordinator-size-a-balanced-change).
 
 **Pick one way to start.** Local planning needs no Docker or model account. Working with agents requires a configured client.
 
@@ -34,7 +35,7 @@ Open your project folder and paste one of these prompts. The command in the prom
 
 > Read `alveo start --guide`. Keep our code, plans and backlog. Find the next ready task for site search. Show me who should take it, which files they need and how we’ll test it.
 
-**Returning to a project in the beta**
+**Returning to a project?**
 
 > Where did we stop? Tell me what passed, what was applied and what still needs me.
 
@@ -97,7 +98,7 @@ Add `--prepare` to `alveo start` to preview compatible tools and downloads. If s
 
 ![Six agents in the simulated Office. Frontend is working on T018, Backend is checking T020 and QA has a patch ready.](docs/assets/readme/office.png)
 
-*Office 2.0 · Source build · Fictional team*
+*Office 2.0 · Demo team*
 
 **Try it without a project.** Run this from a writable folder and open the new `studio.html` in your browser. The demo uses a fictional team and sends no messages. Choose a new filename if one already exists.
 
@@ -114,7 +115,7 @@ Select **Backend** and open **Tasks**. The **!** beside Backend flags a context 
 | --- | --- |
 | [![Frontend working on T018 at a desk at sunset](docs/assets/office-desk.png)](docs/assets/office-desk.png) | [![Tasks and activity with Backend selected and a context warning for T020](docs/assets/readme/tasks.png)](docs/assets/readme/tasks.png) |
 
-**Office 2.0 · Source build.** Click either image to enlarge it. Switch back to **Office**, select **Frontend**, then choose **Inspect desk**. Use the arrow keys to visit teammates. [See the mobile view](docs/assets/office-mobile.png). For a real project, [follow the private journal](docs/office.md#follow-your-project). The animation illustrates recorded work. Keep exports private.
+Click either image to enlarge it. Switch back to **Office**, select **Frontend**, then choose **Inspect desk**. Use the arrow keys to visit teammates. [See the mobile view](docs/assets/office-mobile.png). For a real project, [follow the private journal](docs/office.md#follow-your-project). The animation illustrates recorded work. Keep exports private.
 
 </details>
 
@@ -134,7 +135,7 @@ The coordinator checks for changed inputs, missing new files and repeated test f
 
 **Context Health** shows which employees have a verified check, an unresolved warning or no current evidence. Ask the coordinator to suggest specialists for the next tasks or [find lessons from accepted work](docs/daily-learning.md#find-lessons-from-other-completed-tasks).
 
-![Pick up where you left off. ALVEO checks the original task in the same chat.](docs/assets/readme/context.svg)
+![Pick up where you left off. ALVEO checks the original task in the same chat.](docs/assets/readme/context-recovery.svg)
 
 [How the checks work](docs/coordinator.md#recover-context-in-the-same-chat) · [24 retrieval experiments](specs/008-knowledge/evidence/context-rot.md)
 
@@ -255,7 +256,7 @@ The wizards produce drafts for review. Check the role versions and any capabilit
 <details>
 <summary><strong>CLI reference and troubleshooting</strong></summary>
 
-The beta lists these everyday commands in `alveo --help`.
+Run `alveo --help` to see the available commands.
 
 ```text
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮

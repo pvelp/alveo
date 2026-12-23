@@ -52,7 +52,7 @@ def test_ignore_local_data_without_hiding_public_inputs(tmp_path):
         ".agents/skills/speckit-implement/SKILL.md",
         ".github/workflows/verify.yml",
         "tests/fixtures/example.json",
-        "docs/assets/readme/alveo.svg",
+        "docs/assets/readme/alveo-cover.svg",
         "integrations/codex/.agents/plugins/marketplace.json",
         "integrations/codex/plugins/alveo/.codex-plugin/plugin.json",
         "integrations/codex/mcp.example.json",

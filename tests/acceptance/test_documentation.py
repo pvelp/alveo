@@ -294,24 +294,45 @@ def test_source_archive_contains_readme_visuals(distribution):
                 assert asset and asset.read() == (ROOT / name).read_bytes()
 
 
+@pytest.mark.parametrize("readme", ["README.md", "README.ru.md"])
+def test_quick_start_installs_the_published_core_beta(readme):
+    # The release branch can contain an unpublished candidate. Pin the public download.
+    releases = "https://github.com/pvelp/alveo/releases"
+    tag = "v0.1.0-beta.1"
+    package = "0.1.0b1"
+    wheel = f"alveo_cli-{package}-py3-none-any.whl"
+    guide = (ROOT / readme).read_text()
+    assert f"({releases}/tag/{tag})" in guide
+    assert examples(readme, "sh")[0].splitlines() == [
+        f"uv tool install --compile-bytecode {releases}/download/{tag}/{wheel}",
+        "alveo --version",
+    ]
+    assert f"`alveo {package}`" in guide
+
+
 @pytest.mark.parametrize(("readme", "suffix"), [("README.md", ""), ("README.ru.md", "-ru")])
 def test_readme_illustrates_the_current_office_and_chat_workflow(readme, suffix):
     import xml.etree.ElementTree as ET
 
-    images = {
+    images = [
         child.attrGet("src")
         for token in MarkdownIt().parse((ROOT / readme).read_text())
         for child in token.children or []
         if child.type == "image"
-    }
+    ]
+    assert images[:2] == [
+        "docs/assets/readme/alveo-cover.svg",
+        f"docs/assets/readme/balanced-review{suffix}.svg",
+    ]
     for view in ("office", "tasks"):
         name = f"docs/assets/readme/{view}.png"
         assert name in images
         assert (ROOT / name).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
-    for diagram in ("balanced", "context"):
+    for diagram in ("balanced-review", "context-recovery"):
         name = f"docs/assets/readme/{diagram}{suffix}.svg"
         assert name in images
         svg = ET.parse(ROOT / name).getroot()
+        assert svg.get("{http://www.w3.org/XML/1998/namespace}lang") == ("ru" if suffix else "en")
         assert svg.findtext("{http://www.w3.org/2000/svg}title")
         assert not svg.findall(".//{http://www.w3.org/2000/svg}script")
 
