@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.0](https://github.com/pvelp/alveo/compare/v0.1.0-beta.1...v1.0.0) (2026-12-29)
+
+
+### Features
+
+* coordinate personal projects, teams and companies in ALVEO Office ([#17](https://github.com/pvelp/alveo/issues/17)) ([b3f2a13](https://github.com/pvelp/alveo/commit/b3f2a13de33522c49c1619a429acfa8b084db922))
+
+
+### Documentation
+
+* show the Core beta workflow in both README guides ([#13](https://github.com/pvelp/alveo/issues/13)) ([181c403](https://github.com/pvelp/alveo/commit/181c403759e73d84a1c8e33c27c8f290b60c2f6a))
+
 ## [0.1.0-beta.1](https://github.com/pvelp/alveo/compare/v0.1.0-alpha.4...v0.1.0-beta.1) (2026-12-23)
 
 
