@@ -2489,6 +2489,19 @@ identity, independent review, signatures and owner acceptance remain separate
 checks. No credentials, archive extraction, network, automatic installation,
 publication permissions or changes to the frozen candidate are involved.
 
+### Hosted integration checks before 1.0
+
+On 2026-12-29 the owner approved a public integration branch, a pull
+request and CI for Core 1.0. Release approval, merging and publication
+remain separate. In [the macOS 3.12 job](https://github.com/pvelp/alveo/actions/runs/52523484293/job/162498705637),
+the tests passed in 33 minutes 54 seconds. The 35-minute job deadline
+interrupted the second installation. Allow 60 minutes for macOS in Verify
+and retain 35 minutes on Linux. Keep both Python versions, both package
+formats, runner labels, permissions, required checks and failure rules.
+A queue cancellation is separate from the execution deadline and still
+requires a successful rerun. This integration job provides no 1.0.0 upgrade
+receipt. Revisit the time allowance after measuring complete native runs.
+
 ## ADR-104 — Locate evidence requiring attention in Company
 
 **Reversible local presentation within ADR-096, ADR-098 and ADR-102.**
