@@ -1,0 +1,191 @@
+{
+  "code_quality": {
+    "feedback_protocol_only_cases": 33,
+    "formatted_files": 843,
+    "package_contract_cases": 153,
+    "sidecar_schema_unchanged": true,
+    "strict_typing_files": 356
+  },
+  "core": {
+    "after": "5182529c29d199a068210094bd0bf84e7cbcb945cc686cf113cfa8b8f3ca77ff",
+    "campaign_status": "not-run",
+    "collection_sha256": "4f92e563f8d1b219ff687778cf94f368d2c9cef8ff6f82a3ed0c451921a478ac",
+    "elapsed_seconds": 1588.01,
+    "environment": {
+      "architecture": "arm64",
+      "pytest": "9.2.0",
+      "python": "3.13.8",
+      "sqlite": "3.54.1",
+      "system": "Darwin"
+    },
+    "failures": 0,
+    "local_journeys": 13,
+    "local_journeys_complete": true,
+    "partial_collection": false,
+    "passed": 6463,
+    "predefined_exclusions": 118,
+    "profile": "core",
+    "pytest_exit": 0,
+    "report_sha256": "d05eddcbb594a06671621f80d8c8c9246373923d545de71e2715558a13187532",
+    "unexpected_skips": 0
+  },
+  "date_utc": "2026-12-27",
+  "hosted_evidence": false,
+  "measurements": {
+    "medians_ms": {
+      "empty": {
+        "checkout": {
+          "preview_ms": 374.9937295,
+          "ready_ms": 758.9410835
+        },
+        "release": {
+          "preview_ms": 374.72029150000003,
+          "ready_ms": 755.0541245
+        }
+      },
+      "existing": {
+        "checkout": {
+          "preview_ms": 379.90025,
+          "ready_ms": 761.6156875
+        },
+        "release": {
+          "preview_ms": 370.78858349999996,
+          "ready_ms": 749.162104
+        }
+      }
+    },
+    "observations_sha256": "5b55865e7a13f4695c993773e2d2b0922b56483ad6f78cb4be8f243a5511b889",
+    "pairs_per_folder_type": 12,
+    "scope": "Automated local CLI startup, alternating run order, fixed dependencies. No human, model, end-to-end or cross-host measurements.",
+    "wheel_sha256": {
+      "beta1": "c20853199bf4000fc0a2e08ff41745a17cb4ce68824e442264a0d67be295af78",
+      "local": "2b39f2e95259a8de03b4d579bd4f265deadad0abc272a6947f0b60bfa12ff5ab"
+    }
+  },
+  "offline_scans": {
+    "advisory_database_utc": "2026-12-15 07:15:34",
+    "baseline_history": "one known synthetic local test match, exact committed baseline",
+    "current_advisories_verified": false,
+    "distribution": "clean without baseline",
+    "extracted_tree": "clean without baseline",
+    "kingfisher": "2.22.0",
+    "online_validation": false,
+    "overlay": "clean without baseline",
+    "trivy": "0.75.0"
+  },
+  "only_runtime_metadata": {
+    "dependencies_per_host": 15,
+    "hosts": [
+      "macos-15",
+      "ubuntu-24.04",
+      "ubuntu-24.04-arm"
+    ],
+    "metadata_only": true
+  },
+  "publication_authorized": false,
+  "rehearsal": {
+    "compatibility": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 56,
+      "seconds": 72.791,
+      "skips": 0
+    },
+    "fingerprint": "31109a6c3afb40d7abecc699318d884224771fe8d935f5e4352771080c809e5d",
+    "hosted_matrix_status": "incomplete",
+    "installation": "wheel and sdist",
+    "installed_mcp_scope": "read-only status, isolation, restart and grant expiry",
+    "manifest_sha256": "734cfad3a427f2ec8dd1ca9aa41b865f1c42afa97029bf08fb34fd052d893ab0",
+    "metadata_only": [
+      ".release-please-manifest.json",
+      "pyproject.toml",
+      "uv.lock"
+    ],
+    "multi_client": {
+      "clients": 2,
+      "delivery_records": 0,
+      "meetings": 2,
+      "open": 4,
+      "package": "1.0.0",
+      "revision_increase": 2,
+      "stale_previews_blocked": 2
+    },
+    "public_beta_1_upgrade_and_rollback": true,
+    "quarter": {
+      "days": 90,
+      "leads": 180,
+      "records": 857,
+      "sales": 45,
+      "tamper_rejected": true,
+      "teams": 5
+    },
+    "record_entries": 450,
+    "reproduced": [
+      "wheel",
+      "sdist",
+      "constraints.txt"
+    ],
+    "sbom_components": 16,
+    "sbom_differences": [
+      "metadata.timestamp",
+      "serialNumber"
+    ],
+    "source_sdist_wheel_files_identical": 445,
+    "spec_kit": "1.5.0",
+    "starts": [
+      {
+        "company": "resumed",
+        "duplicate_history": "blocked",
+        "personal": "resumed",
+        "python": "3.12.13",
+        "sqlite": "3.50.4",
+        "team": "resumed",
+        "version": "1.0.0",
+        "wal": "blocked"
+      },
+      {
+        "company": "resumed",
+        "duplicate_history": "blocked",
+        "personal": "resumed",
+        "python": "3.13.8",
+        "sqlite": "3.54.1",
+        "team": "resumed",
+        "version": "1.0.0",
+        "wal": "ready"
+      }
+    ],
+    "verified_environments": 3,
+    "verified_package_files_per_environment": 445,
+    "version": "1.0.0",
+    "wheel_and_browser": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 84,
+      "seconds": 222.381,
+      "skips": 0
+    },
+    "workspaces": {
+      "complete_read_snapshots": 68,
+      "distinct_workspaces": 73,
+      "journal_mode": "0600",
+      "package": "1.0.0",
+      "saved_once": 1,
+      "stale_approvals": 5,
+      "workspace_files": 0,
+      "writers": 6
+    }
+  },
+  "scope": "017/T038 local rehearsal before the three native jobs. Supplementary evidence excluded from the reviewed source snapshot.",
+  "source": {
+    "archive_reproduced": true,
+    "changed_files": 67,
+    "files": 1543,
+    "fingerprint": "5182529c29d199a068210094bd0bf84e7cbcb945cc686cf113cfa8b8f3ca77ff",
+    "integration": "1d28d7822c14e4e79febb2d5c13451349aabc929",
+    "patch_and_archive_tree_equal": true,
+    "patch_sha256": "a9fea3c5e12d13ece12392707a8fc017264bd3de85e598fd462cfe21b486697a",
+    "source_archive_sha256": "dab122d92d6252426a2a7c6bf089d2a72cd26feefe00f7e71fb6f2f9e5452c86",
+    "verified_tree": "bd19962a2fb5eda5d1338f4c63073d17712d3150"
+  },
+  "status": "Local checks only. The published baseline is unchanged. No hosted CI or publishing approval."
+}

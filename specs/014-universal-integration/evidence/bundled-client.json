@@ -1,0 +1,24 @@
+{
+  "binary_sha256": "f1216cc853fff4bb8a82febef6aa2b6f5569741df1d35fd69c778127b9e1e268",
+  "date": "2026-12-27",
+  "model_invoked": false,
+  "platform": "macOS ARM64",
+  "scope": "disposable-profile-only",
+  "selector": "--chatgpt",
+  "skill_sha256": "d77e44ec42ff6cd209d41e64b7a1e789218ebf2beea1eaff19cec2de7ffe9926",
+  "verified_inputs": {
+    "integrations/codex/setup.py": "0f61327ed6efce5cadf1f17e9a7eb00ffd229b3bdf3221c8c6dcfd97cfdb402e",
+    "tests/integration/test_plugin_setup.py": "69a33a49024e4bd6d38dcb75a553a0bed10b820cc6567a53e00efa68f4a67e96",
+    "tests/live/codex_plugin_probe.py": "cba9e2fff2fc014dd139bb86d65cfee8f8f4e7cd9a733b835a4631c6de557a11"
+  },
+  "version": "0.180.0-alpha.5.1",
+  "visibility": [
+    false,
+    false,
+    true,
+    true,
+    true,
+    false,
+    false
+  ]
+}

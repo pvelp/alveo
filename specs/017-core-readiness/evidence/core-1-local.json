@@ -1,0 +1,147 @@
+{
+  "after": "0eeb2e945cdb0734a13ed6014b6f7db3a4c64614e0f2b65c3b68ec71d00cc997",
+  "campaign_status": "not-run",
+  "candidate": "0eeb2e945cdb0734a13ed6014b6f7db3a4c64614e0f2b65c3b68ec71d00cc997",
+  "collection_sha256": "6bf2e06338ee9b9db7d18d09d0bb3c05730ef16366e22d00561d7f21cdbbeb7f",
+  "elapsed_seconds": 1002.11,
+  "environment": {
+    "architecture": "arm64",
+    "pytest": "9.2.0",
+    "python": "3.13.8",
+    "sqlite": "3.54.1",
+    "system": "Darwin"
+  },
+  "excluded_count": 117,
+  "exclusions_by_reason": {
+    "Docker Compose deployment": 2,
+    "Local Chromium installation": 23,
+    "Native AI-DLC not selected": 2,
+    "Provisioned Docker execution": 79,
+    "Separate host or signed observation check": 11
+  },
+  "journeys": [
+    {
+      "candidate": "0eeb2e945cdb0734a13ed6014b6f7db3a4c64614e0f2b65c3b68ec71d00cc997",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 292,
+      "scenario": 1,
+      "skipped": 0
+    },
+    {
+      "candidate": "0eeb2e945cdb0734a13ed6014b6f7db3a4c64614e0f2b65c3b68ec71d00cc997",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 183,
+      "scenario": 2,
+      "skipped": 0
+    },
+    {
+      "candidate": "0eeb2e945cdb0734a13ed6014b6f7db3a4c64614e0f2b65c3b68ec71d00cc997",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 184,
+      "scenario": 3,
+      "skipped": 0
+    },
+    {
+      "candidate": "0eeb2e945cdb0734a13ed6014b6f7db3a4c64614e0f2b65c3b68ec71d00cc997",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 65,
+      "scenario": 4,
+      "skipped": 0
+    },
+    {
+      "candidate": "0eeb2e945cdb0734a13ed6014b6f7db3a4c64614e0f2b65c3b68ec71d00cc997",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 1309,
+      "scenario": 5,
+      "skipped": 0
+    },
+    {
+      "candidate": "0eeb2e945cdb0734a13ed6014b6f7db3a4c64614e0f2b65c3b68ec71d00cc997",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 39,
+      "scenario": 6,
+      "skipped": 0
+    },
+    {
+      "candidate": "0eeb2e945cdb0734a13ed6014b6f7db3a4c64614e0f2b65c3b68ec71d00cc997",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 166,
+      "scenario": 7,
+      "skipped": 0
+    },
+    {
+      "candidate": "0eeb2e945cdb0734a13ed6014b6f7db3a4c64614e0f2b65c3b68ec71d00cc997",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 65,
+      "scenario": 8,
+      "skipped": 0
+    },
+    {
+      "candidate": "0eeb2e945cdb0734a13ed6014b6f7db3a4c64614e0f2b65c3b68ec71d00cc997",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 249,
+      "scenario": 9,
+      "skipped": 0
+    },
+    {
+      "candidate": "0eeb2e945cdb0734a13ed6014b6f7db3a4c64614e0f2b65c3b68ec71d00cc997",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 448,
+      "scenario": 10,
+      "skipped": 0
+    },
+    {
+      "candidate": "0eeb2e945cdb0734a13ed6014b6f7db3a4c64614e0f2b65c3b68ec71d00cc997",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 106,
+      "scenario": 11,
+      "skipped": 0
+    },
+    {
+      "candidate": "0eeb2e945cdb0734a13ed6014b6f7db3a4c64614e0f2b65c3b68ec71d00cc997",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 194,
+      "scenario": 12,
+      "skipped": 0
+    },
+    {
+      "candidate": "0eeb2e945cdb0734a13ed6014b6f7db3a4c64614e0f2b65c3b68ec71d00cc997",
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 423,
+      "scenario": 13,
+      "skipped": 0
+    }
+  ],
+  "local_journeys_complete": true,
+  "partial_collection": false,
+  "profile": "core",
+  "pytest_exit": 0,
+  "revision": "cbf46c200cf0fab05d78de15dbb71df0ce8bd705",
+  "selected_passed": 6312
+}

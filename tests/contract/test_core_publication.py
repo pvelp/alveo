@@ -23,12 +23,24 @@ def release(monkeypatch):
     return core_publication
 
 
-def test_core_beta_release_policy(release):
+def test_core_release_policy(release):
     settings = json.loads((ROOT / "release-please-config.json").read_text())
     project = settings["packages"]["."]
     assert settings["draft-pull-request"] is True
-    assert project["versioning"] == "prerelease" and project["prerelease"] is True
-    assert project["prerelease-type"] == "beta.1"
+    semver, _ = release.version(ROOT)
+    assert project["release-type"] == "python"
+    assert project["versioning"] == "default" and project["prerelease"] is False
+    assert "prerelease-type" not in project
+    if semver == "0.1.0-beta.1":
+        assert project["release-as"] == "1.0.0"
+    else:
+        assert "-" not in semver
+        assert int(semver.split(".")[0]) >= 1
+        if "release-as" in project:
+            assert project["release-as"] == semver == "1.0.0"
+    workflow = yaml.safe_load((ROOT / ".github/workflows/release-please.yml").read_text())
+    step = workflow["jobs"]["propose"]["steps"][0]
+    assert step["with"]["skip-github-release"] is True
     package = release.package_version("0.1.0-beta.1")
     assert TypeAdapter(ReleaseVersion).validate_python(package) == "0.1.0b1"
 
@@ -44,6 +56,7 @@ def test_alpha_is_a_release_version():
         ("0.1.0-beta.1", "0.1.0b1"),
         ("1.2.3-beta.2", "1.2.3b2"),
         ("1.0.0-rc.3", "1.0.0rc3"),
+        ("1.0.0", "1.0.0"),
         ("2.0.0", "2.0.0"),
     ],
 )
@@ -54,15 +67,19 @@ def test_pr_updates_only_our_project_and_lock(release, tmp_path, semver, package
     manifest.write_text(json.dumps({".": semver}))
     pyproject = tmp_path / "pyproject.toml"
     before = tomllib.loads(pyproject.read_text())["project"]["version"]
-    pyproject.write_text(pyproject.read_text().replace(before, semver))
+
+    def updated(text, new):
+        marker = f'name = "alveo-cli"\nversion = "{before}"'
+        assert text.count(marker) == 1
+        return text.replace(marker, f'name = "alveo-cli"\nversion = "{new}"')
+
+    pyproject.write_text(updated(pyproject.read_text(), semver))
     lock = tmp_path / "uv.lock"
     original = lock.read_text()
     release.normalize(tmp_path)
     release.normalize(tmp_path)
     assert release.version(tmp_path) == (semver, package)
-    assert lock.read_text() == original.replace(
-        f'version = "{before}"', f'version = "{package}"', 1
-    )
+    assert lock.read_text() == updated(original, package)
     lock.write_text(original.replace('name = "alveo-cli"', 'name = "unrelated"'))
     with pytest.raises(ValueError):
         release.version(tmp_path)
@@ -76,14 +93,15 @@ def test_invalid_manifest_is_not_a_release(release, bad):
         release.package_version(bad)
 
 
-def test_real_signature_binds_destination_revision_and_bytes(release):
+@pytest.mark.parametrize("version", ["0.1.0a1", "1.0.0"])
+def test_real_signature_binds_destination_revision_and_bytes(release, version):
     signing = pytest.importorskip("cryptography.hazmat.primitives.asymmetric.ed25519")
     from alveo.quality.evidence import Approval, signing_bytes
 
     key = signing.Ed25519PrivateKey.generate()
     public = key.public_key().public_bytes_raw().hex()
     receipt = hashlib.sha256(b"prepared private record").hexdigest()
-    args = ["github", "0.1.0a1", "1" * 40, "2" * 64, "1234"]
+    args = ["github", version, "1" * 40, "2" * 64, "1234"]
     subject = release.subject(*args)
     signature = key.sign(signing_bytes("publish", receipt, subject, "reviewed")).hex()
     intent = Approval(purpose="publish", subject=subject, reason="reviewed", signature=signature)
@@ -117,3 +135,14 @@ def test_publisher_is_manual_and_separates_authorities():
             if "uses" in step:
                 digest = step["uses"].split("@")[1]
                 assert len(digest) == 40 and int(digest, 16)
+
+
+def test_upgrade_rehearsal_selects_only_reviewed_bases(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "tests/acceptance"))
+    import benchmark_upgrade as probe
+
+    assert probe.BASES[probe.ALPHA4] == "0.1.0a4"
+    assert (
+        probe.BASES["c20853199bf4000fc0a2e08ff41745a17cb4ce68824e442264a0d67be295af78"] == "0.1.0b1"
+    )
+    assert "0" * 64 not in probe.BASES

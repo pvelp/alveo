@@ -194,7 +194,7 @@ def test_installed_update_preserves_info_and_rollback(tmp_path, distribution):
                 "copy",
                 "--compile-bytecode",
                 "--constraints",
-                distribution / "constraints.txt",
+                (distribution / "constraints.txt").resolve().as_uri(),
                 wheel,
             ],
             check=True,

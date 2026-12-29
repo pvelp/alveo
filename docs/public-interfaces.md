@@ -1,6 +1,6 @@
 # Core compatibility review
 
-ALVEO is in alpha. The owner-approved baseline flags changes for review before the
+ALVEO is in public beta. The owner-approved baseline flags changes for review before the
 first stable release. It does not declare existing experimental integrations
 stable. Start with [CLI usage](cli-guide.md) or [team setup](team-library.md).
 
@@ -250,3 +250,12 @@ by suite identity in `required_results`. Missing or incompatible evidence
 blocks replay. The fields default to omitted. Existing conditional
 `repair_check` grants keep their original trigger. Upgrade strict readers
 before enabling these [project checks](cli-guide.md#require-known-examples-before-review).
+
+
+## Interactive Office (ADR-092)
+
+Under ADR-093, `alveo office [DIRECTORY]` opens a foreground pixel Office
+for a universal project or the default software team. The positional directory
+and `--root` are mutually exclusive. Both default to the current directory. [Session options and client prerequisites](universal-projects.md#interactive-office)
+apply to the development build. The private page protocol is internal.
+Existing `alveo team office` exports retain their command and defaults.

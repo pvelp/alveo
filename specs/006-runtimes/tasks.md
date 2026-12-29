@@ -84,3 +84,6 @@
 - [x] T047 [P] FR-006-026, SC-006-026 — P1 Run the selected image offline with exact arguments and bounded JUnit evidence. Verify local Docker behavior. [Verification](../001-platform/evidence/start-and-project-checks.md).
 - [x] T048 FR-006-013, SC-006-005 — Verify OpenBot Desktop 0.92.0 with the correct CLI digest and nonterminal delivery status. Retain the prior version pins and reject mismatched sessions. [Verification](evidence/desktop-092.md).
 - [x] T049 FR-006-027, SC-006-027 — Add an optional independent Desktop review for an applied chat integration. Verify one-shot authority and receipt recovery with local fixtures. [Verification](evidence/product-cycle.md).
+
+- [x] T050 FR-006-013, SC-006-005 — Pin OpenBot Desktop 0.95.0, verify the installed client and check session drift, pending and completed delivery without retry. [Verification](evidence/desktop-095.md)
+- [x] T051 FR-006-013, SC-006-005 — Validate the automatic upgrade to 0.96.5 with the same CLI digest and a distinct session identity. [Verification](evidence/desktop-095.md#automatic-upgrade-to-0965).

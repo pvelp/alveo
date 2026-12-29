@@ -71,6 +71,8 @@ id_dsa
 
 # Local workspaces, task replies and diagnostics
 .alveo-workspaces/
+.alveo-workspaces-v1.json
+.alveo-office-v1.json
 alveo-state/
 client-replies/
 *.db

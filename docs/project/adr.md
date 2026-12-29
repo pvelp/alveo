@@ -1997,3 +1997,598 @@ module. Show the candidate in the next preview and pin it only in a new
 approved grant. Do not select silently between conflicting examples.
 No new model rights, executable reviewer text, external storage, sharing
 or background tracking. No change to previous approvals.
+
+## ADR-089 — One local project and reusable employee identities
+
+Approved by the owner for local development and tests only. Target post-beta work. Keep the 011 release
+frozen. A project is the same registered checkout and private journal,
+not a directory label or a copied manifest. Keep the existing registration,
+Spec Kit or Markdown authority, project files and host-owned credentials.
+
+Extend ADR-028, ADR-034, ADR-037 and ADR-041 with an opt-in bridge in the
+current project chat. Reuse the exact OpenBot Desktop recipient by ID, never
+by role or title. Read existing private project bindings and explicitly
+selected Local scripts agents only. Persist a project-scoped association
+between that employee, role and a verified local Codex thread. Reuse
+confirmed threads, including existing compatible chats chosen by the owner.
+For missing views reserve one reviewed batch of exact host greetings. A
+view is a communication endpoint, not another worker. Reconcile ambiguous
+creations in place. Never silently replace a lost chat or an offline worker.
+
+Preview each message with its recipient and exact text. Only a separate
+approval may send one text assignment through the existing verified
+Desktop transport. Use a durable claim before sending, verify the project,
+session, employee and thread, and poll by receipt without sending again.
+Never authorize a second unresolved delivery. Return attributed advice
+to the requesting chat only. No raw history import, model impersonation,
+direct repository writes, settings changes, access grants, background
+workers or automatic approval. A native execution handoff requires a new
+decision and reconciliation. Existing grants do not migrate.
+
+Reuse the packaged project Skill, verified host operations and private
+event store. Do not fork either client. A later MCP transport or interactive
+HTML view needs separate review and qualification. See the upstream
+[Desktop API](https://github.com/openbot-hub/openbot/blob/v0.92.0/docs/automation.md),
+[optional MCP](https://github.com/openbot-hub/openbot/blob/v0.92.0/docs/openbot-mcp.md)
+and [Codex thread lifecycle](https://developers.openai.com/codex/app-server/).
+No changes to the beta's public schemas. New verbs need compatibility
+checks. Live client access and model calls require their own owner plans.
+
+### Advisory views alongside a full native roster
+
+Approved by the owner after the 031/T005 preflight for development and local checks. Existing projects with chat-only
+team selection can already have a native thread for every eligible role.
+Treat an explicitly selected `openbot-advisor` as a text-only view, never
+a new native role, worker, reviewer or source of approvals. Keep the
+registered role checks for every other selection. Preserve team capacity,
+budgets, pending-work gates, employee and thread uniqueness, original
+coordinator, one reviewed mapping and separate message consent.
+No new execution powers, change to native grants, project files or role
+selection. Test coexistence and resume in both roster orders. With a
+mixed team the chat guide must check for linked views on resume without
+replacing the native work queue or forwarding it to Desktop.
+
+## ADR-090 — Universal projects and scoped local operations
+
+The owner approved local development and synthetic checks for all four
+priorities in [032](../../specs/032-universal-projects/plan.md). Independent
+contract work can proceed in parallel. Acceptance follows the story gates.
+
+Extend startup with a distinct versioned local project record and a shared
+chat and terminal path. Preserve legacy registrations and software journeys.
+Preview all changes before approval. Share employee identity only through
+explicit project assignments. Never share credentials, project memory or
+tool grants. Keep professional promotion subject to Evolution review.
+Allow local checks of owner-selected materials, scoped schedule and event
+processing on demand, and local Office views and coordinator requests.
+Require exact decisions for external effects. Test adapters only with local
+fixtures. No real outbound messages, new accounts, background service,
+downloads, purchases, live integrations, migrations or releases are authorized.
+
+### Local service exchange and Office navigation
+
+Within the approved synthetic boundary, support a portable JSON exchange
+with a separate service process. A confirmed local handoff consumes the
+decision before returning the request. Bind receipts to that request and
+block retries on unknown outcomes. Allow owner-selected local receipt files.
+Do not transmit files, credentials or commands. Test with disposable folders.
+
+Office can propose a client target from an explicit owner mapping. Require
+fresh coordinator observations of the project, employee and thread on each
+use. Never infer identity from display names or embed thread IDs in HTML.
+Treat the coordinator as the trusted client boundary.
+
+The owner approved an isolated service exchange using a separate local
+process and a single navigation check against an existing AgentFactory
+test chat, with a return to the original chat. Only client metadata may
+be used. No message, transcript access or change to a real project.
+The OpenBot check is limited to signature and session availability.
+No provider account, network transfer or live service trial is authorized.
+
+## ADR-091 — One reviewed OpenBot request from a universal office
+
+Approved by the owner for 032/T033. Reuse ADR-028 and the installed Desktop transport.
+An owner opens a task in an offline Office snapshot and requests a draft.
+The local coordinator selects an existing Local scripts recipient by exact ID.
+An explicit preview covers the exact task title, project revision, employee,
+recipient and session. The owner approves the exact digest once. Persist a
+claim before sending. A lost receipt blocks replay. Poll only that delivery.
+Treat the bounded reply as an untrusted draft. Show it only on owner request.
+No new agents, tools, project files, credentials, history, automatic acceptance,
+client configuration, customer data or publications cross this boundary.
+
+The approved live check uses an isolated temporary marketplace office, one
+synthetic task title sent once to the existing test agent, status reads and
+a private local snapshot. Leave the user's projects and installations intact.
+
+## ADR-092 — Interactive Office sessions
+
+Approved by the owner for local development and synthetic tests in 032. Add the optional command `alveo office` for one owner and
+one universal workspace. Preserve offline exports. A foreground, time-limited
+loopback server serves bundled resources only. A random session capability
+in the launch URL fragment stays out of HTTP request URLs and logs. Require
+same-origin requests, strict Host checks, no CORS, no caching or framing,
+bounded JSON and fixed operations. Never expose a filesystem, shell, native
+credentials, raw journal, unselected answers or client configuration to JS.
+
+Use the existing workspace lock and approval digests. The owner can create,
+start and pause local tasks. Show the exact text, role, recipient and client
+before one explicit send. Claim durably before dispatch. Poll only known
+OpenBot receipts, never resend on refresh or uncertain outcome. Permit
+Codex through the isolated approved CLI profile or the active trusted
+Codex coordinator using the employee's previously verified chat. The latter
+must claim one approved request, verify fresh thread metadata, and report
+only the matching reply. No background access to conversations. No silent
+fallback, privileged tools, automatic acceptance or publication.
+
+No real model calls, profile changes, installation, background service or public
+network listener. Live sends require separate exact approvals.
+
+## ADR-093 — One interactive pixel Office
+
+Approved for local implementation, verification and CLI update. Extend ADR-092 to the
+optional positional directory, the existing software registration and the
+default private team journal. Preserve explicit --root and offline exports.
+Use one first-party pixel renderer and one set of browser controls.
+Read existing software staff, bindings and delivery status without copying
+history. Local Office assignments are draft requests scoped to that project
+and its current team. Store them privately using the existing workspace
+transaction rules. Never mirror or edit Spec Kit progress or dispatch code
+from the browser. Confirm each draft as in ADR-092. No implicit migration,
+chat creation or real model calls. Offer guided setup for unregistered folders.
+
+### Interactive Office appearance
+
+Default to dark for the pixel Office. Store the explicit light or dark choice only in the current browser tab. Leave the room lighting, project state and provider requests independent of appearance.
+
+## ADR-094 — Project operations in the interactive Office
+
+The owner requested five parallel tracks. Reuse 032, ADR-090, ADR-092 and ADR-093.
+Read-only projections and deterministic planning use existing local data. Keep
+the current employee binding and workspace revision as the authorization scope.
+No global staff directory, provider grants or cross-project recall.
+
+Approved by the owner for local development and synthetic tests. Extend the existing
+preview and confirmation transaction for private goal plans, local draft
+dependencies, owner feedback, project-specific employee notes and recurrence.
+A confirmed plan may prepare dependent local drafts after acceptance, never
+send them. A confirmed recurrence can create local drafts only while Office
+is open or on explicit catch-up. No service. Review and changes apply only
+to Office drafts. Preserve provider confirmation per message, prohibit automatic
+retries, keep native tasks immutable and never change Spec Kit from the browser.
+Existing records need no migration. Omitted collections default to empty.
+Read-only validation on the commercial project. All effects use synthetic fixtures.
+
+### Optional Office evidence and conversation views
+
+Approved by the owner for local implementation and synthetic tests.
+The operator may open an existing
+project's registered deliverable from the authenticated session by delivery
+ID, current version and component name. Revalidate assignment and digest
+before returning a bounded PNG or JPEG preview. No browser-supplied paths,
+arbitrary files or access to commercial content. Restrict switching to the
+current workspace's existing project list. Never discover other roots.
+Derive a team and employee conversation history only from the selected
+Office assignments and their verified replies. Reveal one reply on demand.
+Keep each new message a separate reviewed assignment under ADR-092. No
+import of chat logs, new recipients, file transfer or automatic sends.
+
+## ADR-095 — Coordinated work in Office
+
+The owner requested five parallel tracks. Reuse 033 employee bindings, goal
+waves, reviewed drafts, local transactions and the event and receipt contracts.
+Read-only suggestions and previews are reversible local views. They grant
+no skills, tools, provider access or authority.
+
+Approved by the owner for local implementation and synthetic tests. Permit the operator to
+authorize a bounded stage of shown Office tasks, role routes and stop conditions.
+During a visible session the coordinator may start eligible local drafts and
+queue exact, approved assignments for the verified Codex coordinator. It may
+also prepare one correction for the original worker. Keep the existing host
+claim and receipt protocol. Missing bindings, unknown delivery, changed plans,
+unapproved text, exhausted attempts and material decisions stop advancement.
+Allow an explicit handoff of selected accepted replies between dependent
+assignments inside one workspace, with the exact outgoing text shown before
+sending. Never forward files, credentials, private notes or transcripts.
+OpenBot and isolated CLI deliveries keep their per-message authorization.
+
+Allow confirmed local staffing of missing supported roles in universal
+projects only, confirmed decisions and event-based local draft rules.
+No underlying account edits, client creation, native team replacement, new
+tool grants, external actions, unattended service, automatic acceptance,
+purchases or publications. No real provider requests or commercial changes.
+Use the commercial registration only for read-only roster and status checks.
+
+### Optional handoff of accepted text components
+
+Approved by the owner for local implementation and synthetic tests only. Permit the
+operator to select one current, accepted, single-line UTF-8 text component
+of a registered delivery from the same project as an unsent Office assignment.
+Show the entire proposed message and provenance. Require attachment and
+outgoing message confirmations separately, even in a stage. Bind the latest
+review, assignment and content hash through dispatch. No paths supplied by
+the browser. No binary data, file uploads, transcript access, background
+reading of unrelated files, external calls or commercial content.
+
+### Storage and compatibility
+
+Keep opt-in stage stamps and attempt markers on the existing local goal
+assignments. Persist an approved document excerpt only in the private
+workspace journal. The public task title and activity list exclude it.
+A selected reply is pinned by its acceptance record. Revalidate claims
+against current bindings, dependencies and procedures. Previously recorded
+tasks have no stage or reference by default. No migration or additional
+host protocol is needed. Use the same updated ALVEO checkout for Office
+and the trusted coordinator when processing stages.
+
+## ADR-096 — Project memory and measured company operations
+
+The owner selected five directions for parallel work. Reuse 032–034 local
+workspace identity, the existing confirmation digest, role catalogue, draft
+reviews, source pins, Evolution gates and Office projections. Read-only
+projections and synthetic evaluation grant no additional authority.
+
+Approved by the owner for local implementation and synthetic tests. Permit the operator to
+preview and confirm local company setup, scoped fact revisions with impact
+drafts, missions with owner-supplied measurements, and private teaching
+candidates from deliberately entered examples. The operator chooses what to
+record. Accept only current, scoped evidence. Approved local drafts confer
+no permission to send work. Keep role bindings, issued skills, native software
+projects and external effects under existing controls. The office may visualize
+reviewed state and prepare meetings for confirmation. No background service,
+model dispatch, new file discovery, publication, spend, skill activation,
+or cross-project transfer. On the commercial reference project restrict
+verification to read-only roster and aggregate status. Use fictional data
+for all other checks. Existing workspaces gain optional fields only.
+
+### Local records and starter work
+
+Store versioned facts, mission observations, comparison checks and starter
+fingerprints as optional private workspace fields. Use the existing transaction
+for both clients. Company setup replaces the generic first task only in a
+new, unsaved plan. Brief edits do not rewrite approved starter assignments.
+After a separate chat attachment, require an explicit plan to connect intact,
+never-dispatched local starter tasks and their unused starter rule to the same
+employee. This consumes the starter fingerprint. Later chat changes invalidate
+those assignments. No history or delivery authority moves. A title marker
+indicates fact impact. Only an explicit fact follow-up pins a required revision.
+Owner measurements and example comparisons are local observations. They
+cannot substitute for independent evaluation or signed adoption.
+
+### Follow-up boundaries for the remaining journeys
+
+Local display may animate a confirmed reference using only the two roles
+and a revision change. It must not infer a delivery or send a request.
+The operator can provide synthetic material directly for local comparisons.
+Simulation does not qualify as live operator or service evidence.
+
+The owner approved this extension for fictional projects only. Allow explicit selection of
+one or two relative UTF-8 project documents in a disposable business
+workspace. Reject links and unsafe or oversized paths, do not enumerate
+folders, bind reviewed input to its exact digest and recheck before saving.
+Surface conflicting facts and require a source choice. Use the same intake
+for proposing a new team from a selected brief. Only approved local fields
+may enter the workspace. Also allow submission of a screened teaching
+procedure to the existing signed Evolution gates in an isolated test
+registry with synthetic evidence. Keep real activation, transfer, external
+measurements and sending outside this approval. The commercial reference
+remains read-only for team and aggregate status.
+
+### Snapshot integrity and isolated evaluation
+
+Selected project files are chat inputs. Browser forms accept pasted
+statements only. Pin the full source bytes at preview and confirmation.
+Keep the selected statement, decision, source selectors and revisions in
+the private journal. File edits after confirmation require a new import.
+No automatic watcher or directory search is involved. Approval of a new
+fact revision invalidates the previously pinned follow-up and affected
+dependencies. Keep opaque experiment IDs in the journal and use a derived
+display label in references after verifying the original experiment.
+
+For the isolated teaching bridge, the caller keeps the workspace stable
+through each operation. Independent scheduler evidence, a matching license,
+operator authority, signed assessment, held-out evaluation and private
+promotion remain mandatory. A private candidate receipt binds the entire
+teaching snapshot, including practice history, without adding example
+values to the procedure. Omit the optional fingerprint for all legacy
+receipts, preserving their identifiers. The bridge grants no runtime access
+and makes no automatic transfer or installation.
+
+## ADR-097 · Company intelligence from local evidence
+
+**Decision for the read-only increment.** Reuse the same operator-authorized
+workspace snapshot and Analytics room in Office and chat. Compute a ranked
+operating brief, staffing recommendations, typed dependency graph, opportunities
+and an evidence timeline on demand. No model or new storage. Use only existing
+scoped records. Exclude private payloads. Treat software projects as roster and
+aggregate status only. What-if results are conditional arithmetic, never business
+forecasts. Keep existing action-specific previews and approval checks. This
+reversible view changes no execution rights or required persisted fields.
+
+**Extension approved by the owner for local development and synthetic tests.**
+Allow one reviewed operating
+plan to prepare at most three ready mission experiments locally in a single
+existing transaction. Recompute the exact selection and revalidate every
+experiment at confirmation. Abort the entire operation on stale evidence or a
+changed plan. Staff changes retain their own preview and confirmation. No
+automated execution, new permissions, file discovery, background service,
+provider calls or publication. Test mutations only in disposable fictional
+workspaces. In the commercial reference inspect only roster and aggregate
+status, with no writes.
+
+## ADR-098 — One business goal across several teams
+
+**Reversible local view.** Derive a director's report from the same authorized
+business snapshot used by Analytics. Reuse departments, task links, confirmed
+drafts, fact expiration and measured objectives. Report each team's state and
+the next owner decision without projecting customer text. Keep a single small
+job simple. Registered software projects retain the roster and status view.
+No new reader, persistent store, contact with a provider or execution right.
+
+**Approved by the owner for local implementation and fictional tests.**
+Let the coordinator propose an explicit selection of workstreams in the
+existing company startup preview. A single confirmation creates one business
+workspace, one coordinating role and separate local teams with their own
+initial work, goals and acceptance criteria. Separate parallel work until
+a specific prerequisite is needed. Use existing acceptance and delivery
+boundaries. A dependency can show readiness but never conveys its contents.
+Local software roles prepare a product brief and verification criteria.
+Only the registered software project's coordinator can execute code changes.
+Preserve existing registrations and prior workspace semantics. No registry
+changes, new grants, real project access, file synchronization, campaign
+publication, purchase, customer communication or autonomous dispatch.
+Any later cross-workspace bridge needs a separate reviewed decision.
+
+### Company dashboard and reported business activity
+
+Use a separate Company view in the local Office and the same projection in
+chat. Derive workload and accepted outputs from existing records. No background
+collection. Suppress unsupported conclusions and leave unknown measures empty.
+
+**Extension approved for local development and fictional tests.** Let the operator preview and
+confirm an explicit dated business observation in this private workspace.
+Support money received, expenses, refunds, published posts, audience counts
+and anonymous funnel events. Store no customer records, bank details, free
+text or credentials. Derive totals by currency, period and team, keeping cash
+flow distinct from profit. Require stable event identities, reviewed
+correction and a single ledger shared by chat and Office. Use only disposable
+fictional workspaces for tests. This does not grant account access, external
+collection, publication, payments or any action in a real business.
+
+Accounting interpretation is limited to reported sums. Keep receipts, refunds
+and paid expenses in a cash view. Show the difference between reported revenue
+and cost only when both exist, with no inference about accounting or taxable
+profit. No currency conversion. A lead can convert directly or after qualification.
+Keep its original channel and team. Corrections retain the original record.
+
+## ADR-099 — One Core distribution for individual projects, teams and companies
+
+The owner selected three local operating modes for 1.0 Core. Keep one CLI,
+one chat entry and the existing project identity and approval boundaries.
+[017](../../specs/017-core-readiness/tasks.md#core-10-release-path) owns
+qualification. A company can span disciplines under one operator. This
+decision gives no multi-tenant access, real provider credentials, payment
+execution, network services or cross-workspace writes. Live clients qualify
+separately. Preserve the three mandatory Core platforms and test the optional
+Chromium cases on a provisioned local runner under ADR-045.
+
+The owner requested local work only until release, and waived recruitment
+and live comparative measurement for this scope. Record the two omissions
+as unmeasured, with no claims of adoption or time saved. Never manufacture
+a participant result. Local rehearsal does not authorize distribution,
+a push, CI on external hosts, a signature or publication.
+
+Reconcile a separate clean checkout at the public revision, keep release
+metadata intact and prepare stable numbering only on disposable copies.
+Never carry over private Git history. Verify dashboard journal keys before
+use. Restrict new activity identifiers to opaque values. Preserve history
+for prior local report formats. Keep raw reports out of unrelated replies.
+
+## ADR-100 — Project data for the Company dashboard
+
+**Approved on 2026-12-27 for local implementation and synthetic checks of
+037/T020–T024.** The owner subsequently included these capabilities in
+the next Core 1.0 candidate. Preserve the earlier frozen package for rollback.
+The owner selects one project-relative JSON file. The approval covers
+preview, explicit local reconciliation, correction, stopping intake and
+separate historical withdrawal. It permits no real project data, remote
+client, service, discovery or background refresh. The
+[versioned contract](../../specs/037-business-portfolio/contracts/application-export.md)
+defines the selection, accepted fields and verification boundary.
+[037/US6](../../specs/037-business-portfolio/spec.md#us6--fr-037-06--connect-reported-outcomes)
+expands the existing source qualification task. The [Core boundary](#adr-099--one-core-distribution-for-individual-projects-teams-and-companies)
+and the owner report format stay unchanged.
+
+Prefer a narrow export produced by the project itself. The application knows
+what a booking, cancellation or payment means. Its maintainer selects the
+authoritative event and removes customer data before it leaves the application.
+Start with one owner-selected, bounded local file. No database credentials,
+project discovery, arbitrary queries, account connections or scheduled pulls.
+Use the same reviewed input boundary for future read-only adapters.
+
+Keep the existing company journal and one calculation for Office and chat.
+Bind each measure to one authoritative source for a defined scope and period.
+Record coverage, missing data and revisions. The operator can inspect the basis
+of a number, stop new imports and separately review exclusion of old records.
+A source proposal cannot approve a transfer between projects or a code change.
+
+Direct database access couples the product to each schema and exposes excess
+data. Starting with vendor integrations alone excludes custom applications.
+A separately qualified connector can later remove the manual export step.
+Each service needs a scope, terms review, accuracy test and revocation path
+before it may be advertised or enabled. See the [proposed source matrix](../../specs/037-business-portfolio/plan.md#proposed-source-matrix).
+
+### Inclusion in the local 1.0 candidate
+
+The revised 1.0 rehearsal includes the reader, journal, reporting rules,
+chat instructions and Office controls. Keep the synthetic exercise in a
+disposable company. Ship the producer and its schema with the local source.
+Changing the release scope grants no access to real data, customer projects,
+external APIs or authenticated delivery. No new dependencies are needed.
+Verify both installed distributions and the exact reviewed source under
+[017](../../specs/017-core-readiness/tasks.md#core-10-release-path).
+
+An older writer cannot enforce the new overlap rules. Do not mix versions
+against the same journal. Close all sessions and keep the original journal
+and executable together before updating. For rollback, retain the newer
+journal separately and restore the verified original pair. No in-place
+downgrade, automatic conversion or deletion of history is supported.
+
+## ADR-101 — Business brief and signed software feedback
+
+**Design only. Implementation requires a separate owner decision.** Under
+[ADR-098](#adr-098--one-business-goal-across-several-teams) a company can
+ask for a product change. Only the software coordinator can propose applying
+it. A receipt can report a target revision, never approve another operation.
+The [T017 design](../../specs/037-business-portfolio/contracts/software-handoff.md)
+keeps the existing registrations, signed verification primitives and one
+authoritative backlog per project. It excludes shared working directories,
+inherited credentials and automatic retries. An offline test of this
+proposal grants no access to a second workspace.
+
+## ADR-102 — One daily work brief from current company state
+
+**Reversible local presentation within ADR-097 and ADR-098.** A new
+portfolio can have ready work even when no mission metrics exist. Keep the
+existing analytics and decisions authoritative. In the private director
+view, prioritize outstanding decisions, then existing work, before prompting
+for a new mission. Reuse local readiness, checked assignment bindings,
+current knowledge, returned drafts and prerequisites. Give Office and the
+coordinator the same ordering and counts. Use position within the current
+revision for navigation. Never turn a position into an execution token.
+
+The projection runs on demand. No grants, persistent fields, dependencies,
+new public commands or external clients. Never predict commercial gains,
+rank humans, change a skill, mark a decision complete or send from this
+view. Native software projects retain the existing roster and status view.
+The frozen 1.0 bundle is not changed. See [037](../../specs/037-business-portfolio/plan.md#daily-work-brief).
+
+Use the existing occupancy check under the workspace lock. Intersect
+active employee identities with the selected roster and pass only local
+roles to the work projection. Never return another project's identity or
+work. A visible Company view rechecks availability even when this project's
+revision is unchanged. Recheck again before opening a task. Keep assignment
+drift separate from expired knowledge. If there are no recorded figures,
+show team status and retain the history of corrections, omitting empty plots.
+
+## ADR-103 — Local reconciliation of Core recovery reports
+
+**Reversible verification under ADR-099.** For 017/T038, inspect the existing
+Core installation and rollback evidence offline before manual review.
+Recalculate the four distribution hashes and require the independent
+manifest digest. Check each release-candidate host against the existing
+installation policy. Require the exact public baseline, reviewed wheel,
+dependency parity, successful resumption of both local modes, preserved team
+history and rollback in the corresponding upgrade probe.
+
+Use the existing download layout with fixed names. Read bounded regular files
+only. A single-platform rehearsal is explicitly partial. The existing upgrade
+probe has no signed host or run fields. An offline consistency check therefore
+cannot prove the origin of downloaded files. Run provenance, native runner
+identity, independent review, signatures and owner acceptance remain separate
+checks. No credentials, archive extraction, network, automatic installation,
+publication permissions or changes to the frozen candidate are involved.
+
+### Hosted integration checks before 1.0
+
+On 2026-12-29 the owner approved a public integration branch, a pull
+request and CI for Core 1.0. Release approval, merging and publication
+remain separate. In [the macOS 3.12 job](https://github.com/pvelp/alveo/actions/runs/52523484293/job/162498705637),
+the tests passed in 33 minutes 54 seconds. The 35-minute job deadline
+interrupted the second installation. Allow 60 minutes for macOS in Verify
+and retain 35 minutes on Linux. Keep both Python versions, both package
+formats, runner labels, permissions, required checks and failure rules.
+A queue cancellation is separate from the execution deadline and still
+requires a successful rerun. This integration job provides no 1.0.0 upgrade
+receipt. Revisit the time allowance after measuring complete native runs.
+
+## ADR-104 — Locate evidence requiring attention in Company
+
+**Reversible local presentation within ADR-096, ADR-098 and ADR-102.**
+[037/T019](../../specs/037-business-portfolio/plan.md#local-resource-review)
+includes a local check and a separate external qualification. Compute a
+private queue of affected work from the same fact histories and explicit
+links already used in the director's brief. Recompute on existing Office
+refreshes and chat reads, including UTC day changes without journal writes.
+Expose only the team, position in that team's current Library, revision
+number, relative time, issue category, affected count and fixed advice.
+Keep the source and contents in the Library. Positions confer no authority.
+
+Recheck the workspace, view and selection before opening the matching
+Library record. Never infer that revising a fact updates a pinned task.
+Keep title markers advisory, show invalid histories without opening them
+and preserve existing work, decisions and approval gates. No additional
+files, network, background work, durable fields or host permissions.
+Provider observation and external action remain separately gated.
+
+## ADR-105 — Explain the basis of owner-reported figures
+
+**Reversible local reporting within ADR-098.** A reported sale can appear
+in history while being excluded from conversion. Explain that difference
+in the same read-only projection used by Company and chat. Classify each
+selected event exactly once during the existing chronological calculation.
+A previous-period lead, a withdrawn lead, an explicitly voided entry and
+a repeated stage have distinct explanations. Retain the original acquisition
+denominator and the first active occurrence of a stage.
+
+Keep the reason on each history row. Only aggregate counts, dates, source
+kind and scope are appropriate for the summary. Label observed days and
+latest reporting activity as partial owner observations. Never infer
+completeness, freshness of an outside provider or a change in cash from a
+sale. No new input, workflow, permissions or stored data. Use fictional
+examples. [037](../../specs/037-business-portfolio/plan.md#reported-figures)
+retains the independent decision for data imports under ADR-100.
+
+## ADR-106 — Test discovery on the bundled Codex client separately
+
+**Reversible installation compatibility under ADR-069.** The Codex binary
+on the shell path and the one bundled with the desktop app can differ.
+Exercise the exact installed macOS ARM64 client in a disposable profile,
+with the native signature and executable digest checked first. Reuse the
+existing seven-step local plugin probe. Accept an additional exact version
+for the installer only if registration, installed bytes, enabled discovery,
+restart, idempotency and removal all pass. Continue to require an
+operator-selected trusted executable. No version ranges or silent fallback
+to a different installation. Preserve the existing standalone client.
+
+This concerns only [local discovery](../../specs/014-universal-integration/plan.md#bundled-client-discovery).
+Do not change approved worker versions, permissions, model execution, the
+real profile or the frozen release. The offline probe cannot establish
+delivery, hosted support or user acceptance.
+
+The operator may select the identified ChatGPT macOS bundle explicitly with
+`--chatgpt` on the standalone installer. Check the physical executable,
+pinned digest and native signature before invocation. Never search other
+apps or try another executable on failure. Preview remains the default.
+
+## ADR-107 — Preserve ambiguous or concurrently changed local journals
+
+Accepted 2026-12-27. Defensive fix under ADR-090, ADR-092 and ADR-093.
+A duplicate key in one workspace was silently discarded when saving a second
+workspace. Both local stores serialize several projects in one file. Require
+an unambiguous UTF-8 document throughout each store before allowing use.
+Do not silently rewrite a decimal as a different number on a later save.
+Reuse the existing JSON checks, the 16 MiB store limit and the directory lock.
+Check the observed file identity and metadata again before replacement.
+If the file changed during the operation, keep the current file and reject
+the write. Cooperating writers still serialize through the same lock.
+This is no guarantee against a non-cooperating process racing the final
+filesystem operation. No recovery by rewriting data, new storage, migration,
+external access or change to valid actions is authorized.
+
+## ADR-108 — Build only the requested startup command on direct invocations
+
+**Reversible local performance work under ADR-069 and the public interface
+baseline.** In 12 alternating pairs on an existing fictional site, the
+local 1.0 rehearsal was slower than beta.1 for both preview and readiness
+in all 12 pairs. Profiling a direct start showed the CLI constructing
+167 commands, including unrelated administration and release operations.
+
+For 014/T015 keep the same Typer root, callback, startup command and
+validation path. Defer loading the other command registrations for a direct
+`start` invocation only. Keep the complete application for programmatic
+callers, completion, other commands and any ambiguous invocation. No
+hand-written parsing of options, result caching, relaxed schema validation,
+alternative approval flow, new CLI flag or external access. Keep the change
+only with matching output, side effects and improved measured startup.
+Revert by always loading the full tree. No workspace migration is needed.

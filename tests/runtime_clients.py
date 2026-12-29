@@ -42,6 +42,8 @@ def app(tmp_path, monkeypatch):
     for version in ("0.88.0", "0.89.0"):
         monkeypatch.setitem(desktop._CLI_SHA256, version, digest)
     monkeypatch.setitem(desktop._CLI_SHA256, "0.92.0", sha256(b"synthetic 0.92 client").hexdigest())
+    monkeypatch.setitem(desktop._CLI_SHA256, "0.95.0", sha256(b"synthetic 0.95 client").hexdigest())
+    monkeypatch.setitem(desktop._CLI_SHA256, "0.96.5", desktop._CLI_SHA256["0.95.0"])
     monkeypatch.setattr(desktop, "_MACOS", True)
     monkeypatch.setattr(desktop, "_home", lambda: home)
     return SimpleNamespace(

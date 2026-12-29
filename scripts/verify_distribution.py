@@ -207,7 +207,8 @@ def smoke(artifact: Path, constraints: Path, *, require_wal: bool, core: bool = 
                 "--default-index",
                 "https://pypi.org/simple",
                 "--constraints",
-                str(constraints),
+                # uv splits a plain --constraints value at spaces, even with argv.
+                constraints.as_uri(),
                 str(artifact),
             ],
             directory,

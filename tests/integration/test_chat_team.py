@@ -3,6 +3,8 @@
 import shutil
 
 import pytest
+from runtime_clients import app as app
+from runtime_clients import listener as listener
 from test_team_chat import FEATURE, site
 
 from alveo.bootstrap.agent import draft_manifest
@@ -111,3 +113,54 @@ def test_binding_is_also_anchored_in_reserved_chat_history(tmp_path):
     path.unlink()
     with pytest.raises(ValueError, match="history"):
         coordinate(root, store, Status(action="status"))
+
+
+def test_advisor_beside_full_legacy_selection(tmp_path, listener):
+    from test_team_chat import COORD, PROJECT, TURN, call, thread
+
+    from alveo.orchestration.portable_team import bridge, inspect_team
+
+    pair = legacy(tmp_path)
+    root, store = pair
+    original = (root / ".alveo/project.json").read_bytes()
+    roles = ["frontend", "quality-reviewer"]
+    binding(root, store, roles, binding(root, store, roles)["digest"])
+    source = thread(pair, COORD, TURN, "active")
+
+    def tid(n):
+        return "a0000000-0000-0000-0000-" + str(n).zfill(12)
+
+    native = {
+        "action": "roster",
+        "roles": roles,
+        "coordinator": COORD,
+        "projectId": PROJECT,
+        "attach": {role: thread(pair, tid(i)) for i, role in enumerate(roles)},
+    }
+    call(pair, native, call(pair, native)["digest"])
+    command = {
+        "action": "team",
+        "source": source,
+        "employees": [{"role": "openbot-advisor", "agent": "r_1"}],
+    }
+    plan = bridge(root, store, command)
+    assert len(plan["calls"]) == 1
+    bridge(root, store, command, plan["digest"])
+    bridge(
+        root,
+        store,
+        {
+            "action": "observe",
+            "source": source,
+            "agent": "r_1",
+            "chat": thread(pair, tid(9)),
+            "reply": plan["calls"][0]["token"],
+        },
+    )
+    assert bridge(root, store, command)["calls"] == []
+    assert (root / ".alveo/project.json").read_bytes() == original
+    assert _policy(root, chat_store=store).roles == tuple(roles)
+    assert sorted(inspect_team(root, store)["members"]) == roles
+    assert not [r for r in listener.calls if r[0] == "POST"]
+    with pytest.raises(ValueError):
+        select(root, FEATURE, store, {"T001": "openbot-advisor"})

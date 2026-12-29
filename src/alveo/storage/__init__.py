@@ -429,7 +429,11 @@ def _require_clear_backup_destination(destination: Path) -> None:
 def supports_fixed_wal() -> bool:
     """Report whether linked SQLite is on an upstream release line with the WAL fix."""
     # https://www.sqlite.org/wal.html#the_wal_reset_bug
-    version = sqlite3.sqlite_version_info
+    return _fixed_wal_release(sqlite3.sqlite_version_info)
+
+
+def _fixed_wal_release(version: tuple[int, ...]) -> bool:
+    """Apply the same release policy to the local driver and recorded installation evidence."""
     return (
         version >= (3, 51, 3)
         or version[:2] == (3, 50)

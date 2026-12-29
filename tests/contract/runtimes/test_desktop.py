@@ -277,42 +277,48 @@ def _version(app, version):
     )
 
 
-def test_092_requires_matching_client_and_invalidates_older_session(app, listener):
+@pytest.mark.parametrize("version_pin", ["0.92.0", "0.95.0", "0.96.5"])
+def test_pinned_requires_matching_client_and_invalidates_older_session(app, listener, version_pin):
     from hashlib import sha256
 
     old = listener.client.identity("r_1")
-    _version(app, "0.92.0")
+    _version(app, version_pin)
     assert not desktop.probe()["supported"]
-    app.cli.write_bytes(b"synthetic 0.92 client")
+    app.cli.write_bytes(
+        b"synthetic 0.92 client" if version_pin == "0.92.0" else b"synthetic 0.95 client"
+    )
     digest = sha256(app.cli.read_bytes()).hexdigest()
     assert desktop.probe() == {
         "installed": True,
         "supported": True,
-        "version": "0.92.0",
+        "version": version_pin,
         "cli_sha256": digest,
     }
     current = listener.client.identity("r_1")
-    assert current["version"] == "0.92.0" and current["cli_sha256"] == digest
+    assert current["version"] == version_pin and current["cli_sha256"] == digest
     with pytest.raises(ValueError):
         listener.client.send("r_1", b"Task", "k", old, current=lambda: None)
     for version in ("0.88.0", "0.89.0", "0.91.0", "0.92.1"):
         _version(app, version)
         assert not desktop.probe()["supported"]
-    _version(app, "0.92.0")
+    _version(app, version_pin)
     app.cli.write_bytes(b"altered client")
     with pytest.raises(ValueError):
         listener.client.send("r_1", b"Task", "k", current, current=lambda: None)
     assert all(method == "GET" for method, *_ in listener.calls)
 
 
-def test_092_starting_stays_pending_without_resending(app, listener):
+@pytest.mark.parametrize("version_pin", ["0.92.0", "0.95.0", "0.96.5"])
+def test_pinned_starting_stays_pending_without_resending(app, listener, version_pin):
     delivery = listener.replies[ROUTE + "/deliveries/d-42"][1]
     delivery["status"] = "starting"
     old = listener.client.identity("r_1")
     with pytest.raises(ValueError):
         listener.client.status("r_1", "d-42", old)
-    _version(app, "0.92.0")
-    app.cli.write_bytes(b"synthetic 0.92 client")
+    _version(app, version_pin)
+    app.cli.write_bytes(
+        b"synthetic 0.92 client" if version_pin == "0.92.0" else b"synthetic 0.95 client"
+    )
     current = listener.client.identity("r_1")
     listener.replies[ROUTE + "/messages"] = (
         202,
@@ -327,3 +333,21 @@ def test_092_starting_stays_pending_without_resending(app, listener):
     delivery.update(status="completed", answer="Reviewed.")
     assert listener.client.status("r_1", "d-42", current)["answer"] == "Reviewed."
     assert sum(method == "POST" for method, *_ in listener.calls) == 1
+
+
+def test_095_release_pin():
+    assert desktop._CLI_SHA256.get("0.96.5") == desktop._CLI_SHA256.get("0.95.0")
+    assert desktop._CLI_SHA256.get("0.95.0") == (
+        "b7322049a76f0232b42da45eb2575c491be869417e808e2f04db93f32b6332fd"
+    )
+
+
+def test_patch_upgrade_needs_new_approval_even_for_identical_cli(app, listener):
+    app.cli.write_bytes(b"synthetic 0.95 client")
+    _version(app, "0.95.0")
+    previous = listener.client.identity("r_1")
+    _version(app, "0.96.5")
+    assert desktop.probe()["supported"]
+    with pytest.raises(ValueError):
+        listener.client.send("r_1", b"Task", "k", previous, current=lambda: None)
+    assert all(c[0] == "GET" for c in listener.calls)

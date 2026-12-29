@@ -78,7 +78,14 @@ def exclusion_reason(node: str, *, native: bool) -> str | None:
     path = node.split("::", 1)[0]
     if node in INSTALLED_EXECUTION or node.partition("[")[0] in PROVISIONED_EXECUTION:
         return "Provisioned Docker execution"
-    if node in {
+    if node.partition("[")[0] in {
+        "tests/test_universal_office.py::test_office_browser",
+        "tests/test_live_browser.py::test_live_browser",
+        "tests/test_operations_browser.py::test_operations_browser",
+    } or node in {
+        "tests/test_business_browser.py::test_company_browser",
+        "tests/test_application_browser.py::test_application_browser",
+        "tests/test_business_browser.py::test_library_navigation_rechecks_latest_revision",
         "tests/acceptance/test_office_browser.py::test_office_browser",
         "tests/acceptance/test_office_browser.py::test_office_decision_inbox",
         "tests/acceptance/test_delivery_metrics.py::test_efficiency_campaign_in_browser",

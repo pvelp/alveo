@@ -1,0 +1,39 @@
+{
+  "inputs": {
+    ".github/workflows/core-candidate.yml": "2a6d8fb7ee9ffe99abf70d4195acd3c49989928a9a4de5a77bcf7b40c0f86ea1",
+    "release-please-config.json": "3d0b7f4aa93e0fb9fee6a164d6c3c55f0e8efdf9778c90777a8000bc4d0d4a00",
+    "scripts/verify_core_upgrade.sh": "90a736f937e37fdd3cc8bb8237ded631a4a21eb626f822b44b5e714711d3417c",
+    "tests/acceptance/benchmark_upgrade.py": "f031a2638182d9d10125407e60fe8c4863041a59eae14d4040ed16de5a93833f",
+    "tests/contract/test_stable_upgrade_gate.py": "9671d091570684924552324b8eaf3257f100d38fdbfbc5a2d4d6f3dedf364784"
+  },
+  "manifest_sha256": "3ae283fab1a18c0d633ec841e1ea93084ba64b2b2032fa8018cba811a9329e38",
+  "python": {
+    "version": "3.13.8"
+  },
+  "scope": "local rehearsal",
+  "sqlite": {
+    "concurrent_wal_version_check": "pass",
+    "version": "3.54.1"
+  },
+  "tested_on": {
+    "machine": "arm64",
+    "system": "Darwin"
+  },
+  "upgrade": {
+    "baseline": "0.1.0b1",
+    "checkout": "08468993e58afccd420d89a677d0f477e5cf59d66bfb2fac53f7e61762b968ab",
+    "checkout_version": "1.0.0",
+    "modes": {
+      "company": "resumed",
+      "individual": "resumed"
+    },
+    "release": "c20853199bf4000fc0a2e08ff41745a17cb4ce68824e442264a0d67be295af78",
+    "restored": true,
+    "team_preserved": true
+  },
+  "uv": "uv 0.11.7 (9d177269e 2026-04-15 aarch64-apple-darwin)",
+  "verified_installations": [
+    "08468993e58afccd420d89a677d0f477e5cf59d66bfb2fac53f7e61762b968ab",
+    "92058f49a85cc8f0abb716c9b4f8a89b47d4b4d2003a80c75a48e0f0e5753309"
+  ]
+}

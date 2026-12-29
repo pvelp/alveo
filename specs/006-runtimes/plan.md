@@ -330,7 +330,7 @@ via stdin. Require a bounded JUnit report. Reuse Docker confinement,
 cleanup and current-input checks from testbox. Verify malformed reports and
 scope denials before the installed Balanced journey in 005 T055.
 
-### Desktop 0.92.0 compatibility
+### Desktop 0.92.0, 0.95.0 and 0.96.5 compatibility
 
 Under ADR-028, compare the tagged CLI, Local scripts protocol, license,
 server and installed application before admitting the new version. Bind

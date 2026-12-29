@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ALVEO Office</title>
+  <link rel="stylesheet" href="/office.css">
+  <script defer src="/isometric.js"></script>
+  <script defer src="/room.js"></script>
+  <script defer src="/business.js"></script>
+  <script defer src="/company.js"></script>
+  <script defer src="/office.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+      <path fill="#5541c4" d="M1 27 13 4h6L7 27ZM11 27l10-19 10 19h-7l-3-7-4 7Z"/>
+    </svg>
+    <strong>ALVEO</strong><span class="product">Office</span>
+    <span role="status" id="connection">Connecting</span>
+    <button id="theme" aria-label="Switch to light theme" title="Switch to light theme">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <g class="sun"><circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+        </g>
+        <path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+      </svg>
+    </button>
+    <button id="refresh" title="Refresh workspace" aria-label="Refresh workspace">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M21 3v7h-7M3 21v-7h7M21 10a9 9 0 0 0-17-2M3 14a9 9 0 0 0 17 2"/>
+      </svg>
+    </button>
+  </div>
+</header>
+<main class="wrap">
+  <div id="warning" role="alert"></div>
+  <div id="workspace" hidden>
+    <section class="banner">
+      <div>
+        <div class="eyebrow" id="domain"></div>
+        <h1 id="name"></h1>
+        <div id="summary"></div>
+      </div>
+      <div class="room-controls">
+        <button id="layout">Classic view</button>
+        <button id="lighting">Daylight</button>
+        <button id="motion">Pause animation</button>
+      </div>
+    </section>
+    <nav class="workspace-views" aria-label="Workspace view" id="workspace-views" hidden>
+      <button id="view-office" aria-controls="office-floor" aria-pressed="true">Office</button>
+      <button id="view-company" aria-controls="business" aria-pressed="false">Company</button>
+    </nav>
+    <div id="notice" role="status"></div>
+    <div id="business" hidden></div>
+    <div id="office-floor">
+    <nav class="toolbelt" aria-label="Team operations">
+      <button id="new-goal" class="primary">Plan a goal</button>
+      <button id="decisions">Decision center</button>
+      <button id="team-builder">Team builder</button>
+      <button id="activity">Team activity</button>
+      <button id="profiles">People</button>
+      <button id="library">Role guides</button>
+      <button id="routines">Daily routines</button>
+      <button id="workflows" hidden>Event rules</button>
+    </nav>
+    <div class="studio">
+      <div class="room">
+        <canvas id="floor" width="480" height="320" aria-label="Animated team floor"></canvas>
+        <div id="pins" aria-label="Select a teammate"></div>
+      </div>
+      <section class="team">
+        <div class="bar"><h2>Team</h2><button id="previous" aria-label="Previous room">←</button>
+          <span id="room-number"></span><button id="next" aria-label="Next room">→</button></div>
+        <div id="roster"></div>
+        <p id="team-help">Choose a teammate to see their task or assign work.</p>
+      </section>
+    </div>
+    <nav id="district" aria-label="Company rooms"></nav>
+    <details id="attention">
+      <summary><span>Needs attention</span><span id="counts"></span></summary>
+      <ul id="issues"></ul>
+    </details>
+    <div class="bar heading">
+      <h2>Tasks</h2>
+      <button id="board-toggle" aria-pressed="false">Board</button>
+      <select aria-label="Filter by project" id="project-filter"></select>
+      <button class="primary" id="new-task"><span aria-hidden="true">＋</span> New task</button>
+    </div>
+    <div id="board" aria-label="Task board" role="group" hidden></div>
+    <div class="columns">
+      <div id="tasks" aria-label="Task list" role="group"></div>
+      <section id="detail" tabindex="-1" aria-labelledby="task-title">
+        <div class="bar">
+          <span id="status" class="badge"></span>
+          <button id="change"></button>
+        </div>
+        <h2 id="task-title"></h2>
+        <div id="task-project"></div>
+        <div id="assignee"></div>
+        <p id="criteria"></p>
+        <section id="goal-tools" hidden aria-label="Goal coordination">
+          <p id="stage-info"></p>
+          <div class="row-actions">
+            <button id="stage" class="primary">Preview autopilot</button>
+            <button id="stage-pause">Pause stage</button>
+            <button id="stage-resume">Review and resume</button>
+          </div>
+          <div id="reference" hidden>
+            <label for="source-task">Include one accepted reply</label>
+            <select id="source-task"></select>
+            <button id="handoff">Preview handoff</button>
+          </div>
+        </section>
+        <button id="documents" hidden>Select approved text</button>
+        <p id="document-attached" hidden>Accepted document text selected. Review the full request before delivery.</p>
+        <div id="request">
+          <h3>Request a draft</h3>
+          <p>Review the exact request before sending. Check it for private information.</p>
+          <label for="provider">Client</label>
+          <select id="provider">
+            <option value="openbot">OpenBot Desktop</option>
+            <option value="codex">Codex CLI</option>
+            <option value="chat">Codex chat</option>
+          </select>
+          <p id="guidance"></p>
+          <button id="discover">Load agents</button>
+          <div id="agents" hidden>
+            <label for="agent">OpenBot agent</label>
+            <select id="agent"></select>
+          </div>
+          <button id="review-send" class="primary">Review request</button>
+        </div>
+        <div id="draft">
+          <h3>Draft request</h3>
+          <p id="receipt"></p>
+          <button id="reveal">Show reply</button>
+          <div id="reply" hidden>
+            <p>Untrusted draft. Check the content before using it.</p>
+            <div id="answer" dir="auto"></div>
+            <div id="decision" hidden>
+              <p>Review this draft only. Project files and official tasks will stay unchanged.</p>
+              <button id="accept" class="primary">Accept draft</button>
+              <div id="correction">
+                <label for="feedback">What needs to change?</label>
+                <p>If the combined text exceeds 600 characters, your feedback replaces the request. Check the preview.</p>
+                <input id="feedback" autocomplete="off" maxlength="600">
+                <button id="return">Prepare correction</button>
+              </div>
+              <p id="escalate">Correction used. Accept or pause for a decision.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    </div>
+    <footer id="revision"></footer>
+  </div>
+</main>
+<dialog id="create" aria-labelledby="create-title">
+  <h2 id="create-title">New task</h2>
+  <form id="create-form">
+    <label for="title">Task title</label>
+    <input id="title" type="text" required maxlength="600" autocomplete="off" autofocus>
+    <label for="project">Project</label>
+    <select id="project" required></select>
+    <label for="role">Assign to</label>
+    <select id="role" required></select>
+    <div class="error" role="alert"></div>
+    <div class="actions">
+      <button type="button" class="cancel">Cancel</button>
+      <button class="primary" id="review-create">Review task</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="observation-panel" class="panel operations" aria-labelledby="observation-title">
+  <div class="bar"><h2 id="observation-title">Record activity</h2><button class="cancel">Close</button></div>
+  <p>Report an actual result. Keep names and contact details out of the journal.</p>
+  <form id="observation" autocomplete="off"></form>
+  <div class="error" role="alert"></div>
+</dialog>
+<dialog id="import-panel" class="panel operations" aria-labelledby="import-title">
+  <div class="bar"><h2 id="import-title">Import from an app</h2><button class="cancel">Close</button></div>
+  <p>Use a disposable company and one synthetic JSON file. Keep customer details out. Close older versions of ALVEO before importing.</p>
+  <form id="import-form" autocomplete="off"></form>
+  <div class="error" role="alert"></div>
+</dialog>
+<dialog id="company-panel" class="panel operations" aria-labelledby="company-heading">
+  <div class="bar"><h2 id="company-heading"></h2><button class="cancel">Close</button></div>
+  <div id="company-content"></div>
+  <form id="company-form" autocomplete="off"></form>
+  <div class="error" role="alert"></div>
+</dialog>
+<dialog id="document-panel" class="panel operations" aria-labelledby="document-title">
+  <div class="bar"><h2 id="document-title">Accepted text</h2><button class="cancel">Close</button></div>
+  <label for="document-options">Choose one short document in this project</label>
+  <select id="document-options"></select>
+  <button id="attach-text">Preview full request</button>
+  <div class="error" role="alert"></div>
+</dialog>
+<dialog id="activity-panel" class="panel" aria-labelledby="activity-title">
+  <div class="bar"><h2 id="activity-title">Team activity</h2><button class="cancel">Close</button></div>
+  <div class="activity-scope">
+    <div><label for="activity-project">Project</label><select id="activity-project"></select></div>
+    <div><label for="activity-employee">Employee</label><select id="activity-employee"></select></div>
+  </div>
+  <p>Office requests only. Select a reply or registered image to inspect it here.</p>
+  <div id="evidence" aria-live="polite" hidden></div>
+  <button id="hide-evidence" hidden>Hide preview</button>
+  <div class="error" role="alert"></div>
+  <h3>Requests and replies</h3><ul id="messages"></ul>
+  <h3>Registered files</h3><ul id="files"></ul>
+  <button id="activity-create" class="primary">New task</button>
+</dialog>
+<dialog id="planner" class="panel" aria-labelledby="planner-title">
+  <div class="bar"><h2 id="planner-title">Plan a goal</h2><button class="cancel">Close</button></div>
+  <p>Preview a local plan for the available team. Nothing will be sent.</p>
+  <form id="goal-form">
+    <label for="goal-title">What should the team achieve?</label>
+    <input id="goal-title" required maxlength="460" autocomplete="off" autofocus>
+    <label for="due">Target date (optional)</label><input id="due" type="date">
+    <button id="goal-preview" class="primary">Preview plan</button>
+  </form>
+  <p class="error" role="alert"></p>
+</dialog>
+<dialog id="people-panel" class="panel" aria-labelledby="people-panel-title">
+  <div class="bar"><h2 id="people-panel-title">People</h2><button class="cancel">Close</button></div>
+  <label for="person">Employee</label><select id="person"></select>
+  <label for="scope-project">Project</label><select id="scope-project"></select>
+  <div class="bar"><canvas id="portrait" width="7" height="7" aria-hidden="true"></canvas>
+    <h3 id="profile-name"></h3></div>
+  <p id="training"></p><div id="practice"></div>
+  <p id="performance"></p><ol id="history"></ol>
+  <h3>Private notes</h3><ul id="notes"></ul>
+  <p>Only in this project. Notes stay out of agent messages.</p>
+  <label for="kind">Note type</label>
+  <select id="kind"><option value="preference">Preference</option><option value="decision">Decision</option></select>
+  <label for="memo">Note</label><input id="memo" maxlength="600" autocomplete="off">
+  <button id="save-memo" class="primary">Review note</button>
+  <p class="error" role="alert"></p>
+</dialog>
+<dialog id="playbooks" class="panel" aria-labelledby="playbooks-title">
+  <div class="bar"><h2 id="playbooks-title">Role guides</h2><button class="cancel">Close</button></div>
+  <p>These are suggested practices. No tools or permissions are added.</p>
+  <label for="sector">Team</label><select id="sector"></select>
+  <label for="profession">Profession</label><select id="profession"></select>
+  <div id="guides"></div>
+  <p class="error" role="alert"></p>
+</dialog>
+<dialog id="inbox-panel" class="panel operations" aria-labelledby="inbox-title">
+  <div class="bar"><h2 id="inbox-title">Decision center</h2><button class="cancel">Close</button></div>
+  <p>Only local questions can be answered here. Open a task to inspect its evidence.</p>
+  <ul id="inbox"></ul>
+  <p class="error" role="alert"></p>
+</dialog>
+<dialog id="builder-panel" class="panel operations" aria-labelledby="builder-title">
+  <div class="bar"><h2 id="builder-title">Team builder</h2><button class="cancel">Close</button></div>
+  <p>Describe the work to see who can help and which roles are missing.</p>
+  <form id="advice-form">
+    <label for="brief">Brief</label>
+    <input id="brief" required maxlength="600" autocomplete="off" autofocus>
+    <button id="advice" class="primary">Suggest a team</button>
+  </form>
+  <div aria-live="polite">
+    <h3 id="team-fit"></h3>
+    <ul id="recommendations"></ul>
+  </div>
+  <button id="staff" class="primary" hidden>Review missing roles</button>
+  <p class="error" role="alert"></p>
+</dialog>
+<dialog id="workflow-panel" class="panel operations" aria-labelledby="workflow-title">
+  <div class="bar"><h2 id="workflow-title">Event rules</h2><button class="cancel">Close</button></div>
+  <p id="event-kind"></p>
+  <ul id="rules"></ul>
+  <form id="event-form">
+    <h3>Record an event</h3>
+    <p>Use a unique ID for each event. Only confirmed matches create local tasks.</p>
+    <div class="activity-scope">
+      <div><label for="event-id">Event ID</label><input id="event-id" required maxlength="600" autocomplete="off"></div>
+      <div><label for="event-text">Event text</label><input id="event-text" required maxlength="600" autocomplete="off"></div>
+    </div>
+    <button id="rule-event" class="primary">Preview tasks</button>
+  </form>
+  <form id="rule-form">
+    <h3>New rule</h3>
+    <div class="activity-scope">
+      <div><label for="rule-condition">When the text contains</label>
+        <input id="rule-condition" required maxlength="600" autocomplete="off"></div>
+      <div><label for="rule-role">Rule owner</label><select id="rule-role" required></select></div>
+    </div>
+    <label for="rule-title">Draft to create</label><input id="rule-title" required maxlength="600" autocomplete="off">
+    <button id="rule-create" class="primary">Review rule</button>
+  </form>
+  <p class="error" role="alert"></p>
+</dialog>
+<dialog id="routine" class="panel" aria-labelledby="routine-title">
+  <div class="bar"><h2 id="routine-title">Daily routines</h2><button class="cancel">Close</button></div>
+  <p>Review due work here when you return. No background service or automatic sends.</p>
+  <ul id="cycles"></ul><button id="tick">Review due tasks</button>
+  <form id="cycle-form">
+    <div id="suggestions"><label for="preset">Start from a template</label><select id="preset"></select></div>
+    <label for="repeat-title">Daily task</label><input id="repeat-title" required maxlength="450" autocomplete="off">
+    <label for="repeat-role">Employee</label><select id="repeat-role" required></select>
+    <label for="start-date">Starting on</label><input type="date" id="start-date" required>
+    <label for="clock">Time</label><input type="time" id="clock" required>
+    <label for="zone">Time zone</label><input id="zone" required maxlength="80">
+    <label for="automation">Create local tasks</label>
+    <select id="automation">
+      <option value="manual">After I review due tasks</option>
+      <option value="auto">When due while Office is open</option>
+    </select>
+    <button id="schedule" class="primary">Review routine</button>
+  </form>
+  <p class="error" role="alert"></p>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <h2 id="confirm-title"></h2>
+  <p id="review-version"></p>
+  <div id="import-impact" tabindex="-1"></div>
+  <div id="exact" dir="auto"></div>
+  <dl id="review"></dl>
+  <p id="scope"></p>
+  <div class="error" role="alert"></div>
+  <div class="actions">
+    <button class="cancel" autofocus>Cancel</button>
+    <button id="approve" class="primary"></button>
+  </div>
+</dialog>
+</body>
+</html>

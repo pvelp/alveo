@@ -222,6 +222,31 @@ def test_managed_rechecks_exactly_four_signed_observations(
     assert verified == (set() if drift else names)
 
 
+def test_company_browser_checks_require_chromium_but_local_checks_remain_in_core(collection):
+    from alveo.quality.profiles import exclusion_reason
+    from alveo.quality.scenarios import JOURNEYS
+
+    prefix = "tests/test_business_browser.py::"
+    browser = {
+        prefix + "test_company_browser",
+        prefix + "test_library_navigation_rechecks_latest_revision",
+        "tests/test_application_browser.py::test_application_browser",
+    }
+    local = {n for n in collection if n.startswith("tests/test_daily_brief.py::")}
+    for kind in ("export", "metrics", "import", "delivery"):
+        filename = f"tests/test_application_{kind}.py"
+        checks = {n for n in collection if n.startswith(filename + "::")}
+        assert checks and filename in JOURNEYS[5]
+        local.update(checks)
+    assert browser <= collection and local
+    for native in (True, False):
+        for node in browser:
+            assert exclusion_reason(node, native=native) == "Local Chromium installation"
+            assert exclusion_reason(node + "[local-contract]", native=native) is None
+        assert not any(exclusion_reason(node, native=native) for node in local)
+        assert exclusion_reason(prefix + "test_local_contract", native=native) is None
+
+
 def test_external_execution_is_explicit_and_never_waives_previews(collection):
     from alveo.quality.profiles import exclusion_reason
 
@@ -338,3 +363,36 @@ def test_journey_cannot_pass_with_an_unobserved_delivery_or_review():
             report = summarize(journey, remaining, before="a" * 64, after="a" * 64)
             assert report.missing == (file,)
             assert report.local == "not-run"
+
+
+def test_core_keeps_local_work_and_separates_only_chromium():
+    from alveo.quality.profiles import exclusion_reason
+    from alveo.quality.scenarios import JOURNEYS
+
+    for name, case in (
+        ("live_browser", "live_browser"),
+        ("business_browser", "company_browser"),
+        ("operations_browser", "operations_browser"),
+        ("universal_office", "office_browser"),
+    ):
+        node = f"tests/test_{name}.py::test_{case}"
+        assert exclusion_reason(node, native=False) == "Local Chromium installation"
+        assert not exclusion_reason(node + "_preview", native=False)
+    assert "tests/test_universal_start.py" in JOURNEYS[1]
+    assert "tests/acceptance/test_start_installed.py" in JOURNEYS[1]
+    assert "tests/test_universal_office.py" in JOURNEYS[5]
+
+
+def test_release_fingerprint_binds_the_application_contract_and_executable_producer(monkeypatch):
+    from alveo.quality import scenarios
+
+    selected = set()
+
+    def capture(root, paths):
+        selected.update(paths)
+        return "f" * 64
+
+    monkeypatch.setattr(scenarios, "fingerprint", capture)
+    scenarios.candidate_digest(ROOT)
+    for name in ("application-export.md", "example_export.py"):
+        assert "specs/037-business-portfolio/contracts/" + name in selected

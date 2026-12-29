@@ -43,6 +43,22 @@ def office(
 ) -> None:
     """Explore a snapshot of your project team in a pixel-art office."""
     if (
+        store is None
+        and not any((demo, watch, snapshot, measurements, feature))
+        and output.suffix.lower() == ".html"
+    ):
+        from alveo.bootstrap.universal import workspace
+
+        try:
+            view = workspace(root, {"action": "office-view"}, optional=True)
+            if view:
+                with _new(output) as stream:
+                    stream.write(view["result"]["html"])
+                typer.echo(f"Private workspace snapshot: {output}")
+                return
+        except (ValueError, OSError) as exc:
+            fail(exc)
+    if (
         demo == (store is not None)
         or (demo and feature is not None)
         or output.suffix.lower() != ".html"

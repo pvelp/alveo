@@ -117,6 +117,21 @@ def _roster(
         command.projectId != board.project or command.coordinator != board.coordinator
     ):
         raise ValueError("Resume from the original Codex project and coordinating chat.")
+    from alveo.orchestration.batch_journal import BatchJournal
+
+    # A portable view talks to a Desktop employee. It must not be recruited
+    # again as an independent local author or reviewer.
+    portable = BatchJournal(log.project.root, log.location[0], bridge=True).roster_snapshot()
+    if portable.host:
+        reserved_threads = {v.thread for v in portable.views.values()}
+        reserved_roles = {v.role for v in portable.views.values()}
+        if (
+            None in reserved_threads
+            or portable.host[1:] != (command.projectId, command.coordinator)
+            or any(t.id in reserved_threads for t in command.attach.values())
+            or (set(command.roles) - board.members.keys()) & reserved_roles
+        ):
+            raise ValueError("Reuse the original OpenBot views and coordinator.")
     chosen = set(command.roles)
     manifest, _, _ = registered_manifest(log.project.root)
     template = _packaged_team(load_builtin_catalog(), manifest.team.template or SOFTWARE_STARTER)
@@ -129,7 +144,7 @@ def _roster(
         or not chosen.issubset(roles)
         or chosen & leads
         or not command.attach.keys() <= chosen
-        or len(chosen | board.members.keys()) + 1
+        or len(chosen | board.members.keys()) + len(portable.views) + 1
         > min(maximum, manifest.team.max_total_agents or maximum)
     ):
         raise ValueError(
@@ -638,7 +653,7 @@ def _assign(
     return claim, calls
 
 
-def _matching_job(board: Board, token: str, th: Thread) -> Pending:
+def _matching_job(log: ChatLog, board: Board, token: str, th: Thread) -> Pending:
     job = board.pending.get(token)
     if (th.id == board.coordinator and (not job or not board.local_author(job))) or (
         th.id,
@@ -649,6 +664,12 @@ def _matching_job(board: Board, token: str, th: Thread) -> Pending:
         raise ValueError("The thread or turn does not match the outstanding operation.")
     if board.running.get(job.token, th.turn) != th.turn:
         raise ValueError("The operation belongs to another turn.")
+    if job.task is None:
+        from alveo.orchestration.batch_journal import BatchJournal
+
+        portable = BatchJournal(log.project.root, log.location[0], bridge=True).roster_snapshot()
+        if any(view.thread == th.id for view in portable.views.values()):
+            raise ValueError("The chat is already an OpenBot view.")
     if job.task is None and (
         th.id in board.members.values()
         or any(p.thread == th.id and p.token != job.token for p in board.pending.values())
@@ -675,7 +696,7 @@ def _resolve(log: ChatLog, board: Board, command: Resolve) -> Report:
     if not terminal or terminal.status != "idle":
         raise ValueError("Verify the terminal host turn.")
     _check_thread(log, board.project, terminal)
-    _matching_job(board, job.token, terminal)
+    _matching_job(log, board, job.token, terminal)
     expected = "interrupted" if command.outcome == "cancelled" else "failed"
     invalid_reply = (
         command.outcome == "failed"
@@ -709,7 +730,7 @@ def _observe(log: ChatLog, store: Path, board: Board, command: Observe) -> dict[
         if board.activity.get(th.id) != th.turn:
             log.append(Activity(thread=th.id, turn=th.turn).model_dump(mode="json"))
         return {"state": "unmatched", "accepted": False}
-    job = _matching_job(board, command.token, th)
+    job = _matching_job(log, board, command.token, th)
     if th.status == "active":
         if command.reply is not None:
             raise ValueError("Wait for a final answer.")

@@ -89,3 +89,20 @@ The [constitution](../../.specify/memory/constitution.md) and [ADR-027](../../do
 apply. The base release targets macOS ARM64 and Linux ARM64 and x86-64.
 Optional providers retain their existing qualification tasks. The PyPI pause
 remains in force. Any new authority requires a separate owner decision.
+
+### Approved 1.0 Core scope
+
+Under [ADR-099](../../docs/project/adr.md#adr-099--one-core-distribution-for-individual-projects-teams-and-companies)
+FR-017-006 applies to individual, team and company operation with one local
+owner. A valid project must resume without disclosing unrelated reports.
+An identity mismatch or stale handoff blocks the affected action. Archived
+team links must remain explainable. The owner deferred the comparative
+study and independent user beta for this release. Record those outcomes
+as unavailable under SC-017-005 and SC-017-006. No independent security,
+platform, regression, evidence or publication control is waived.
+
+The revised local 1.0 candidate includes the selected JSON export in
+[037/US6](../037-business-portfolio/spec.md#us6--fr-037-06--connect-reported-outcomes).
+Require explicit confirmation, duplicate protection, corrections and
+withdrawal through the same local transaction in Office and chat. Verify
+on disposable companies only. No account or real-data access is implied.

@@ -7,8 +7,13 @@ steps:
       raw = os.environ.get("ALVEO_STATUS_JSON", "")
       if len(os.fsencode(raw)) > 512:
           raise SystemExit(1)
+      def unique(pairs):
+          fields = dict(pairs)
+          if len(fields) != len(pairs):
+              raise ValueError
+          return fields
       try:
-          state = json.loads(raw)
+          state = json.loads(raw, object_pairs_hook=unique)
       except ValueError:
           raise SystemExit(1) from None
       if type(state) is not dict or set(state) != {"completed", "open"}:

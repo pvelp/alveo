@@ -14,6 +14,7 @@ from alveo.bootstrap.start_team import _binding
 
 if TYPE_CHECKING:
     from alveo.orchestration.chat_events import ChatLog
+    from alveo.orchestration.chat_protocol import Board
 
 
 _STATES = set(
@@ -272,7 +273,7 @@ def render(data: dict[str, Any]) -> str:
     page = resources.joinpath("office.html").read_text(encoding="utf-8")
     script = "\n".join(
         resources.joinpath(name).read_text(encoding="utf-8")
-        for name in ("isometric.js", "dashboard.js", "office.js")
+        for name in ("isometric.js", "pixel_room.js", "dashboard.js", "office.js")
     )
     script = script.replace("/*GUIDANCE*/", json.dumps(CHECK_GUIDANCE)).replace(
         "/*ACTIONS*/", json.dumps(_ACTIONS)
@@ -282,15 +283,48 @@ def render(data: dict[str, Any]) -> str:
     )
 
 
+def board_view(
+    log: "ChatLog", board: "Board", store: Path, watch: bool = False, feature: str | None = None
+) -> dict[str, Any]:
+    """Project one locked roster and its work together for either Office."""
+    from alveo.orchestration.chat_context import Context
+    from alveo.orchestration.coordinator import _decision, _next, _planning, _recorded
+    from alveo.orchestration.office_requests import chat_pins
+
+    data = board.status()
+    context = Context()
+    text_work: list[dict[str, object]] = []
+    report = _recorded(log, store, board, context, text_work=text_work)
+    data["text_work"] = text_work
+    data["code"] = {i: {**row, "next": row["state"]} for i, row in enumerate(report["delivery"])}
+    current = project(data, report["context_health"])
+    current["timeline"] = timeline(_history(log))
+    current["checks"] = {
+        row["role"]: report["context_checks"][row["role"]]["reason"]
+        for row in current["people"]
+        if row["role"] in report["context_checks"]
+    }
+    current["decisions"] = _decisions(report, feature)
+    if watch:
+        current["chat"] = chat_pins(log, board, report, text_work)
+    if feature is not None:
+        report.update(_planning(log, store, board, feature, report, office=True))
+        current["queue"] = report["queue"]
+        if board.coordinator and not current["decisions"]:
+            report["next"] = {"action": _next(report)}
+            decision = _decision(report)
+            action = decision["action"]
+            if decision["owner_required"] and action in _ACTIONS:
+                current["decisions"].append({"role": "coordinator", "task": "", "action": action})
+    return current
+
+
 def snapshots(
     root: Path, store: Path, watch: bool = False, *, feature: str | None = None
 ) -> Iterator[dict[str, Any]]:
     """Refresh state under the same journal lock as team resume."""
-    from alveo.orchestration.chat_context import Context
     from alveo.orchestration.chat_delivery import replay
     from alveo.orchestration.chat_events import chat_history
-    from alveo.orchestration.coordinator import _decision, _next, _planning, _recorded
-    from alveo.orchestration.office_requests import chat_pins
 
     binding = None
     while True:
@@ -299,35 +333,7 @@ def snapshots(
                 raise ValueError("Check the original journal.")
             binding = log.binding
             board = replay(log)
-            data = board.status()
-            context = Context()
-            text_work: list[dict[str, object]] = []
-            report = _recorded(log, store, board, context, text_work=text_work)
-            data["text_work"] = text_work
-            data["code"] = {
-                i: {**row, "next": row["state"]} for i, row in enumerate(report["delivery"])
-            }
-            current = project(data, report["context_health"])
-            current["timeline"] = timeline(_history(log))
-            current["checks"] = {
-                row["role"]: report["context_checks"][row["role"]]["reason"]
-                for row in current["people"]
-                if row["role"] in report["context_checks"]
-            }
-            current["decisions"] = _decisions(report, feature)
-            if watch:
-                current["chat"] = chat_pins(log, board, report, text_work)
-            if feature is not None:
-                report.update(_planning(log, store, board, feature, report, office=True))
-                current["queue"] = report["queue"]
-                if board.coordinator and not current["decisions"]:
-                    report["next"] = {"action": _next(report)}
-                    decision = _decision(report)
-                    action = decision["action"]
-                    if decision["owner_required"] and action in _ACTIONS:
-                        current["decisions"].append(
-                            {"role": "coordinator", "task": "", "action": action}
-                        )
+            current = board_view(log, board, store, watch, feature)
         yield current
         if not watch:
             return

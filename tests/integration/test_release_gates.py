@@ -386,6 +386,8 @@ def core_plan(candidate):
         "specs/014-universal-integration/measurements.md",
         "specs/014-universal-integration/evidence/startup.json",
         "specs/014-universal-integration/evidence/startup-default.json",
+        "specs/037-business-portfolio/contracts/application-export.md",
+        "specs/037-business-portfolio/contracts/example_export.py",
     ):
         file = root / path
         file.parent.mkdir(exist_ok=True, parents=True)
@@ -482,6 +484,23 @@ def test_core_client_changes_invalidate_candidate_but_local_config_is_private(co
             assert candidate_digest(root) != before, path
             path.write_text("test")
     assert candidate_digest(root) == before
+
+
+@pytest.mark.parametrize("filename", ["application-export.md", "example_export.py"])
+def test_core_binds_the_application_contract_and_example(core_plan, filename):
+    from alveo.quality.scenarios import candidate_digest
+
+    policy, _, root = core_plan
+    before = policy["candidate_sha256"]
+    path = root / "specs/037-business-portfolio/contracts" / filename
+    original = path.read_bytes()
+    path.write_bytes(original + b"\n")
+    assert candidate_digest(root) != before
+    path.write_bytes(original)
+    assert candidate_digest(root) == before
+    path.unlink()
+    with pytest.raises(FileNotFoundError):
+        candidate_digest(root)
 
 
 def test_core_does_not_authorize_managed_or_full_release(core_plan):

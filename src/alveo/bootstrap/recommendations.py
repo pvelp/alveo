@@ -2,9 +2,7 @@
 
 from typing import Literal
 
-from alveo.bootstrap.team import SOFTWARE_STARTER, software_starter
 from alveo.config import BootstrapManifest
-from alveo.registry.superpowers import verified_superpowers_pins
 
 Focus = Literal["general", "web", "api", "bugfix", "review"]
 
@@ -36,6 +34,9 @@ _TARGETS = {
 
 def recommend(manifest: BootstrapManifest, focus: Focus) -> dict[str, object]:
     """Suggest team members and verified procedures without changing the registration."""
+    from alveo.bootstrap.team import SOFTWARE_STARTER, software_starter
+    from alveo.registry.superpowers import verified_superpowers_pins
+
     roles: list[str] = []
     if manifest.team.mode != "solo" and manifest.team.template == SOFTWARE_STARTER:
         members = {member.id for member in software_starter().members}

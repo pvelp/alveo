@@ -149,3 +149,40 @@ def web(
         fail(exc)
     except OSError:
         fail(ValueError("Check the private team journal and local Docker installation."))
+
+
+def bridge(
+    store: Annotated[Path | None, typer.Option(help="Original private project journal.")] = None,
+    root: ProjectRoot = Path("."),
+    approve_plan: Annotated[str | None, typer.Option(help="Confirm the exact preview.")] = None,
+    status: Annotated[
+        bool, typer.Option("--status", help="Read local employee bindings only.")
+    ] = False,
+) -> None:
+    """Reuse OpenBot employees from Codex project chats via the ALVEO Skill."""
+    from alveo.bootstrap.discovery import _root_path
+    from alveo.bootstrap.start_environment import default_store
+    from alveo.orchestration.portable_team import bridge as dispatch
+    from alveo.orchestration.portable_team import inspect_team
+
+    try:
+        if store is None:
+            store = default_store(_root_path(root))
+        if not store.exists():
+            raise ValueError("Locate the original project journal or complete ALVEO setup first.")
+        if status:
+            if approve_plan is not None:
+                raise ValueError("Status is local and takes no approval.")
+            emit(inspect_team(root, store))
+        else:
+            if sys.stdin.isatty():
+                raise ValueError("Use the ALVEO Skill or supply bridge JSON on stdin.")
+            emit(dispatch(root, store, _decode(sys.stdin.buffer.read(_LIMIT + 1)), approve_plan))
+    except (ValidationError, UnicodeError, json.JSONDecodeError, RecursionError, TypeError):
+        fail(
+            ValueError("Invalid bridge JSON. Verify the operation and original host observations.")
+        )
+    except (OSError, sqlite3.Error):
+        fail(ValueError("Check the original journal and Desktop. Reconcile before sending."))
+    except ValueError as exc:
+        fail(exc)

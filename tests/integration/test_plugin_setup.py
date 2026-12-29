@@ -1,5 +1,6 @@
 """Offline installer boundary tests. The native host has a separate macOS probe."""
 
+import platform
 import runpy
 import shutil
 import subprocess
@@ -149,17 +150,158 @@ def test_interrupted_registration_reconciles_before_retry(setup, capsys):
     assert writes[2:] == [("add", "alveo@alveo-local")]
 
 
-def test_wrong_client_stops_before_plugin_access(monkeypatch, tmp_path):
+@pytest.mark.parametrize(
+    "reported",
+    [
+        b"codex-cli 0.46.0",
+        b"codex-cli 0.180.0-alpha.5.10",
+        b"codex-cli 0.180.0-alpha.5",
+        b"codex-cli 0.180.0",
+        b"codex-cli 0.175.00",
+        b"codex-cli 0.175.0\nextra",
+    ],
+)
+def test_wrong_client_stops_before_plugin_access(monkeypatch, tmp_path, reported):
     run = runpy.run_path(str(SCRIPT))["run"]
     calls = []
 
     def version(command, **kwargs):
         calls.append(command)
         assert kwargs["env"]["CODEX_HOME"] == str(tmp_path.resolve())
-        return subprocess.CompletedProcess(command, 0, stdout=b"codex-cli 0.46.0")
+        return subprocess.CompletedProcess(command, 0, stdout=reported)
 
     monkeypatch.setenv("CODEX_HOME", str(tmp_path))
     monkeypatch.setattr(subprocess, "run", version)
     with pytest.raises(ValueError, match="0.175.0"):
         run("install", ["codex"])
     assert calls == [["codex", "--version"]]
+
+
+@pytest.mark.parametrize("reported", ["0.175.0", "0.180.0-alpha.5.1"])
+def test_exact_discovery_versions_share_the_read_only_preview(monkeypatch, tmp_path, reported):
+    run = runpy.run_path(str(SCRIPT))["run"]
+    calls = []
+
+    def invoke(command, **kwargs):
+        calls.append(command[1:])
+        assert kwargs["env"]["CODEX_HOME"] == str(tmp_path.resolve())
+        output = {
+            ("--version",): f"codex-cli {reported}\n".encode(),
+            ("plugin", "marketplace", "list", "--json"): b'{"marketplaces":[]}',
+            ("plugin", "list", "--json"): b'{"installed":[]}',
+        }[tuple(command[1:])]
+        return subprocess.CompletedProcess(command, 0, stdout=output)
+
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path))
+    monkeypatch.setattr(subprocess, "run", invoke)
+    assert "Ready to install" in run("preview", ["/explicit/tool"])
+    assert calls == [
+        ["--version"],
+        ["plugin", "marketplace", "list", "--json"],
+        ["plugin", "list", "--json"],
+    ]
+    assert not list(tmp_path.iterdir())
+
+
+def test_explicit_chatgpt_target_is_exclusive_with_a_client_path(tmp_path):
+    result = subprocess.run(
+        [sys.executable, "-I", SCRIPT, "--chatgpt", "--codex", "/bin/false"],
+        cwd=tmp_path,
+        env={"HOME": str(tmp_path), "PATH": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 2 and "not allowed with argument" in result.stderr
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("kind", ["missing", "link", "replaced", "unsigned", "expected", "intel"])
+def test_verify_selected_desktop_client_before_invoking(kind, tmp_path, monkeypatch):
+    import hashlib
+
+    target = runpy.run_path(str(SCRIPT))["chatgpt_binary"]
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(platform, "machine", lambda: "x86_64" if kind == "intel" else "arm64")
+    binary = tmp_path.resolve() / "client"
+    contents = b"local-test-data"
+    expected = hashlib.sha256(contents).hexdigest()
+    if kind == "link":
+        sibling = binary.with_name("other")
+        sibling.write_bytes(contents)
+        sibling.chmod(0o700)
+        binary.symlink_to(sibling)
+    elif kind != "missing":
+        binary.write_bytes(contents if kind != "replaced" else b"different")
+        binary.chmod(0o700)
+    monkeypatch.setitem(target.__globals__, "CHATGPT_BINARY", binary)
+    monkeypatch.setitem(target.__globals__, "CHATGPT_SHA256", expected)
+    verified = []
+
+    def invoke(command, **kwargs):
+        assert [str(i) for i in command] == [
+            "/usr/bin/codesign",
+            "--verify",
+            "--strict",
+            str(binary),
+        ]
+        assert kwargs["check"] and kwargs["timeout"] <= 20
+        verified.append(True)
+        if kind == "unsigned":
+            raise subprocess.CalledProcessError(1, command)
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(subprocess, "run", invoke)
+    if kind == "expected":
+        assert Path(target()[0]) == binary
+    else:
+        with pytest.raises((ValueError, subprocess.CalledProcessError)):
+            target()
+    assert verified == ([True] if kind in ("unsigned", "expected") else [])
+
+
+@pytest.mark.parametrize("when", ["signature", "older", "list", "registration"])
+def test_selected_bundle_update_never_switches_to_a_different_client(tmp_path, monkeypatch, when):
+    import hashlib
+
+    main = runpy.run_path(str(SCRIPT))["main"]
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(platform, "machine", lambda: "arm64")
+    monkeypatch.setattr(sys, "argv", ["setup.py", "--chatgpt", "--install"])
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path))
+    binary = tmp_path.resolve() / "client"
+    contents = b"local-test-data"
+    binary.write_bytes(contents)
+    binary.chmod(0o700)
+    monkeypatch.setitem(main.__globals__, "CHATGPT_BINARY", binary)
+    monkeypatch.setitem(main.__globals__, "CHATGPT_SHA256", hashlib.sha256(contents).hexdigest())
+    calls = []
+
+    def replace():
+        updated = binary.with_name("new-client")
+        updated.write_bytes(contents)
+        updated.chmod(0o700)
+        updated.replace(binary)
+
+    def invoke(command, **kwargs):
+        if command[0] == "/usr/bin/codesign":
+            if when == "signature":
+                replace()
+            return subprocess.CompletedProcess(command, 0)
+        calls.append(command[1:])
+        if command[1] == "--version":
+            if when == "list":
+                replace()
+            answer = b"codex-cli 0.175.0" if when == "older" else b"codex-cli 0.180.0-alpha.5.1"
+        elif command[2] == "marketplace" and command[3] == "list":
+            if when == "registration":
+                replace()
+            answer = b'{"marketplaces":[]}'
+        else:
+            pytest.fail("A changed bundle must not be used by a later command")
+        return subprocess.CompletedProcess(command, 0, stdout=answer)
+
+    monkeypatch.setattr(subprocess, "run", invoke)
+    with pytest.raises(SystemExit):
+        main()
+    assert len(calls) == {"signature": 0, "older": 1, "list": 1, "registration": 2}[when]

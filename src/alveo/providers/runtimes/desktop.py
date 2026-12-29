@@ -28,10 +28,13 @@ from ._wire import _finite_float, _invalid_constant, _unique_keys
 _MACOS = sys.platform == "darwin"
 _CONTENTS = Path("/Applications/OpenBot.app/Contents")
 _LEGACY_CLI = "fec0f6403a367a8fff43825ae52945b2cc657265dbd3313e79f2392d88298bc9"
+_CLI_095 = "b7322049a76f0232b42da45eb2575c491be869417e808e2f04db93f32b6332fd"
 _CLI_SHA256 = {
     "0.88.0": _LEGACY_CLI,
     "0.89.0": _LEGACY_CLI,
     "0.92.0": "4c8339b3a8d34c50c62901e5cc72678a67caf57ffb2e3664095febeaae5c0abe",
+    "0.95.0": _CLI_095,
+    "0.96.5": _CLI_095,
 }
 _TIMEOUT = 5.0
 _ACTIVE = ("queued", "running")
@@ -100,7 +103,9 @@ def _private_file(directory: int, name: str) -> str:
 def _session() -> tuple[dict[str, str], str]:
     installation = probe()
     if not installation["supported"]:
-        raise ValueError("Install OpenBot Desktop 0.88.0, 0.89.0 or 0.92.0 on macOS.")
+        raise ValueError(
+            "Install OpenBot Desktop 0.88.0, 0.89.0, 0.92.0, 0.95.0 or 0.96.5 on macOS."
+        )
     try:
         home = _home()
         with ExitStack() as stack:
@@ -252,12 +257,16 @@ def _delivery(value: object, agent: str, version: str) -> dict[str, str]:
     if not isinstance(value, dict) or value.get("recipientAgentId", agent) != agent:
         raise ValueError(_INVALID)
     status = value.get("status")
-    # 0.92.0 can report a nonterminal transition before the turn starts running.
-    if version == "0.92.0" and status == "starting":
+    # Recent clients can report a nonterminal transition before the turn starts running.
+    if version in ("0.92.0", "0.95.0", "0.96.5") and status == "starting":
         status = "queued"
     if status not in _STATUSES:
         raise ValueError(_INVALID)
     return {"delivery_id": _identifier(value.get("id")), "status": status}
+
+
+class RejectedTextReply(ValueError):
+    """The exact receipt is complete but the reply failed text screening."""
 
 
 class Desktop:
@@ -334,8 +343,11 @@ class Desktop:
             if not isinstance(answer, str):
                 raise ValueError(_INVALID)
             if not code_reply:
-                if len(answer.encode()) > 8192:
-                    raise ValueError(_INVALID)
-                validate_task_text(answer)
+                try:
+                    if len(answer.encode()) > 8192:
+                        raise ValueError(_INVALID)
+                    validate_task_text(answer)
+                except ValueError:
+                    raise RejectedTextReply(_INVALID) from None
             result["answer"] = answer
         return result

@@ -4,7 +4,6 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Literal
 
-from alveo.bootstrap.project import compile_plan
 from alveo.config import BootstrapManifest
 from alveo.config.models import RuntimeId, SpecProviderId
 from alveo.domain.runtime import RuntimeMode
@@ -58,6 +57,8 @@ def draft_report(
 ) -> dict[str, object]:
     result: dict[str, object] = {"manifest": manifest.model_dump(mode="json", exclude_none=True)}
     if preview_root is not None:
+        from alveo.bootstrap.project import compile_plan
+
         result["preview"] = compile_plan(manifest, preview_root).to_dict()
     return result
 

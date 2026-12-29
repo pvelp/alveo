@@ -6,12 +6,13 @@ from typing import Any
 
 from alveo.bootstrap.project import _json_bytes
 from alveo.bootstrap.start_idea import Proposal
-from alveo.orchestration.batch_selection import dependency_groups, references
-from alveo.orchestration.coordinator_waves import forecast
-from alveo.providers.specs.speckit import _read_context
 
 
 def _feature(root: Path, limit: int) -> dict[str, Any]:
+    from alveo.orchestration.batch_selection import dependency_groups, references
+    from alveo.orchestration.coordinator_waves import forecast
+    from alveo.providers.specs.speckit import _read_context
+
     # Only the project marker may select a feature on first use. Never guess a directory.
     try:
         context, raw = _read_context(root, None)
