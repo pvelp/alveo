@@ -8,6 +8,54 @@ worker gates. The default text transport sends only the screened objective
 and fixed response instructions. It leaves code, role files, Skills, keys,
 outbox metadata and task status local.
 
+## Reuse OpenBot employees in Codex
+
+**Development build only.** Use the [matching local plugin](../integrations/README.md#one-time-local-installation-for-codex)
+in Codex and a [supported OpenBot Desktop](#openbot-desktop) on the same Mac.
+The employee stays in OpenBot. Each linked Codex chat displays that employee’s
+answers. The local project retains its registration, files and task list.
+
+1. Open the **original folder** in Codex. If the project has never used
+   ALVEO, review registration first, without creating native employee chats.
+   Use a software team with eligible worker roles. Keep the original private
+   journal. A copied folder or an empty replacement journal cannot restore
+   the links.
+2. In your project chat say **“ALVEO, reuse my existing OpenBot team in this
+   folder. Show me the employees and add only missing chats.”** The coordinator
+   checks the local record. For employees you have never linked, choose exact
+   IDs from the permitted Desktop agents. Names and a shared role can match
+   more than one person.
+3. Review the proposed roles, existing threads and new greetings together.
+   One approval reserves the links. Codex creates only missing chats.
+   For an existing thread, choose an unused idle conversation. A native
+   developer or reviewer cannot double as an OpenBot view.
+4. In a linked chat try **“ALVEO, ask this employee for a checklist for
+   reviewing a draft.”** Confirm the recipient and exact message separately.
+   Only use an isolated text-only employee with Local scripts enabled.
+   ALVEO checks the original receipt and attributes the reply. The result
+   is advice. No task is accepted, file edited or role granted by a reply.
+5. Next time, say **“ALVEO, continue this project.”** To check the links
+   directly, use **“ALVEO, show my OpenBot team.”** Recorded links remain
+   visible offline. New messages and pending replies need Desktop running.
+
+To inspect just the local record from the original directory, run
+`alveo team bridge --status`. Include `--store` with the original private
+directory if you used a custom one. This command never contacts Desktop.
+It reports recorded membership and pending work. Codex must still verify
+the actual local threads. Without project chat tools, stop at inspection.
+
+**Interrupted setup.** Ask the coordinator to reconcile the original
+greeting. If you have verified that a greeting never started, select a spare
+idle chat and approve only that missing link. If delivery is uncertain,
+check the original conversation in Desktop. Never send a second copy, reset
+the journal or create a substitute worker to get past a pending result.
+
+The bridge does not copy conversations, model settings, credentials or
+filesystem permissions. Both clients refer to the same local project.
+Opening its folder in Codex grants the OpenBot employee no repository
+access. Switching back to OpenBot means opening the original employee.
+Live verification in both clients is [tracked separately](../specs/031-portable-team/tasks.md).
+
 ## Inspect the clients
 
 ```sh
@@ -22,11 +70,13 @@ recipient. Select one of the following options.
 
 ### OpenBot Desktop
 
-Use [OpenBot Desktop 0.92.0](https://github.com/openbot-hub/openbot/tree/v0.92.0),
+Use [OpenBot Desktop 0.96.5](https://github.com/openbot-hub/openbot/tree/v0.96.5),
+[0.95.0](https://github.com/openbot-hub/openbot/tree/v0.95.0),
+[0.92.0](https://github.com/openbot-hub/openbot/tree/v0.92.0),
 [0.89.0](https://github.com/nightly-labs/openbot/tree/v0.89.0)
 or [0.88.0](https://github.com/nightly-labs/openbot/tree/v0.88.0)
 in its standard Applications location. Review the
-[separate license](https://github.com/openbot-hub/openbot/blob/v0.92.0/LICENSE)
+[separate license](https://github.com/openbot-hub/openbot/blob/v0.95.0/LICENSE)
 before use. The [CopilotKit observer](openbot-integration.md) has its own setup.
 
 Check that the intended Desktop app controls the local listener on a trusted
@@ -36,7 +86,7 @@ control the agent's other privileges. Use a dedicated test agent with no
 project mounts, tools or sensitive history. Check its model, account,
 retention and spending limits in the app. In that agent’s settings, open **Permissions → Local scripts**. Enable it
 only for the isolated agent. Other local software may then answer questions
-and approvals for that agent. Disable it after use. Then explicitly query the local agent list.
+and approvals for that agent. Query the local agent list explicitly. Disable Local scripts after use.
 
 ```sh
 alveo runtime clients --agents --json

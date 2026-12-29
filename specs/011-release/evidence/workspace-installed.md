@@ -135,3 +135,21 @@ of all six benchmark pairs. The retained median estimated input reduction
 was 46.82 percent under the same budget, using the UTF-8 byte estimator.
 It measures input selection only. An owner-approved live handoff for this
 exact candidate is still needed for T009.
+
+## Integrated local rehearsal on 2026-12-27
+
+This additional local verification concerns T009, with no change to vendor
+acceptance. On a disposable macOS ARM64 checkout, the test selection above
+was extended with `test_platform_and_canon.py`, `test_context_rot.py` and
+the entire signed exchange module. With the pinned Spec Kit 1.5.0 installed,
+56 tests passed. The unsigned rehearsal fingerprint
+`99434cf13e1d2e1014e7861424e787ed907a4f493663acf81eb6582ffbfc7467`
+matched before and after the selection. This is intermediate evidence
+before the profile correction.
+
+The clean installed interpreter also ran the six-preset context benchmark.
+Both methods preserved all 46 constraints with zero invalid citations and no
+model calls. Median reduction of estimated input was 46.82% against the
+same authorized complete documents, each read once with the same budget.
+No elapsed development time, provider usage, improvement in user outcomes
+or compatibility with an authenticated assistant was inferred.

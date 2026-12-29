@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       ready: ${{ steps.version.outputs.ready }}
+      manifest: ${{ steps.inventory.outputs.manifest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -36,6 +37,7 @@ jobs:
           version: '0.13.14'
           enable-cache: false
       - name: Build once and scan the exact Core inventory
+        id: inventory
         if: steps.version.outputs.ready == 'true'
         env:
           VERIFY_PYTHON: 3.13.18
@@ -56,6 +58,7 @@ jobs:
           )
           PATH="$RUNNER_TEMP:$PATH" sh scripts/scan_distribution.sh core
           sha256sum core/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+          echo "manifest=$(sha256sum core/SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: steps.version.outputs.ready == 'true'
         with:
@@ -106,9 +109,33 @@ jobs:
           name: core
           path: core
       - run: VERIFY_PYTHON=3.13.18 sh scripts/prepare_ci.sh --core
-      - run: |
+      - name: Verify the build manifest before installing the wheel and source archive
+        env:
+          CORE_MANIFEST: ${{ needs.build.outputs.manifest }}
+        run: |
           uv run --offline --no-sync python scripts/verify_distribution.py smoke core --core \
-            --constraints core/constraints.txt --require-wal > installation.jsonl
+            --manifest-sha256 "$CORE_MANIFEST" --constraints core/constraints.txt \
+            --require-wal > installation.jsonl
+      - name: Identify the release version
+        id: metadata
+        run: |
+          version=$(.venv/bin/python scripts/core_publication.py version)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Verify the upgrade from public beta.1 and restore its project history
+        if: steps.metadata.outputs.version == '1.0.0'
+        env:
+          CORE_MANIFEST: ${{ needs.build.outputs.manifest }}
+        run: |
+          beta="$RUNNER_TEMP/alveo_cli-0.1.0b1-py3-none-any.whl"
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 --max-time 120 \
+            https://github.com/pvelp/alveo/releases/download/v0.1.0-beta.1/alveo_cli-0.1.0b1-py3-none-any.whl -o "$beta"
+          bash scripts/verify_core_upgrade.sh "$beta" core "$CORE_MANIFEST" > upgrade.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.metadata.outputs.version == '1.0.0'
+        with:
+          name: upgrade-${{ matrix.host }}
+          path: upgrade.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: installation-${{ matrix.host }}

@@ -1,10 +1,14 @@
 # Team office
 
 Ask your coordinator to “show the office and tell me who is blocked”.
-The [Core alpha.4 wheel](../README.md#install-with-uv) includes the floor
-and task board. The 0.3 development build adds desk inspection, dashboards
-and optional live requests. To explore the demo before registering a
-team, choose a new private HTML filename and run
+In a registered project with the local development build, run
+`alveo office .` for the interactive view. Choose **Company** in a business
+workspace to see [team workload, cash flow, publishing activity and lead
+conversion](universal-projects.md#read-the-company-dashboard). Choose **Office**
+to return to the team floor. A software registration keeps its own workflow.
+
+To explore the standalone demo before registering a team, choose a new
+private HTML filename and run
 
 ```sh
 alveo team office --demo --output studio.html

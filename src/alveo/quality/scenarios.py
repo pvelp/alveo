@@ -27,10 +27,12 @@ JOURNEYS: dict[int, tuple[str, ...]] = {
         "integration",
         "uv_install install_skill doctor setup_parity setup_manifest project_lifecycle "
         "bootstrap_preimage package_commands package_recovery alveo_migration "
-        "start_interactive start_stack local_client start_workforce team_library chat_entry",
+        "start_interactive start_dispatch start_stack local_client start_workforce "
+        "team_library chat_entry",
     )
     + _cases("contract", "ai_bootstrap schema stack_advice")
-    + _cases("acceptance", "start_interactive_installed plugin_entry_installed"),
+    + _cases("acceptance", "start_installed start_interactive_installed plugin_entry_installed")
+    + ("tests/test_universal_start.py",),
     2: _cases(
         "integration",
         "attach_ownership canonical_adoption feature_context_isolation "
@@ -70,6 +72,25 @@ JOURNEYS: dict[int, tuple[str, ...]] = {
     + _cases(
         "contract/runtimes",
         "astro_scope astro_snapshot project_adapter project_checks project_scope",
+    )
+    + _cases("integration", "company_office company_journey workspace_integrity")
+    + tuple(
+        f"tests/test_{name}.py"
+        for name in (
+            "universal_office",
+            "company_intelligence",
+            "business_twin",
+            "company_replay",
+            "workforce",
+            "portfolio",
+            "business_reports",
+            "application_export",
+            "application_metrics",
+            "application_import",
+            "application_delivery",
+            "company_dashboard",
+            "daily_brief",
+        )
     ),
     6: _cases("integration", "solo_mode finance_csv finance_schedule finance_reporting")
     + _cases("unit", "finance_ledger"),
@@ -174,6 +195,8 @@ def candidate_digest(root: Path) -> str:
         "specs/014-universal-integration/measurements.md",
         "specs/014-universal-integration/evidence/startup.json",
         "specs/014-universal-integration/evidence/startup-default.json",
+        "specs/037-business-portfolio/contracts/application-export.md",
+        "specs/037-business-portfolio/contracts/example_export.py",
     }
     for metadata in ("CHANGELOG.md", ".release-please-manifest.json", "release-please-config.json"):
         if (root / metadata).exists() or (root / metadata).is_symlink():

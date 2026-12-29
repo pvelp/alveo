@@ -20,3 +20,16 @@ A new operator describes an outcome in their language. The project keeps its own
 - FR-014-013 / SC-014-013. **Evidence.** Verify the live paths independently and compare direct and Balanced runs on the same host and model. Report setup friction, elapsed and human time, acceptance and defects using the existing protocol. Publish only verified capabilities.
 
 Keep Balanced as the default. Do not copy project content to benchmarks. External accounts, billing, installation into real profiles and publication require separate permission.
+
+## Bundled plugin setup
+
+SC-014-002a. Let a macOS operator select the bundled client without typing
+its internal application path. Keep a read-only preview by default. A
+different or unverified bundle must fail before invoking the executable.
+Installation, restart, duplicate setup, removal and repeat removal retain
+the original catalogue identity. Prove discovery separately from live use.
+
+SC-014-007a. A direct startup must do no work to register unrelated commands.
+The installed launcher, module entry point and complete programmatic CLI
+must give equivalent previews, help, denials, approval and resume results.
+Existing projects remain intact. Time the CLI separately from user effort.

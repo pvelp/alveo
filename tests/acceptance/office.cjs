@@ -351,7 +351,21 @@ async function check(browser, width) {
   page.setDefaultTimeout(4000);
   await dashboards(page);
   const frame = () => page.locator("#floor").evaluate(e => e.toDataURL());
+  // A paused floor must recover lost pixels without a layout change or an animation tick.
+  await page.waitForFunction(()=>floor.getContext("2d").getImageData(120,120,1,1).data[3]===255);
   const before = await frame();
+  for (const layer of ["floor", "background"]) {
+    const restored = await page.evaluate(layer => {
+      const target = layer === "floor" ? floor : bg;
+      const active = document.activeElement;
+      target.width = target.width;
+      target.dispatchEvent(new Event("contextrestored"));
+      return active === document.activeElement &&
+        target.getContext("2d").getImageData(120,120,1,1).data[3] === 255;
+    }, layer);
+    assert.ok(restored, "A restored "+layer+" must repaint and preserve focus");
+    assert.equal(before, await frame());
+  }
   await page.waitForTimeout(200);
   assert.equal(before, await frame());
   const iso = page.locator("#isometric");
@@ -389,6 +403,17 @@ async function check(browser, width) {
   assert.ok(await page.evaluate(()=>document.body.scrollWidth <= innerWidth));
   const closeUp=await frame();
   assert.ok(before !== closeUp);
+  assert.ok(await page.evaluate(()=>{
+    const skyline=panorama.toDataURL();
+    panorama.width=panorama.width;
+    if(panorama.toDataURL()===skyline)return false;
+    panorama.dispatchEvent(new Event("contextrestored"));
+    return panorama.toDataURL()===skyline;
+  }),"Restoring the desk panorama alone must rebuild it");
+  await page.evaluate(()=>{
+    floor.width=floor.width;
+    floor.dispatchEvent(new Event("contextrestored"));
+  });
   await page.waitForTimeout(200);
   assert.equal(await frame(),closeUp,"Reduced motion keeps desk art still");
   await inspect.press("Escape");

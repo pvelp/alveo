@@ -15,7 +15,7 @@
 
 ## P2 · Optional clients
 
-- [ ] T008 FR-014-008 / SC-014-008 Optional OpenClaw and Lobster adapters. [Examples only, runtime checks pending](evidence/clients.md)
+- [ ] T008 FR-014-008 / SC-014-008 Optional OpenClaw and Lobster adapters. [Local checks, native clients pending](evidence/clients.md#t008--local-status-boundary)
 
 ## P1 · Optional Google clients and Gemini models
 
@@ -24,3 +24,11 @@
 - [ ] T011 [P] FR-014-011 / SC-014-011 After T009 add an optional Gemini provider in src/alveo/providers/runtimes/ with failure and authority tests in tests/contract/runtimes/.
 - [ ] T012 FR-014-012 / SC-014-012 After T010 and T011 verify mixed teams, restart and safe handoff through src/alveo/orchestration/ and tests/integration/.
 - [ ] T013 FR-014-013 / SC-014-013 After T012 run authorized host and model trials in tests/live/ using measurements.md. Record results in evidence/ and update integrations/README.md.
+
+## Installed clients
+
+- [x] T014 [P0] FR-014-002 / SC-014-002 Verify plugin installation and recovery on the separate bundled Codex client in a disposable profile. Preserve refusal of unverified versions and separate live delivery under T004. [Verification](evidence/clients.md#bundled-client-discovery)
+
+## Local startup
+
+- [x] T015 [P0] FR-014-007 / SC-014-007a Reduce unrelated CLI work on direct starts. Verify parity, project preservation, approvals, completion, public surfaces and paired wheel timings. [Installed comparisons and regression checks](evidence/direct-start.md)

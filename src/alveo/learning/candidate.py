@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 from typing import Annotated, Literal
 
-from pydantic import StringConstraints
+from pydantic import Field, StringConstraints
 
 from alveo.bootstrap.project import _lock_project, registered_manifest
 from alveo.config.loader import decode_document
@@ -78,6 +78,10 @@ class _Stored(ConfigModel):
     consent_sha256: str
     policy_revision_sha256: str
     input_sha256: str
+    # Private provenance only. Omitting the absent pin preserves historical receipt IDs.
+    teaching_sha256: str | None = Field(
+        default=None, pattern=r"^[a-f0-9]{64}$", exclude_if=lambda value: value is None
+    )
 
     @property
     def cause(self) -> str:
@@ -302,15 +306,23 @@ class CandidateJournal:
         self._recheck_authority(consent, _digest(asdict(policy)))
         return related
 
-    def preview(self, document: bytes) -> CandidateReceipt:
+    def preview(self, document: bytes, *, teaching_sha256: str | None = None) -> CandidateReceipt:
         """Resolve current inputs and decisions without writing a procedure or receipt."""
-        return self._prepare(document, record=False, expected=None)
+        return self._prepare(document, record=False, expected=None, teaching_sha256=teaching_sha256)
 
-    def submit(self, document: bytes, *, expected: str | None = None) -> CandidateReceipt:
+    def submit(
+        self, document: bytes, *, expected: str | None = None, teaching_sha256: str | None = None
+    ) -> CandidateReceipt:
         """Commit a private intake decision, optionally against an exact reviewed preview."""
-        return self._prepare(document, record=True, expected=expected)
+        if teaching_sha256 is not None and expected is None:
+            raise CandidateError("Review the private teaching receipt before submission.")
+        return self._prepare(
+            document, record=True, expected=expected, teaching_sha256=teaching_sha256
+        )
 
-    def _prepare(self, document: bytes, *, record: bool, expected: str | None) -> CandidateReceipt:
+    def _prepare(
+        self, document: bytes, *, record: bool, expected: str | None, teaching_sha256: str | None
+    ) -> CandidateReceipt:
         if not isinstance(document, bytes) or len(document) > 65536:
             raise CandidateError("Select one bounded candidate JSON document.")
         try:
@@ -332,7 +344,7 @@ class CandidateJournal:
             records = () if lesson else self._sources(refs)
             private = self._private_terms(records)
             try:
-                reasons, procedure = screen(draft, private)
+                reasons, procedure = screen(draft, private, teaching=teaching_sha256 is not None)
             except ValueError:
                 raise CandidateError("Invalid procedural text.") from None
             for permission in draft.permissions:
@@ -363,6 +375,7 @@ class CandidateJournal:
                 consent_sha256=consent,
                 policy_revision_sha256=policy_sha256,
                 input_sha256=digest,
+                teaching_sha256=teaching_sha256,
             )
             receipt = saved.receipt(self._principal.actor_id, None if reasons else procedure)
             self._recheck_authority(consent, policy_sha256)
@@ -428,8 +441,7 @@ class CandidateJournal:
         ):
             raise CandidateError("The saved candidate binding requires a fresh review.")
         lesson = self._chat_source(saved.sources)
-        if not lesson:
-            self._sources(saved.sources)
+        records = () if lesson else self._sources(saved.sources)
         procedure = None
         if saved.procedure_id is not None:
             body = feed._store.get_event(feed.scope, saved.procedure_id)
@@ -456,6 +468,11 @@ class CandidateJournal:
                 reasons, expected = screen(draft, self._private_terms(()))
                 if reasons or expected != procedure:
                     raise CandidateError("The chat procedure requires a fresh review.")
+            if saved.teaching_sha256 is not None:
+                draft = CandidateDraft(**procedure.model_dump(), sources=saved.sources)
+                reasons, expected = screen(draft, self._private_terms(records), teaching=True)
+                if reasons or expected != procedure:
+                    raise CandidateError("The teaching recipe requires a fresh review.")
             if not self._licensed(saved.sources, procedure.license, procedure.attribution):
                 raise CandidateError("The source rights changed. A fresh review is required.")
         self._recheck_authority(consent, policy_sha256)

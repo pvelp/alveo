@@ -1,0 +1,476 @@
+{
+  "code_quality": {
+    "feedback_protocol_only_cases": 33,
+    "formatted_files": 846,
+    "package_contract_cases": 153,
+    "sidecar_schema_unchanged": true,
+    "strict_typing_files": 358
+  },
+  "core": {
+    "after": "cdbea2ca3e8ff1c574b70f7699f819a8cc2427682a9efa57a4bc9a6eef1d5903",
+    "campaign_status": "not-run",
+    "collection_sha256": "20b79f4564094b94d23b2c09ef2b41cca659d38d4999df8f7ecab2947dbce347",
+    "elapsed_seconds": 1217.36,
+    "environment": {
+      "architecture": "arm64",
+      "pytest": "9.2.0",
+      "python": "3.13.8",
+      "sqlite": "3.54.1",
+      "system": "Darwin"
+    },
+    "failures": 0,
+    "local_journeys": 13,
+    "local_journeys_complete": true,
+    "partial_collection": false,
+    "passed": 6474,
+    "predefined_exclusions": 118,
+    "profile": "core",
+    "pytest_exit": 0,
+    "report_sha256": "38942667213cde87d6b870832c61898251bd7605c30d8d9a620d294cd176983d",
+    "unexpected_skips": 0
+  },
+  "date_utc": "2026-12-27",
+  "hosted_evidence": false,
+  "measurements": {
+    "medians_ms": {
+      "empty": {
+        "checkout": {
+          "preview_ms": 259.995583,
+          "ready_ms": 523.92925
+        },
+        "release": {
+          "preview_ms": 356.7129165,
+          "ready_ms": 715.63725
+        }
+      },
+      "existing": {
+        "checkout": {
+          "preview_ms": 259.8284165,
+          "ready_ms": 523.15975
+        },
+        "release": {
+          "preview_ms": 357.161437,
+          "ready_ms": 717.4868335
+        }
+      }
+    },
+    "observations_sha256": "f28ffbdd10c1185d5ce5344730e65af7cf008dd2fdd10ff3c791b9b4f165f7c9",
+    "pairs_per_folder_type": 12,
+    "scope": "Automated local CLI startup, alternating run order, fixed dependencies. No human, model, end-to-end or cross-host measurements.",
+    "wheel_sha256": {
+      "beta1": "c20853199bf4000fc0a2e08ff41745a17cb4ce68824e442264a0d67be295af78",
+      "local": "3c3775bcc2a93eb227a0edb04a2e647be9fea01664c37e2905b5dcc63cefeeed"
+    }
+  },
+  "offline_scans": {
+    "advisory_database_utc": "2026-12-15 07:15:34",
+    "baseline_history": "one known synthetic local test match, exact committed baseline",
+    "current_advisories_verified": false,
+    "distribution": "clean without baseline",
+    "extracted_tree": "clean without baseline",
+    "kingfisher": "2.22.0",
+    "online_validation": false,
+    "overlay": "clean without baseline",
+    "trivy": "0.75.0"
+  },
+  "only_runtime_metadata": {
+    "dependencies_per_host": 15,
+    "hosts": [
+      "macos-15",
+      "ubuntu-24.04",
+      "ubuntu-24.04-arm"
+    ],
+    "metadata_only": true
+  },
+  "publication_authorized": false,
+  "rehearsal": {
+    "compatibility": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 56,
+      "seconds": 63.919,
+      "skips": 0
+    },
+    "fingerprint": "ef97348748b2b5a69e662bb3f52802427d4f4be73b72f7a4b218c4b32862314c",
+    "hosted_matrix_status": "incomplete",
+    "installation": "wheel and sdist",
+    "installed_mcp_scope": "read-only status, isolation, restart and grant expiry",
+    "interrupted_writes": {
+      "exit_boundary": "Dedicated writer stopped immediately before or after os.replace. No OS reboot or power-loss simulation.",
+      "kernel_limit": "RLIMIT_FSIZE 64 bytes, kernel returned EFBIG",
+      "results": {
+        "after": {
+          "distinct_projects": 2,
+          "next_start": "already_saved",
+          "previous_file_intact": false,
+          "private_staging_files": 0,
+          "replay_denied": true
+        },
+        "before": {
+          "distinct_projects": 2,
+          "next_start": "recovered",
+          "previous_file_intact": true,
+          "private_staging_files": 1,
+          "replay_denied": true
+        },
+        "limited": {
+          "distinct_projects": 2,
+          "next_start": "recovered",
+          "previous_file_intact": true,
+          "private_staging_files": 0,
+          "replay_denied": true
+        }
+      },
+      "systems": [
+        "macOS ARM64 CPython 3.12.13",
+        "macOS ARM64 CPython 3.13.8"
+      ],
+      "test_sha256": "442677b7781a281edd60e10eb0c2b3efa4d6550eef0f6222d92fa31a3e5e19b0"
+    },
+    "manifest_sha256": "ca0e3a93bf4e7bc9dbf5a479af25b25b77ddcc27976c0a99393d919e2db1ba68",
+    "metadata_only": [
+      ".release-please-manifest.json",
+      "pyproject.toml",
+      "uv.lock"
+    ],
+    "multi_client": {
+      "clients": 2,
+      "delivery_records": 0,
+      "meetings": 2,
+      "open": 4,
+      "package": "1.0.0",
+      "revision_increase": 2,
+      "stale_previews_blocked": 2
+    },
+    "owner_report_check": {
+      "channels": 9,
+      "currencies": [
+        "EUR",
+        "GBP",
+        "RUB",
+        "USD"
+      ],
+      "periods": [
+        "7",
+        "30",
+        "90",
+        "all"
+      ],
+      "results": {
+        "Travel agency": {
+          "changes": 16,
+          "daily_breakdowns": 435,
+          "exclusions": [
+            "prior-lead",
+            "repeat-stage",
+            "voided",
+            "voided-lead"
+          ],
+          "filter_combinations": 200,
+          "included_across_filters": 2900,
+          "rows": 349,
+          "teams": 3
+        },
+        "Wedding Hub": {
+          "changes": 26,
+          "daily_breakdowns": 638,
+          "exclusions": [
+            "prior-lead",
+            "repeat-stage",
+            "voided",
+            "voided-lead"
+          ],
+          "filter_combinations": 280,
+          "included_across_filters": 4732,
+          "rows": 582,
+          "teams": 5
+        }
+      },
+      "scope": "Synthetic in-memory owner reports. Independent SQL and Decimal cross-check of each filter combination. No external sources. Results identical on CPython 3.12.13 and 3.13.8 on macOS ARM64.",
+      "test_sha256": "97d7215104833e0baa51a8826d6452552b5f31d2563abcce6302d117a2c1223d"
+    },
+    "public_beta_1_upgrade_and_rollback": true,
+    "quarter": {
+      "days": 90,
+      "leads": 180,
+      "records": 857,
+      "sales": 45,
+      "tamper_rejected": true,
+      "teams": 5
+    },
+    "record_entries": 450,
+    "reproduced": [
+      "wheel",
+      "sdist",
+      "constraints.txt"
+    ],
+    "sbom_components": 16,
+    "sbom_differences": [
+      "metadata.timestamp",
+      "serialNumber"
+    ],
+    "separate_browser_cases": {
+      "passed": [
+        "tests/acceptance/test_office_browser.py::test_office_browser",
+        "tests/acceptance/test_office_browser.py::test_office_decision_inbox",
+        "tests/test_business_browser.py::test_company_browser",
+        "tests/test_business_browser.py::test_library_navigation_rechecks_latest_revision",
+        "tests/test_live_browser.py::test_live_browser[marketplace-designer]",
+        "tests/test_live_browser.py::test_live_browser[software-backend]",
+        "tests/test_live_browser.py::test_live_browser[travel-travel-agent]",
+        "tests/test_live_browser.py::test_live_browser[video-video-editor]",
+        "tests/test_operations_browser.py::test_operations_browser[activity]",
+        "tests/test_operations_browser.py::test_operations_browser[company]",
+        "tests/test_operations_browser.py::test_operations_browser[component]",
+        "tests/test_operations_browser.py::test_operations_browser[coordination]",
+        "tests/test_operations_browser.py::test_operations_browser[experiment]",
+        "tests/test_operations_browser.py::test_operations_browser[handoff-disconnected]",
+        "tests/test_operations_browser.py::test_operations_browser[handoff-motion]",
+        "tests/test_operations_browser.py::test_operations_browser[handoff-paused]",
+        "tests/test_operations_browser.py::test_operations_browser[handoff]",
+        "tests/test_operations_browser.py::test_operations_browser[intelligence]",
+        "tests/test_operations_browser.py::test_operations_browser[operations]",
+        "tests/test_operations_browser.py::test_operations_browser[stages]"
+      ],
+      "scope": "Subset of the 84 installed package checks, excluded by the Core profile. Same test identifiers. Local Chromium only."
+    },
+    "source_sdist_wheel_files_identical": 447,
+    "spec_kit": "1.5.0",
+    "starts": [
+      {
+        "company": "resumed",
+        "duplicate_history": "blocked",
+        "personal": "resumed",
+        "python": "3.12.13",
+        "sqlite": "3.50.4",
+        "team": "resumed",
+        "version": "1.0.0",
+        "wal": "blocked"
+      },
+      {
+        "company": "resumed",
+        "duplicate_history": "blocked",
+        "personal": "resumed",
+        "python": "3.13.8",
+        "sqlite": "3.54.1",
+        "team": "resumed",
+        "version": "1.0.0",
+        "wal": "ready"
+      }
+    ],
+    "unicode_paths": {
+      "forms": [
+        "office .",
+        "office",
+        "office --root PATH"
+      ],
+      "original_bytes_preserved": true,
+      "restart_verified": true,
+      "results": {
+        "clients": {
+          "agency": {
+            "errors": 0,
+            "external": 0,
+            "people": 7,
+            "viewOnly": false
+          },
+          "personal": {
+            "errors": 0,
+            "external": 0,
+            "people": 1,
+            "viewOnly": false
+          },
+          "software": {
+            "errors": 0,
+            "external": 0,
+            "people": 0,
+            "viewOnly": true
+          }
+        },
+        "version": "145.0.7632.6"
+      },
+      "scope": "Three simultaneous loopback Office sessions with existing synthetic files. The software registration has no chat bindings. Browser request counts refer to the tested pages.",
+      "viewports": [
+        360,
+        1250
+      ]
+    },
+    "verified_environments": 3,
+    "verified_package_files_per_environment": 447,
+    "version": "1.0.0",
+    "wheel_and_browser": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 84,
+      "seconds": 173.272,
+      "skips": 0
+    },
+    "workspaces": {
+      "complete_read_snapshots": 54,
+      "distinct_workspaces": 73,
+      "journal_mode": "0600",
+      "package": "1.0.0",
+      "saved_once": 1,
+      "stale_approvals": 5,
+      "workspace_files": 0,
+      "writers": 6
+    }
+  },
+  "scope": "017/T038 local rehearsal before the three native jobs. Supplementary evidence excluded from the reviewed source snapshot.",
+  "source": {
+    "archive_reproduced": true,
+    "changed_files": 80,
+    "files": 1549,
+    "fingerprint": "cdbea2ca3e8ff1c574b70f7699f819a8cc2427682a9efa57a4bc9a6eef1d5903",
+    "integration": "1d28d7822c14e4e79febb2d5c13451349aabc929",
+    "patch_and_archive_tree_equal": true,
+    "patch_sha256": "6c4df4714371e59728039f60f3526515b2b2001b6671420c7627cf66d8d63581",
+    "source_archive_sha256": "20df860c3148bcea7e962637383412fd541ffea8c5ac274f3e8581950b5c208d",
+    "verified_tree": "4596dd3270e853ff8b80b2939c9714c2bb42c85b"
+  },
+  "startup_review": {
+    "cli_help": {
+      "checks": [
+        "help text",
+        "children",
+        "visibility"
+      ],
+      "commands": 167,
+      "comparison": "before and after startup change on Python 3.13",
+      "groups": 28,
+      "mismatches": 0,
+      "pages": 195,
+      "raw_index_sha256": "c2950a4930bc30eb3337ba2f05ca438daf9ed3d5f3f553e138d91587fe5c012d",
+      "terminal_width": 116
+    },
+    "focused_tests_passed": 186,
+    "paired_medians": {
+      "before_to_after": {
+        "empty": {
+          "preview_ms": {
+            "after_ms": 257.537,
+            "before_ms": 360.949,
+            "faster_pairs": 11,
+            "median_change_percent": -28.65,
+            "pairs": 12
+          },
+          "ready_ms": {
+            "after_ms": 521.297,
+            "before_ms": 724.394,
+            "faster_pairs": 11,
+            "median_change_percent": -28.04,
+            "pairs": 12
+          }
+        },
+        "existing": {
+          "preview_ms": {
+            "after_ms": 259.232,
+            "before_ms": 360.514,
+            "faster_pairs": 12,
+            "median_change_percent": -28.09,
+            "pairs": 12
+          },
+          "ready_ms": {
+            "after_ms": 520.273,
+            "before_ms": 723.341,
+            "faster_pairs": 12,
+            "median_change_percent": -28.07,
+            "pairs": 12
+          }
+        },
+        "guide": {
+          "preview_ms": {
+            "after_ms": 97.226,
+            "before_ms": 351.26,
+            "faster_pairs": 12,
+            "median_change_percent": -72.32,
+            "pairs": 12
+          }
+        },
+        "work": {
+          "preview_ms": {
+            "after_ms": 156.162,
+            "before_ms": 351.033,
+            "faster_pairs": 12,
+            "median_change_percent": -55.51,
+            "pairs": 12
+          }
+        }
+      },
+      "beta1_to_after": {
+        "empty": {
+          "preview_ms": {
+            "after_ms": 259.996,
+            "before_ms": 356.713,
+            "faster_pairs": 12,
+            "median_change_percent": -27.11,
+            "pairs": 12
+          },
+          "ready_ms": {
+            "after_ms": 523.929,
+            "before_ms": 715.637,
+            "faster_pairs": 12,
+            "median_change_percent": -26.79,
+            "pairs": 12
+          }
+        },
+        "existing": {
+          "preview_ms": {
+            "after_ms": 259.828,
+            "before_ms": 357.161,
+            "faster_pairs": 12,
+            "median_change_percent": -27.25,
+            "pairs": 12
+          },
+          "ready_ms": {
+            "after_ms": 523.16,
+            "before_ms": 717.487,
+            "faster_pairs": 12,
+            "median_change_percent": -27.08,
+            "pairs": 12
+          }
+        }
+      },
+      "beta1_to_before": {
+        "empty": {
+          "preview_ms": {
+            "after_ms": 374.994,
+            "before_ms": 374.72,
+            "faster_pairs": 8,
+            "median_change_percent": 0.07,
+            "pairs": 12
+          },
+          "ready_ms": {
+            "after_ms": 758.941,
+            "before_ms": 755.054,
+            "faster_pairs": 6,
+            "median_change_percent": 0.51,
+            "pairs": 12
+          }
+        },
+        "existing": {
+          "preview_ms": {
+            "after_ms": 379.9,
+            "before_ms": 370.789,
+            "faster_pairs": 0,
+            "median_change_percent": 2.46,
+            "pairs": 12
+          },
+          "ready_ms": {
+            "after_ms": 761.616,
+            "before_ms": 749.162,
+            "faster_pairs": 0,
+            "median_change_percent": 1.66,
+            "pairs": 12
+          }
+        }
+      }
+    },
+    "wheels_sha256": {
+      "after": "3c3775bcc2a93eb227a0edb04a2e647be9fea01664c37e2905b5dcc63cefeeed",
+      "before": "2b39f2e95259a8de03b4d579bd4f265deadad0abc272a6947f0b60bfa12ff5ab",
+      "beta1": "c20853199bf4000fc0a2e08ff41745a17cb4ce68824e442264a0d67be295af78"
+    }
+  },
+  "status": "Local checks only. The published baseline is unchanged. No hosted CI or publishing approval."
+}

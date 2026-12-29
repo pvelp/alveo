@@ -212,3 +212,18 @@ class LearningResolver:
             if selection.pin != pin:
                 raise ValueError("Select the exact approved pin.")
             return self._check(selection)
+
+    def resolve_for_role(self, pin: Adoption | OwnerAdoption, role: str) -> str:
+        """Return only the signed inert instruction for a trusted caller's selected role."""
+        from alveo.learning.sanitize import PROFESSIONAL_RULES
+
+        procedure = self.resolve(pin)
+        rule = PROFESSIONAL_RULES.get(role)
+        if (
+            not rule
+            or procedure.kind != "skill"
+            or procedure.required_skills
+            or procedure.patches != (rule,)
+        ):
+            raise ValueError("Require a reviewed procedure for this profession.")
+        return rule

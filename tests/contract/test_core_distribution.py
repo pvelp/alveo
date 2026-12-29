@@ -109,6 +109,22 @@ def test_core_requires_regular_constraints_and_checks_them_before_smoke(core, tm
     assert result.returncode == 2 and "SHA256SUMS" in result.stderr
 
 
+def test_core_smoke_reads_constraints_inside_a_spaced_path(core, tmp_path):
+    """uv must read the actual constraint, even when the path contains spaces."""
+    bundle = tmp_path / "Core release"
+    shutil.copytree(core, bundle)
+    constraints = bundle / "constraints.txt"
+    # A real, incompatible constraint stops uv before the installed CLI runs.
+    constraints.write_text("typer==0.0.0+localguard\n")
+    inventory = run_verifier(bundle, "checksums")
+    assert inventory.returncode == 0
+    (bundle / "SHA256SUMS").write_text(inventory.stdout)
+    pin = hashlib.sha256((bundle / "SHA256SUMS").read_bytes()).hexdigest()
+    result = run_verifier(bundle, "smoke", "--constraints", constraints, "--manifest-sha256", pin)
+    assert result.returncode == 2
+    assert "0.0.0+localguard" in result.stderr
+
+
 @pytest.mark.parametrize("script", ["build_distribution.sh", "check_distribution.sh"])
 def test_core_does_not_fall_back_to_full_verification_for_mixed_modes(script, tmp_path):
     output = tmp_path / "dist"

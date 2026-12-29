@@ -1,4 +1,4 @@
-"""Rehearse the local alpha.4 slot switch and measure the shared startup path."""
+"""Rehearse the local Core slot switch and measure the shared startup path."""
 
 import argparse
 import hashlib
@@ -12,8 +12,13 @@ from importlib.metadata import distributions
 from pathlib import Path
 from statistics import median
 from time import perf_counter_ns
+from uuid import UUID
 
 ALPHA4 = "32893ab6e187f97a627ed7e77465dce1e9c6b2c6a325302a6f9f65ed2f066850"
+
+
+BETA1 = "c20853199bf4000fc0a2e08ff41745a17cb4ce68824e442264a0d67be295af78"
+BASES = {ALPHA4: "0.1.0a4", BETA1: "0.1.0b1"}
 
 
 def digest(file):
@@ -75,7 +80,100 @@ def dependencies(slot):
     }
 
 
+def prepare_team(cli, directory):
+    """Use deterministic synthetic chat receipts with no connected client."""
+    project, coordinator, turn, developer, reviewer = [str(UUID(int=i)) for i in range(1, 6)]
+    host = {"projectId": project, "coordinator": coordinator}
+    people = {"frontend": developer, "quality-reviewer": reviewer}
+    directory.mkdir()
+    goal = {
+        "focus": "web",
+        "roles": list(people),
+        "host": host,
+        "draft": {
+            "goal": "Portfolio",
+            "brief": "Show a project.",
+            "architecture": "Static site.",
+            "first": "Add the project title.",
+            "tasks": [],
+        },
+    }
+    plan = invoke(cli, directory, "start", body=goal)
+    result = invoke(cli, directory, "start", "--approve-plan", plan["digest"], body=goal)
+    assert not result["task_sent"]
+    for op in result["roster"]["calls"]:
+        thread = dict(
+            id=people[op["role"]],
+            projectId=project,
+            hostId="local",
+            cwd=str(directory),
+            turn=turn,
+            status="idle",
+        )
+        response = invoke(
+            cli,
+            directory,
+            "team",
+            "chat",
+            body=dict(
+                action="observe",
+                coordinator=coordinator,
+                thread=thread,
+                token=op["token"],
+                reply=op["token"] + "\nReady",
+                turnStatus="completed",
+            ),
+        )
+        assert response["state"] == "ready"
+    status = invoke(cli, directory, "team", "chat", "--status")
+    assert status["members"] == people and not status["pending"]
+    return status
+
+
+def check_modes(cli, base):
+    modes = {}
+    for name, work in (
+        ("individual", dict(idea="Curate an exhibition", domain="custom", size=1)),
+        (
+            "company",
+            dict(
+                action="company",
+                idea="Wedding Hub",
+                teams=["product", "marketing", "sales", "social", "video"],
+            ),
+        ),
+    ):
+        root = base / name
+        root.mkdir()
+
+        def start(*args, root=root, work=work):
+            return invoke(cli, root, "start", "--chat", *args, body={"work": work})
+
+        plan = start()
+        assert plan["state"] == "preview" and not list(root.iterdir())
+        start("--approve-plan", plan["digest"])
+        result = start()
+        assert result["state"] == "resume" and not result["changed"]
+        if name == "individual":
+            assert len(result["workspace"]["employees"]) == 1
+        else:
+            report = invoke(
+                cli,
+                root,
+                "start",
+                "--chat",
+                body={"work": dict(action="company-view", room="business")},
+            )
+            assert {t["project"] for t in report["director"]["teams"]} == set(work["teams"])
+            assert not report["reports"]["events"]
+        modes[name] = "resumed"
+    return modes
+
+
 def exercise(base, released, checkout, expected, repetitions):
+    original = digest(released)
+    baseline = BASES[original]
+    assert digest(checkout) == expected
     constraints = checkout.parent / "constraints.txt"
     assert digest(constraints) == (
         "daa6d7f39cc51b2534a1c50a032360fd10292cc794e942283b20ad2bf1a0505c"
@@ -99,7 +197,7 @@ def exercise(base, released, checkout, expected, repetitions):
             "copy",
             "--compile-bytecode",
             "--constraints",
-            constraints,
+            constraints.resolve().as_uri(),
             released,
         ],
         cwd=base,
@@ -115,10 +213,12 @@ def exercise(base, released, checkout, expected, repetitions):
     )
     cli = old / "bin/alveo"
     previous = cli.resolve(strict=True)
-    assert invoke(cli, base, "doctor", "--json")["alveo"] == "0.1.0a4"
+    assert invoke(cli, base, "doctor", "--json")["alveo"] == baseline
     workspace = base / "registered"
     startup(cli, workspace, True)
     site = workspace / "site"
+    team = workspace / "team"
+    status = prepare_team(cli, team) if original == BETA1 else None
     saved = snapshot(workspace)
     args = [
         "update",
@@ -143,13 +243,18 @@ def exercise(base, released, checkout, expected, repetitions):
     assert version == plan["wheel"]["version"]
     returned = invoke(cli, site, "start", "--chat", body={"idea": "Continue"})
     assert returned["state"] == "resume" and not returned["changed"] and not returned["task_sent"]
+    if status:
+        assert invoke(cli, team, "team", "chat", "--status") == status
     assert snapshot(workspace) == saved
+    modes = check_modes(cli, base) if status else {}
     undo = switched["rollback_preview"][1:]
     preview = invoke(cli, base, *undo)
     assert preview["operation"] == "rollback"
     assert invoke(cli, base, *undo, "--approve-plan", preview["digest"])["changed"]
     assert cli.resolve() == previous
-    assert invoke(cli, base, "doctor", "--json")["alveo"] == "0.1.0a4"
+    assert invoke(cli, base, "doctor", "--json")["alveo"] == baseline
+    if status:
+        assert invoke(cli, team, "team", "chat", "--status") == status
     assert snapshot(workspace) == saved
     # The switch archives the previous tool. Compare both independent
     # launchers only once rollback has restored it at its original path.
@@ -168,10 +273,13 @@ def exercise(base, released, checkout, expected, repetitions):
                 directory = base / f"case-{existing}-{i}-{name}"
                 pair[name] = startup(binary, directory, existing)
             observations.append({"existing": existing, "pair": i, **pair})
-    assert digest(checkout) == expected and digest(released) == ALPHA4
+    assert digest(checkout) == expected and digest(released) == original
     return {
         "dependencies": packages,
-        "release": ALPHA4,
+        "release": original,
+        "baseline": baseline,
+        "team_preserved": bool(status),
+        "modes": modes,
         "checkout": expected,
         "checkout_version": version,
         "restored": True,
@@ -200,7 +308,7 @@ def main():
     args = parser.parse_args()
     if not __debug__:
         parser.error("Enable assertions.")
-    if digest(args.release) != ALPHA4 or digest(args.checkout) != args.sha256:
+    if digest(args.release) not in BASES or digest(args.checkout) != args.sha256:
         parser.error("wheel digest mismatch")
     with tempfile.TemporaryDirectory() as temp:
         result = exercise(

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture(scope="session")
 def distribution(tmp_path_factory):
-    output = tmp_path_factory.mktemp("distribution").resolve()
+    output = tmp_path_factory.mktemp("distribution files").resolve()
     subprocess.run(
         ["sh", "scripts/build_distribution.sh", output], cwd=ROOT, check=True, timeout=120
     )
@@ -61,7 +61,7 @@ def clean_install(tmp_path_factory, distribution, assert_precompiled):
                 "--python",
                 sys.executable,
                 "--constraints",
-                distribution / "constraints.txt",
+                (distribution / "constraints.txt").as_uri(),
                 source,
             ],
             env=env,

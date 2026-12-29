@@ -5,11 +5,11 @@
   "packages": {
     ".": {
       "release-type": "python",
-      "versioning": "prerelease",
-      "prerelease": true,
-      "prerelease-type": "beta.1",
+      "versioning": "default",
+      "prerelease": false,
       "bump-minor-pre-major": true,
-      "bump-patch-for-minor-pre-major": true
+      "bump-patch-for-minor-pre-major": true,
+      "release-as": "1.0.0"
     }
   }
 }

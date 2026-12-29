@@ -1,24 +1,31 @@
-![ALVEO](docs/assets/readme/alveo.svg)
+![ALVEO](docs/assets/readme/alveo-cover.svg)
 
-**English** / [Русский](README.ru.md) · [Start](#quick-start) · [Checks](#which-checks-can-i-run) · [Office](#team-office) · [Context](#same-chat-recovery) · [Timings](#delivery-time) · [Review](#code-review) · [Team](#agent-teams)
+**English** / [Русский](README.ru.md) · [Start](#quick-start) · [Office 3.0](#interactive-office) · [Company](#company-dashboard) · [Team](#agent-teams) · [Checks](#which-checks-can-i-run) · [Timings](#delivery-time)
 
-**ALVEO coordinates a team of AI agents in your project folder.** Describe a change once. The coordinator proposes who should work on it, which files each agent needs and how to check the result. Review the plan, then come back for a tested patch or a specific decision.
+**ALVEO builds an AI team around your goal.** Describe the outcome in chat. The coordinator proposes who should do the work, shows what can run in parallel and brings the results back for review. Return to the same project folder to pick up the team, tasks and decisions.
 
-> Add search to my blog. Keep drafts out of the results. Have a second agent check the change and show me the tests before applying it.
+[Install the public beta](#quick-start) to work on software with an independent reviewer. To try a personal project or run several teams together, [open Office 3.0 from source](#try-office-30-from-source). **Core 1.0 is in testing.**
 
-![Balanced · One request. A reviewed patch. You decide what to apply.](docs/assets/readme/balanced.svg)
+| Start with | Try asking in chat |
+| --- | --- |
+| A personal project | “I’m curating an exhibition on my own. Give me one assistant to plan the catalogue. Show me the first task.” |
+| A software team | “Add search to my blog. Keep drafts out of the results. Have a second agent check the code and tests.” |
+| A company | “Set up my travel agency with sales, website and social teams. What can we start before approving our first tour?” |
+
+![Balanced · One request. A reviewed patch. You decide what to apply.](docs/assets/readme/balanced-review.svg)
 
 ## Quick start
 
 ### Install with uv
 
-> **First Core beta** · [Preview 0.1.0-beta.1](https://github.com/pvelp/alveo/pull/12) or [try it from source](docs/cli-guide.md#install-from-a-local-checkout). See [GitHub Releases](https://github.com/pvelp/alveo/releases) for published packages. The command below installs alpha.4. Office 2.0 and grouped tasks require a newer build.
-
-Install [ALVEO Core v0.1.0-alpha.4](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.4) with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.12+ on macOS ARM64 or Linux ARM64 / x86-64.
+Install [ALVEO Core v0.1.0-beta.1](https://github.com/pvelp/alveo/releases/tag/v0.1.0-beta.1) with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.12+ on macOS ARM64 or Linux ARM64 / x86-64.
 
 ```sh
-uv tool install --compile-bytecode https://github.com/pvelp/alveo/releases/download/v0.1.0-alpha.4/alveo_cli-0.1.0a4-py3-none-any.whl
+uv tool install --compile-bytecode https://github.com/pvelp/alveo/releases/download/v0.1.0-beta.1/alveo_cli-0.1.0b1-py3-none-any.whl
+alveo --version
 ```
+
+You should see `alveo 0.1.0b1`. This release includes [Office 2.0](#team-office) and [grouped tasks](docs/cli-guide.md#let-the-coordinator-size-a-balanced-change).
 
 **Pick one way to start.** Local planning needs no Docker or model account. Working with agents requires a configured client.
 
@@ -34,7 +41,7 @@ Open your project folder and paste one of these prompts. The command in the prom
 
 > Read `alveo start --guide`. Keep our code, plans and backlog. Find the next ready task for site search. Show me who should take it, which files they need and how we’ll test it.
 
-**Returning to a project in the beta**
+**Returning to a project?**
 
 > Where did we stop? Tell me what passed, what was applied and what still needs me.
 
@@ -59,6 +66,54 @@ For this example, expect a coordinator, a frontend developer and a reviewer. Rev
 | Spec Kit | Select a feature. Its `spec.md`, `plan.md` and `tasks.md` remain the source of truth. |
 
 With the optional [local Codex plugin](integrations/README.md), try “ALVEO, start a portfolio site” or “ALVEO, continue this project.” Install the plugin separately.
+
+## Interactive Office
+
+### Try Office 3.0 from source
+
+See a team at work before connecting an agent. From the root of a fresh checkout of this branch, run the command below with [uv](https://docs.astral.sh/uv/getting-started/installation/). It creates a new practice folder in your home directory and uses the checkout’s own environment. Your installed CLI stays in place.
+
+```sh
+mkdir "$HOME/alveo-travel-demo" && uv run --locked --no-dev alveo office "$HOME/alveo-travel-demo"
+```
+
+1. Answer `y` to preview setup. At the next prompt, enter **Build a website and manage sales for a travel agency**.
+2. Check the suggested roles, then enter `yes` to save the team locally. Office opens in your browser. Select **sales manager** and open **Quote and channel drafts**. Setup sends nothing to a model.
+3. Stop with `Ctrl+C`. To return to the same team, run `uv run --locked --no-dev alveo office "$HOME/alveo-travel-demo"` from this checkout. Add `--no-open` to get a private link if your browser doesn’t open.
+
+Already on the [public beta](#quick-start)? It includes the [Office 2.0 demo](#team-office). The source checkout still prints the beta version until the release change. Check `uv run --locked --no-dev alveo office --help` to confirm you’re using the new command.
+
+### Coordinate several teams
+
+The travel example uses one project. To try a company with separate teams, open a fresh folder in Codex. After the source setup above, run `echo "$PWD/.venv/bin/alveo"` in the ALVEO checkout. Replace `/path/to/alveo` in the prompt with the printed path so Codex uses the same build.
+
+> Run `"/path/to/alveo" start --guide` here. Use that executable throughout. Plan the Wedding Hub launch with product, marketing, sales, social and video teams. Show me the first tasks and dependencies before saving.
+
+After confirming the plan, ask the coordinator to run `"/path/to/alveo" office .` with that same path in the new project folder. Your team appears in a local browser tab.
+
+In this fictional project, the product and marketing teams can write their briefs in parallel. The launch post waits until you accept both briefs. The coordinator shows which decision is holding up the work.
+
+[![Office in dark mode. Wedding Hub has 12 employees and 11 open tasks. The first room shows the coordinator and five specialists.](docs/assets/readme/company-office-1.png)](docs/assets/readme/company-office-1.png)
+
+1. **Pick a teammate** in the room or in the list. Choose **New task** to assign work. Status updates every three seconds while the tab is visible.
+2. **Check the recipient and text** before choosing **Send once**. OpenBot needs an agent with Local scripts. A linked Codex chat needs an active coordinator. Creating a task alone sends nothing.
+3. **Choose Show reply** and decide whether the result is ready or needs another pass. In software projects the coordinator still manages code changes and acceptance.
+
+Keep the launch link private. Press `Ctrl+C` in the terminal to end the session. [Set up Office and connect agents](docs/universal-projects.md#interactive-office)
+
+## Company dashboard
+
+> How many leads from social channels turned into sales in the last 30 days? What’s holding up the campaign today?
+
+In **Company**, select a period, team and channel. Compare posts and clicks with leads and sales. Open **Decision center** to see which tasks need your input.
+
+ALVEO reads task status and replies from the local journal. The owner enters sales, expenses and posts through **Record activity**. In 1.0 one owner runs the company locally, without bank or CRM connections.
+
+Try [**Import JSON**](docs/universal-projects.md#try-an-application-export) with the synthetic export in a disposable company. The sample has three enquiries and two bookings. Check the 66.7% conversion rate, then correct a refund and watch net cash change from €80 to €70. Replaying the same file adds nothing.
+
+[How the dashboard calculates results](docs/universal-projects.md#read-the-company-dashboard) · [Store, video production and travel agency examples](docs/universal-projects.md)
+
+## Software delivery
 
 ### One project, separate chats
 
@@ -97,7 +152,7 @@ Add `--prepare` to `alveo start` to preview compatible tools and downloads. If s
 
 ![Six agents in the simulated Office. Frontend is working on T018, Backend is checking T020 and QA has a patch ready.](docs/assets/readme/office.png)
 
-*Office 2.0 · Source build · Fictional team*
+*Office 2.0 · Demo team*
 
 **Try it without a project.** Run this from a writable folder and open the new `studio.html` in your browser. The demo uses a fictional team and sends no messages. Choose a new filename if one already exists.
 
@@ -114,7 +169,7 @@ Select **Backend** and open **Tasks**. The **!** beside Backend flags a context 
 | --- | --- |
 | [![Frontend working on T018 at a desk at sunset](docs/assets/office-desk.png)](docs/assets/office-desk.png) | [![Tasks and activity with Backend selected and a context warning for T020](docs/assets/readme/tasks.png)](docs/assets/readme/tasks.png) |
 
-**Office 2.0 · Source build.** Click either image to enlarge it. Switch back to **Office**, select **Frontend**, then choose **Inspect desk**. Use the arrow keys to visit teammates. [See the mobile view](docs/assets/office-mobile.png). For a real project, [follow the private journal](docs/office.md#follow-your-project). The animation illustrates recorded work. Keep exports private.
+Click either image to enlarge it. Switch back to **Office**, select **Frontend**, then choose **Inspect desk**. Use the arrow keys to visit teammates. [See the mobile view](docs/assets/office-mobile.png). For a real project, [follow the private journal](docs/office.md#follow-your-project). The animation illustrates recorded work. Keep exports private.
 
 </details>
 
@@ -134,7 +189,7 @@ The coordinator checks for changed inputs, missing new files and repeated test f
 
 **Context Health** shows which employees have a verified check, an unresolved warning or no current evidence. Ask the coordinator to suggest specialists for the next tasks or [find lessons from accepted work](docs/daily-learning.md#find-lessons-from-other-completed-tasks).
 
-![Pick up where you left off. ALVEO checks the original task in the same chat.](docs/assets/readme/context.svg)
+![Pick up where you left off. ALVEO checks the original task in the same chat.](docs/assets/readme/context-recovery.svg)
 
 [How the checks work](docs/coordinator.md#recover-context-in-the-same-chat) · [24 retrieval experiments](specs/008-knowledge/evidence/context-rot.md)
 
@@ -255,13 +310,15 @@ The wizards produce drafts for review. Check the role versions and any capabilit
 <details>
 <summary><strong>CLI reference and troubleshooting</strong></summary>
 
-The beta lists these everyday commands in `alveo --help`.
+This excerpt shows the source build. Run `uv run --locked --no-dev alveo --help` from the checkout or `alveo --help` for the installed version.
 
 ```text
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮
 │ connect       Preview project setup, compatible clients and suggested Skills │
 │               from chat.                                                     │
 │ start         Start from an idea or use --guide in chat.                     │
+│ office        Open the interactive Office for this project until Ctrl+C or   │
+│               expiry.                                                        │
 │ doctor        Check the local environment without launching runtimes.        │
 │ status        Report registration state for the requested project root.      │
 │ setup         Preview or apply a registration from a wizard or validated     │
@@ -297,6 +354,7 @@ Timing stopped at a verified patch, before owner acceptance. In a [separate tria
 
 ## Roadmap
 
+- **[Core 1.0](docs/releases/core-1.md) is in testing.** [See what changes](specs/017-core-readiness/evidence/core-1.0-notes.md) and [how to keep a rollback path](specs/017-core-readiness/evidence/core-1.0-upgrade.md). Release requires native installation and recovery checks on macOS ARM64 and Linux ARM64 / x86-64.
 - **From chat to an accepted patch.** [Verify the full workflow](specs/014-universal-integration/tasks.md) with the installed Codex plugin, including leaving the project and resuming it.
 - **Measure the trade-offs.** [Compare owner effort](specs/014-universal-integration/measurements.md) through acceptance with direct Codex, native Codex subagents and Balanced.
 - **Reuse experience safely.** [Verify a transfer and withdrawal](specs/009-learning/tasks.md) of a reviewed Skill between two real projects.

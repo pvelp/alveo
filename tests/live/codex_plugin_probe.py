@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import shlex
 import subprocess
 import sys
@@ -12,9 +13,16 @@ from codex_skill_probe import BINARY, _request
 
 SKILL = "plugins/alveo/skills/alveo-start/SKILL.md"
 CATALOG = (".agents/plugins/marketplace.json", "plugins/alveo/.codex-plugin/plugin.json", SKILL)
+PLUGIN_HOSTS = {
+    BINARY: "0.175.0",
+    "f1216cc853fff4bb8a82febef6aa2b6f5569741df1d35fd69c778127b9e1e268": "0.180.0-alpha.5.1",
+}
+CHATGPT_BINARY = Path(
+    "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+)
 
 
-def discover(command, env, project, expected):
+def discover(command, env, project, expected, version):
     with subprocess.Popen(
         [*command, "app-server", "--listen", "stdio://"],
         cwd=project,
@@ -33,7 +41,7 @@ def discover(command, env, project, expected):
                     "params": {"clientInfo": {"name": "alveo_plugin_probe", "version": "1.0"}},
                 },
             )
-            assert "0.175.0" in init["userAgent"]
+            assert re.search(rf"(?<![\w.-]){re.escape(version)}(?![\w.-])", init["userAgent"])
             _request(process, {"method": "initialized"})
             response = _request(
                 process,
@@ -65,13 +73,13 @@ def discover(command, env, project, expected):
 def probe(binary):
     if not __debug__:
         raise RuntimeError("Probe requires enabled assertions.")
-    if (
-        not binary.is_absolute()
-        or binary.resolve() != binary
-        or not binary.is_file()
-        or hashlib.sha256(binary.read_bytes()).hexdigest() != BINARY
-    ):
+    if not binary.is_absolute() or binary.resolve() != binary or not binary.is_file():
         raise ValueError("Select the reviewed native Codex executable.")
+    with binary.open("rb") as stream:
+        sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
+    if sha256 not in PLUGIN_HOSTS or (sha256 != BINARY and binary != CHATGPT_BINARY):
+        raise ValueError("Select the reviewed native Codex executable.")
+    version = PLUGIN_HOSTS[sha256]
     subprocess.run(["/usr/bin/codesign", "--verify", "--strict", binary], check=True, timeout=15)
     with tempfile.TemporaryDirectory(dir="/private/tmp") as tmp:
         base = Path(tmp)
@@ -107,8 +115,20 @@ def probe(binary):
         wrapper.chmod(0o700)
 
         def setup(*args):
+            installer = [sys.executable, "-I", catalog / "setup.py", "--codex", wrapper]
+            if sha256 != BINARY:
+                # The selector launches the fixed application path directly.
+                # Contain the whole installer and its subprocesses in this case.
+                installer = [
+                    *command[:-1],
+                    str(Path(sys.executable).resolve()),
+                    "-I",
+                    "-B",
+                    catalog / "setup.py",
+                    "--chatgpt",
+                ]
             result = subprocess.run(
-                [sys.executable, "-I", catalog / "setup.py", "--codex", wrapper, *args],
+                [*installer, *args],
                 cwd=base,
                 env=env,
                 timeout=60,
@@ -118,7 +138,7 @@ def probe(binary):
             return result.stdout
 
         def visible():
-            return discover(command, env, project, expected)
+            return discover(command, env, project, expected, version)
 
         results = [visible()]
         assert b"Ready to install" in setup()
@@ -134,6 +154,8 @@ def probe(binary):
         assert results == [False, False, True, True, True, False, False]
         assert not list(project.iterdir())
         return {
+            "version": version,
+            "binary_sha256": sha256,
             "visibility": results,
             "skill_sha256": hashlib.sha256(expected).hexdigest(),
             "model_invoked": False,

@@ -1,0 +1,211 @@
+{
+  "artifacts": {
+    "changed_wheel_entries": [
+      "alveo/ui/live_office.js",
+      "alveo/ui/office.js",
+      "alveo/ui/pixel_room.js",
+      "alveo_cli-1.0.0.dist-info/RECORD"
+    ],
+    "files": 1564,
+    "integration_files": 113,
+    "integration_tree": "34e11506b673b3def95f220b81008d1305937792",
+    "inventory": {
+      "SHA256SUMS": "c20966532f1d8eac98e82795a38525392d3535702171d92347115c25f90fa42b",
+      "alveo_cli-1.0.0-py3-none-any.whl": "6bbebfcc230a21c82e9c08c3ca75f8610658f705f0dd9b5680af8fb41ba3f080",
+      "alveo_cli-1.0.0.tar.gz": "15ba4d07cab28604ca76c05cd9f9b6b3d497404f2f3477c7645fc461ae997331",
+      "constraints.txt": "daa6d7f39cc51b2534a1c50a032360fd10292cc794e942283b20ad2bf1a0505c",
+      "sbom.cdx.json": "81dd4fc927ed0c9b5aa41a2f63e5fc2326dfebd1da4177c7f0d676f5b186a23b"
+    },
+    "matched_product_files": 450,
+    "rehearsal_tree": "5b573a8a0a55c4164b351a95f55a28f6ad4618e2",
+    "repeated_builds": 3,
+    "repeated_identical": [
+      "alveo_cli-1.0.0-py3-none-any.whl",
+      "alveo_cli-1.0.0.tar.gz",
+      "constraints.txt"
+    ],
+    "source_sha256": "3c65fe6e66533e49e63b48ea29b626c1274fbd8b126e722e9bb0e5d31d022c67",
+    "staged_version_files": [
+      ".release-please-manifest.json",
+      "CHANGELOG.md",
+      "pyproject.toml",
+      "uv.lock"
+    ]
+  },
+  "company_exercise": {
+    "app_starts_per_exercise": 17,
+    "concurrent_import_workers": 6,
+    "confirmed_imports": 1,
+    "conversion": "2/3",
+    "data": "synthetic",
+    "net_eur": [
+      "80.00",
+      "70.00"
+    ],
+    "reference_inputs": 1464,
+    "views_checked": 108
+  },
+  "configured_exclusions": {
+    "Docker Compose deployment": 2,
+    "Local Chromium installation": 25,
+    "Native AI-DLC not selected": 2,
+    "Provisioned Docker execution": 79,
+    "Separate host or signed observation check": 11
+  },
+  "date_utc": "2026-12-29",
+  "limitations": {
+    "authenticated_clients": false,
+    "current_remote_revision_checked": false,
+    "hosted_provenance": false,
+    "independent_operator_study": false,
+    "installed_user_cli_changed": false,
+    "native_ci": false,
+    "published": false,
+    "release_authorized": false
+  },
+  "preflight": {
+    "advisory_db_utc": "2026-12-29T07:14:17.871466528Z",
+    "coverage": {
+      "integration": {
+        "entries": 101,
+        "matches": 0
+      },
+      "locks": {
+        "entries": 101,
+        "matches": 0
+      },
+      "runtime": {
+        "entries": 16,
+        "matches": 0
+      },
+      "sbom": {
+        "entries": 16,
+        "matches": 0
+      },
+      "wheel": {
+        "entries": 1,
+        "matches": 0
+      }
+    },
+    "online_validation": false,
+    "scanner": "Trivy 0.75.0",
+    "secrets": "Kingfisher 2.22.0"
+  },
+  "public_commands": {
+    "added": [
+      "alveo office",
+      "alveo team bridge"
+    ],
+    "after": 195,
+    "before": 193,
+    "modified": [],
+    "removed": []
+  },
+  "pytest": "9.2.0",
+  "requirements": [
+    "FR-017-006",
+    "SC-017-006",
+    "FR-037-06"
+  ],
+  "separate_checks": {
+    "altered_packet_rejections": 11,
+    "beta_wheel": "c20853199bf4000fc0a2e08ff41745a17cb4ce68824e442264a0d67be295af78",
+    "chromium_version": "145.0.7632.6",
+    "extra_cases": {
+      "balanced_docker": 5,
+      "browser": 25,
+      "compose_config_only": 1
+    },
+    "focused_overlaps": 212,
+    "guide_blocks": 7,
+    "guide_sha256": "adc2463abafda6b34b2f77e1811972e51204bec19acbba69b608bb9bf5c09a8b",
+    "installed_chain_lengths": [
+      50,
+      100
+    ],
+    "lint": {
+      "files": 850,
+      "mypy": "2.4.1",
+      "ruff": "0.17.7",
+      "source_files": 361
+    },
+    "outside_local_run": 88,
+    "playwright": "1.58.2",
+    "recovery_report_rejections": 21
+  },
+  "specification_sha256": {
+    ".specify/memory/constitution.md": "101dd42ae607d179b613eb2dd1bd78f6f079d094fe166561d145f27b485bb736",
+    "docs/project/adr.md": "4c3ab4002b189e2f6a4a904294a6e9ea190d21c4bb4b83f30770042421f1add1",
+    "specs/017-core-readiness/plan.md": "e59404a7e63a27f12ec2ae832623a3b142a6e4fc23189ccce98a7b5f3fbb6ed9",
+    "specs/017-core-readiness/spec.md": "da49f9c8c0717c93db9cf1f46066a1a8f482c7c52a61dee43b0171400f621d0e",
+    "specs/017-core-readiness/tasks.md": "b837ca4077d514edd38682aa414c0669fe899ff8ff2f61363de54879688ca94c",
+    "specs/037-business-portfolio/plan.md": "1d88896fe87e39f8f731e6673b27157291522b8ba3625df15d3c3ef76361181b",
+    "specs/037-business-portfolio/spec.md": "822aadad6f8c7bb2c3f3c200b70899c1ba75b7bcedcf1042b55f26c9ee1ed3fc",
+    "specs/037-business-portfolio/tasks.md": "b7d834e5940ae007d9c062468298cb6a04e5933571874e46ad1d5029fbec4196"
+  },
+  "status": "local rehearsal only",
+  "suite_profile": "core",
+  "systems": {
+    "linux/amd64": {
+      "beta_restored": true,
+      "both_packages": true,
+      "python": "3.13.18",
+      "resumed": {
+        "company": "resumed",
+        "individual": "resumed"
+      },
+      "scope": "Linux x86-64, Docker with emulation",
+      "sqlite": "3.54.1",
+      "team_preserved": true,
+      "uv": "uv 0.13.14 (x86_64-unknown-linux-musl)"
+    },
+    "linux/arm64": {
+      "beta_restored": true,
+      "both_packages": true,
+      "python": "3.13.18",
+      "resumed": {
+        "company": "resumed",
+        "individual": "resumed"
+      },
+      "scope": "Linux ARM64, Docker",
+      "sqlite": "3.54.1",
+      "team_preserved": true,
+      "uv": "uv 0.13.14 (aarch64-unknown-linux-musl)"
+    },
+    "mac-spaced": {
+      "beta_restored": true,
+      "both_packages": true,
+      "python": "3.13.8",
+      "resumed": {
+        "company": "resumed",
+        "individual": "resumed"
+      },
+      "scope": "macOS ARM64, local host",
+      "sqlite": "3.54.1",
+      "team_preserved": true,
+      "uv": "uv 0.11.7 (9d177269e 2026-04-15 aarch64-apple-darwin)"
+    }
+  },
+  "tests": {
+    "integration": {
+      "candidate": "972c50f8c31853f582b74b59e73c45bd7e8217c061a552aa11559d227e98410e",
+      "cases": 6625,
+      "collection_sha256": "6ba9f720e194cb6ecb42b4da86ee01002fe73518197bbe6ff61d8e4ad88ff4d3",
+      "exclusions": 119,
+      "files": 408,
+      "journeys": 13,
+      "seconds": 2464.25,
+      "sha256": "acb5029c1626d1693658336f95dca85ba794053fda4cb2b539936d345ddd0720"
+    },
+    "version_rehearsal": {
+      "candidate": "e8ac24ca0f0d43447c5bb7134d26ad220a9fab34e772eb920949ed470c7a2d0c",
+      "cases": 6625,
+      "collection_sha256": "6ba9f720e194cb6ecb42b4da86ee01002fe73518197bbe6ff61d8e4ad88ff4d3",
+      "exclusions": 119,
+      "files": 408,
+      "journeys": 13,
+      "seconds": 2615.13,
+      "sha256": "0838a9c322eb7456df159a9aa17e38d91745dfe9d08e108c9b25f64f60637a87"
+    }
+  }
+}

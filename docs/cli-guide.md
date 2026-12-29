@@ -3,6 +3,8 @@
 Use these recipes for configuration, project recovery, run planning,
 the registry and local services. [Product overview](../README.md)
 
+For a shop, production studio or agency, see [universal projects](universal-projects.md).
+
 ## Inspect a portable team
 
 To register a tested preset directly, use the [local team library](team-library.md).

@@ -1,9 +1,14 @@
 # ALVEO project index
 
-ALVEO is a portable AI-DLC and agent workforce framework for local personal agents and engineering teams.
-It lets an operator install agent and team definitions, attach existing project conventions,
-run work with verification and explicit permissions, and share reviewed procedural skills.
-The core targets local use via uv. Selected runtimes and services remain independently provisioned.
+ALVEO coordinates a personal project, a team or a company with several
+departments in one local workspace. The operator can start from chat,
+review work in Office and keep existing project conventions. Software
+delivery uses AI-DLC by default. A company can measure reported outcomes
+separately from completed assignments. Shared procedures require review.
+
+The [Core support matrix](../releases/core-1.md) defines which journeys
+ship together. Core installs with uv. Clients, services and live operations
+retain their own qualification and permission checks.
 
 [Positioning](positioning.md) · [Constitution](../../.specify/memory/constitution.md) · [Architecture](../../specs/001-platform/plan.md) ·
 [Decisions](adr.md) · [Integration audit](integrations.md) · [AI-DLC upstream audit](aidlc-upstream.md) · [Threat model](threatmodel.md) ·
@@ -66,10 +71,24 @@ defines stable interfaces and no shared write scopes.
 | 028 | Verified repair and delivery | 1 | 027 | [Spec](../../specs/028-repair-delivery/spec.md) · [Plan](../../specs/028-repair-delivery/plan.md) · [Tasks](../../specs/028-repair-delivery/tasks.md) |
 | 029 | Team efficiency and operator effort | 1 | 028 | [Spec](../../specs/029-team-efficiency/spec.md) · [Plan](../../specs/029-team-efficiency/plan.md) · [Tasks](../../specs/029-team-efficiency/tasks.md) |
 | 030 | Autonomous quality and operator effort | 1 | 029 | [Spec](../../specs/030-autonomous-quality/spec.md) · [Plan](../../specs/030-autonomous-quality/plan.md) · [Tasks](../../specs/030-autonomous-quality/tasks.md) |
+| 031 | Portable local team across clients (post-beta) | 1 | 030 | [Spec](../../specs/031-portable-team/spec.md) · [Plan](../../specs/031-portable-team/plan.md) · [Tasks](../../specs/031-portable-team/tasks.md) |
+| 032 | Universal projects and shared teams | 1 | 004, 005, 008, 009, 015, 031 | [Spec](../../specs/032-universal-projects/spec.md) · [Plan](../../specs/032-universal-projects/plan.md) · [Tasks](../../specs/032-universal-projects/tasks.md) |
+| 033 | Project operations in Office | 1 | 032 | [Spec](../../specs/033-team-operations/spec.md) · [Plan](../../specs/033-team-operations/plan.md) · [Tasks](../../specs/033-team-operations/tasks.md) |
+| 034 | Coordinated work in Office | 1 | 033 | [Spec](../../specs/034-coordinated-work/spec.md) · [Plan](../../specs/034-coordinated-work/plan.md) · [Tasks](../../specs/034-coordinated-work/tasks.md) |
+| 035 | Company operations | 1 | 008, 009, 034 | [Spec](../../specs/035-company-operations/spec.md) · [Plan](../../specs/035-company-operations/plan.md) · [Tasks](../../specs/035-company-operations/tasks.md) |
+| 036 | Company intelligence | 1 | 034, 035 | [Spec](../../specs/036-company-intelligence/spec.md) · [Plan](../../specs/036-company-intelligence/plan.md) · [Tasks](../../specs/036-company-intelligence/tasks.md) |
+| 037 | Multi-team business and dashboard | 1 | 032–036 | [Spec](../../specs/037-business-portfolio/spec.md) · [Plan](../../specs/037-business-portfolio/plan.md) · [Tasks](../../specs/037-business-portfolio/tasks.md) |
+
+[Core 1.0 release path](../../specs/017-core-readiness/tasks.md#core-10-release-path)
 
 ## Release evidence
 
 The owner ratified the constitution and approved the architecture on 2026-12-11.
+
+[ALVEO Core v0.1.0-beta.1](https://github.com/pvelp/alveo/releases/tag/v0.1.0-beta.1)
+shipped on GitHub on 2026-12-23. See the [public download checks](../../specs/011-release/evidence/core-beta-1.md).
+The [Core 1.0 local rehearsal](../../specs/017-core-readiness/evidence/core-company-imports.md)
+covers the proposed upgrade and rollback. Its artifacts are private.
 
 [ALVEO Core v0.1.0-alpha.4](https://github.com/pvelp/alveo/releases/tag/v0.1.0-alpha.4)
 shipped on GitHub on 2026-12-18. See the [release verification](../../specs/011-release/evidence/core-alpha-4.md).

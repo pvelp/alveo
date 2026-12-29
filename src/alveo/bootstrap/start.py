@@ -25,14 +25,8 @@ from alveo.bootstrap.start_idea import Answers, Line, propose, suggest_focus
 from alveo.bootstrap.start_team import select_team
 from alveo.bootstrap.start_work import first_work
 from alveo.config.models import ConfigModel, QualityConfig, SpecProviderId, StableId
-from alveo.orchestration.chat_protocol import HostId, ProjectId, Roster, Status
+from alveo.orchestration.chat_protocol import HostId, ProjectId, Roster
 from alveo.orchestration.chat_team import binding, with_starter
-from alveo.orchestration.project_chats import (
-    coordinate,
-    incomplete_roster,
-    roster_call,
-    roster_waves,
-)
 from alveo.storage import owner_storage_location
 
 
@@ -63,67 +57,6 @@ class StartRequest(ConfigModel):
         return self
 
 
-def _intent(
-    root: Path, store: Path, roster: Roster, existing: bool, capacity: int
-) -> dict[str, Any]:
-    members = {}
-    if existing:
-        board = coordinate(root, store, Status(action="status"))
-        if board["pending"]:
-            raise ValueError("Reconcile outstanding calls with team chat before startup.")
-        if board["projectId"] and (
-            board["projectId"] != roster.projectId or board["coordinator"] != roster.coordinator
-        ):
-            raise ValueError("Resume from the original project and coordinating chat.")
-        assert isinstance(board["members"], dict)
-        members = board["members"]
-        if board["projectId"] and not members:
-            raise ValueError("Review failed openings through team chat before starting again.")
-        if members and set(members) != set(roster.roles):
-            raise ValueError("Resume the original roster or extend it through team chat.")
-    calls = [
-        roster_call(roster, role, "{correlation-token}")
-        for role in roster.roles
-        if role not in members
-    ]
-    return {
-        "state": "preview",
-        "members": members,
-        "coordinator": roster.coordinator,
-        "projectId": roster.projectId,
-        "calls": calls,
-        "waves": roster_waves(calls, capacity),
-    }
-
-
-def _reserve(root: Path, store: Path, roster: Roster, intent: dict[str, Any]) -> dict[str, object]:
-    live = coordinate(root, store, roster)
-    if live["state"] == "unchanged" and intent["members"] == live.get("members"):
-        return {"state": "unchanged", "members": intent["members"], "calls": []}
-    calls = live["calls"]
-    if (
-        live.get("recovery")
-        or not isinstance(calls, list)
-        or not calls
-        or len(calls) != len(intent["calls"])
-        or live.get("waves") != intent["waves"]
-    ):
-        raise ValueError("Chat roster changed.")
-    for call, template in zip(calls, intent["calls"], strict=True):
-        token = call["token"]
-        expected = {
-            **template,
-            "token": token,
-            "args": {
-                **template["args"],
-                "prompt": template["args"]["prompt"].replace("{correlation-token}", token),
-            },
-        }
-        if call != expected:
-            raise ValueError("Chat greeting changed.")
-    return coordinate(root, store, roster, str(live["digest"]))
-
-
 def _follow_up(provider: str, docs: dict[str, Any], hosted: bool, *, chat: bool) -> str:
     if provider == "spec-kit":
         action = "review the next ready Spec Kit task"
@@ -146,6 +79,7 @@ def _resume_chat(
     from alveo.orchestration.chat_events import chat_history
     from alveo.orchestration.coordinator import _snapshot
     from alveo.orchestration.milestone import can_preview
+    from alveo.orchestration.project_chats import incomplete_roster
     from alveo.providers.specs.speckit import read_speckit_context
 
     if not journal.exists():
@@ -153,6 +87,8 @@ def _resume_chat(
             "Already registered. Supply the original --store to resume. "
             "Use explicit startup only to review a remaining setup step."
         )
+    portable_state = None
+    advisory: dict[str, int] = {}
     missing_tasks = False
     try:
         with chat_history(root, journal) as log:
@@ -170,6 +106,29 @@ def _resume_chat(
                 if not missing_tasks:
                     feature = context.feature
             report = _snapshot(log, board, journal, feature, None)
+            from alveo.orchestration.portable_team import from_chat_log
+
+            portable = from_chat_log(log, board).state
+            if portable.host:
+                if host and (host.projectId, host.coordinator) != portable.host[1:]:
+                    raise ValueError("Check the original OpenBot coordinator.")
+                advisory = {
+                    "views": len(portable.views),
+                    "missing": sum(v.thread is None for v in portable.views.values()),
+                    "pending": sum(key in portable.pending for key in portable.latest.values()),
+                }
+                if not report["staff"] and report["decision"]["action"] == "connect":
+                    pending = portable.pending or advisory["missing"]
+                    portable_state = "reconcile" if pending else "refresh"
+                    detail = (
+                        "Reconcile the existing OpenBot views and receipts. Do not retry."
+                        if pending
+                        else "Verify existing OpenBot views and reuse their chats."
+                    )
+                    report["next"].update(action="portable-team", detail=detail)
+                    report["decision"].update(
+                        action="portable-team", detail=detail, owner_required=True
+                    )
             waves = report.get("sequence", {}).get("waves", [])
             offer_milestone = (
                 feature is not None
@@ -189,7 +148,7 @@ def _resume_chat(
             "No team is connected here. If you already have one, verify the original journal "
             "before connecting. Otherwise, review the proposed team before assigning work."
         )
-    elif not report["staff"]:
+    elif not report["staff"] and not portable_state:
         action = (
             "No recorded team here. Verify the original --store before connecting. "
             f"No startup choices were applied. {action}"
@@ -209,7 +168,7 @@ def _resume_chat(
     # Journal membership is a lookup hint. Only a fresh host roster check
     # can establish availability, and it never authorizes assignment.
     roles = sorted(board.members)
-    roster_state = "refresh" if roles else "unbound"
+    roster_state = portable_state or ("refresh" if roles else "unbound")
     if board.pending:
         roster_state = "reconcile"
     elif incomplete_roster(board):
@@ -225,7 +184,12 @@ def _resume_chat(
         action = "The requested team differs. Review the existing roster before changing it."
     return {
         "state": "resume",
-        "roster": {"state": roster_state, "roles": roles, "calls": []},
+        "roster": {
+            "state": roster_state,
+            "roles": roles,
+            "calls": [],
+            **({"openbot": advisory} if advisory else {}),
+        },
         "changed": False,
         "task_sent": False,
         "startup_applied": False,
@@ -261,6 +225,19 @@ def start(
     root = _root_path(root)
     journal = store or default_store(root)
     existing = registration_status(root)["status"] == "registered"
+    if not existing and request.idea and store is None and not feature:
+        from alveo.bootstrap.professions import detect
+        from alveo.bootstrap.universal import workspace
+
+        suggested = detect(request.idea) if request.focus == "general" else None
+        work = workspace(
+            root,
+            request.model_dump(mode="json", exclude_none=True),
+            approval,
+            optional=not suggested,
+        )
+        if work is not None:
+            return work
     if "repair_limit" in request.model_fields_set and (
         existing or request.mode != "balanced" or request.size == 1
     ):
@@ -362,6 +339,8 @@ def start(
             raise ValueError(
                 "This project does not support employee chats. Omit host for local setup."
             )
+        from alveo.bootstrap.start_chats import plan_roster
+
         cmd = Roster.model_validate(
             {
                 "action": "roster",
@@ -370,7 +349,7 @@ def start(
                 "focus": focus,
             }
         )
-        roster = _intent(root, journal, cmd, existing and env["identity"] is not None, capacity)
+        roster = plan_roster(root, journal, cmd, existing and env["identity"] is not None, capacity)
     docs = documents(root, plan.provider, draft)
     skill = skill_connection(root, None)
     preview: dict[str, Any] = dict(
@@ -437,7 +416,9 @@ def start(
         if cmd:
             if advice(root) != stack:
                 raise ValueError("Project markers changed before chat setup.")
-            roster = _reserve(root, journal, cmd, roster)
+            from alveo.bootstrap.start_chats import reserve_roster
+
+            roster = reserve_roster(root, journal, cmd, roster)
     except (ValueError, OSError) as exc:
         raise ValueError(
             f"Startup interrupted. Confirmed steps: {', '.join(completed) or 'none'}. "

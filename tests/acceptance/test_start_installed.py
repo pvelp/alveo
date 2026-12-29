@@ -477,3 +477,132 @@ def test_installed_auto_plan_from_canonical_row(wheel_cli, installed_command, tm
         ("T007", "qa"),
     ]
     assert run(chat, req, plan["digest"])["state"] == "reserved"
+
+
+@pytest.mark.parametrize(
+    ("idea", "teams"),
+    [
+        ("Fictional travel agency", ["sales", "website", "social"]),
+        ("Wedding Hub", ["product", "marketing", "sales", "social", "video"]),
+    ],
+)
+def test_installed_company_director(wheel_cli, installed_command, tmp_path, idea, teams):
+    """Use only the packaged guide and CLI. Each turn starts a fresh process."""
+    from datetime import UTC, datetime, timedelta
+
+    root = tmp_path.resolve() / "practice"
+    root.mkdir()
+
+    def turn(work, *args):
+        return json.loads(
+            installed_command(
+                wheel_cli,
+                "start",
+                "--chat",
+                "--root",
+                root,
+                *args,
+                answers=json.dumps({"work": work}),
+            )
+        )
+
+    def save(work):
+        plan = turn(work)
+        turn(work, "--approve-plan", plan["digest"])
+        return plan["result"]
+
+    guide = installed_command(wheel_cli, "start", "--guide")
+    assert '"room":"business"' in guide and "business-void" in guide
+    setup = dict(action="company", idea=idea, teams=teams)
+    initial = save(setup)
+    assert turn(setup)["result"] == initial
+    save(
+        dict(
+            action="company-work",
+            command="business-record",
+            kind="receipt",
+            id="entry-2222222222222222",
+            project="sales",
+            date=datetime.now(UTC).date().isoformat(),
+            channel="social",
+            currency="EUR",
+            value="20.50",
+            subject="",
+        )
+    )
+    dashboard = dict(action="company-view", room="business", period="30")
+    current = turn(dashboard)
+    assert {t["project"] for t in current["director"]["teams"]} == set(teams)
+    assert "director.daily" in guide
+    day = current["director"]["daily"]
+    assert 1 <= len(day["starts"]) <= 3
+    assert day["clears"] > 0 and not day["attention"]
+    assert current == turn(dashboard)
+    assert current["reports"]["money"][0]["net"] == "20.50"
+    assert "reports.basis" in guide
+    assert current["reports"]["basis"]["included"] == 1
+    save(dict(action="company-work", command="business-void", id="entry-2222222222222222"))
+    corrected = turn(dashboard)["reports"]
+    assert not corrected["money"] and corrected["events"][0]["voided"]
+    assert corrected["basis"]["excluded"] == {"voided": 1}
+    assert corrected["events"][0]["basis"] == "voided"
+    assert "daily.checks" in guide
+    save(
+        dict(
+            action="company-work",
+            command="fact",
+            project="sales",
+            id="private-rate",
+            title="Confidential rate",
+            source="Confidential source",
+            version="0",
+            expires=(datetime.now(UTC).date() + timedelta(days=3)).isoformat(),
+        )
+    )
+    fresh = turn(dashboard)
+    (check,) = fresh["director"]["daily"]["checks"]
+    assert (check["project"], check["reason"], check["position"]) == ("sales", "due", 1)
+    assert "Confidential" not in str(fresh) and "private-rate" not in str(fresh)
+    assert turn(dashboard) == fresh
+
+    # Each invocation runs from the installed distribution, with no producer dependency.
+    assert "reports.dataset" in guide and "reports.metrics" in guide
+    assert all(
+        "business-" + command in guide for command in ("import", "correct", "disable", "exclude")
+    )
+    filtered = dict(dashboard, project="sales", channel="website")
+    identifier = turn(filtered)["reports"]["dataset"]
+    today = datetime.now(UTC).date()
+    source = "src-0123456789abcdef"
+    export = dict(
+        version=1,
+        source=source,
+        dataset=identifier,
+        start=(today - timedelta(days=30)).isoformat(),
+        end=today.isoformat(),
+        as_of=f"{today}T00:00:00Z",
+        completeness={"cash": {"EUR": "complete"}},
+        events=[],
+    )
+    path = root / "cash.json"
+    path.write_text(json.dumps(export))
+    preview = save(
+        dict(
+            action="company-work",
+            command="business-import",
+            project="sales",
+            channel="website",
+            path=path.name,
+        )
+    )
+    path.unlink()
+    imported = turn(filtered)["reports"]
+    assert preview["projected"]["money"] == imported["money"]
+    assert imported["money"][0]["net"] == "0.00"
+    assert imported["funnel"]["leads"] is None
+    assert imported["metrics"]["cash"]["EUR"]["status"] == "complete"
+    save(dict(action="company-work", command="business-disable", source=source))
+    assert turn(filtered)["reports"]["metrics"]["cash"]["EUR"]["status"] == "stale"
+    save(dict(action="company-work", command="business-exclude", source=source))
+    withdrawn = turn(filtered)["reports"]
+    assert not withdrawn["money"] and withdrawn["sources"][0]["status"] == "withdrawn"

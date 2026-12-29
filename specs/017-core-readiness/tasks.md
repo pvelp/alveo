@@ -67,5 +67,64 @@ The direct versus Balanced live campaign remains [014/T007](../014-universal-int
 - [x] T031 [US6] After T027, T028, T030 conduct independent security audit of the frozen candidate and verify remediation in evidence/. [Proof](evidence/security-review.md)
 - [x] T032 [US6] After T004, T006, T011 prepare and verify onboarding, troubleshooting, recovery, upgrade and limits in README.md and docs/. [Proof](evidence/coordination.md)
 - [ ] T033 [US6] After T028, T031, T032 conduct a consented closed beta with independent operators and resolve release blockers in evidence/. [Operator protocol](evidence/beta.md)
-- [ ] T034 [US6] After T033 rehearse the reviewed switch from alpha to stable in release-please-config.json, scripts/ and .github/workflows/. Verify tag, package, approvals, signatures and rollback. Publication requires a separate decision.
-- [ ] T035 [US6] After T008–T010, T013–T020, T024, T026 and T034 reconcile scope with 011, verify one clean integrated revision and present the stable candidate for owner review.
+- [x] T034 [US6] After recording the T033 scope decision rehearse the reviewed switch from beta to stable in release-please-config.json, scripts/ and .github/workflows/. Verify tag, package, approvals, signatures and rollback. Publication requires a separate decision. [Local evidence](evidence/core-1-local.md#source-and-artifacts)
+- [ ] T035 [US6] After T008–T010, T013–T020, T024, the T026 decision and T034 reconcile scope with 011, verify one clean integrated revision and present the stable candidate for owner review.
+
+## Core 1.0 release path
+
+[Owner decision](../../docs/project/adr.md#adr-099--one-core-distribution-for-individual-projects-teams-and-companies)
+· [Support matrix](../../docs/releases/core-1.md)
+· [Revised candidate with 037/US6](evidence/core-company-imports.md)
+
+T026 and T033 are deferred by the owner for this scope. They stay open
+for future measurement and carry no pass credit. Their completion is not
+a prerequisite for local rehearsal or the selected Core decision. No push,
+external CI, beta distribution, release or change to PyPI was approved.
+
+This is the decision order for GitHub Core. Existing tasks below keep their
+original status in one place. Version numbers for a second beta, RC and stable
+release remain proposals until reviewed. No external action is authorized by
+this list.
+
+### 1 · Set the public baseline
+
+- [x] T036 [US6] Reconcile a clean branch from public main with the local source and verified beta.1 inventory. Verify the publication allowlist, secrets scan and release metadata before an authorized integration PR. [Local evidence](evidence/core-1-local.md#source-and-artifacts)
+- [x] T037 [US6] Freeze the reviewed support matrix for post-beta changes, including Office, Codex, OpenBot and multi-team operations. Require named critical journey tests for the shipped scope and document unsupported effects. [Local evidence](evidence/core-1-local.md#core-scenarios)
+
+Use [037/T001–T016](../037-business-portfolio/tasks.md) for the local
+business increment. A local validation cannot qualify an external service.
+
+### 2 · Qualify the integrated beta
+
+- [ ] T038 [US6] After T036–T037 run CI on the integrated revision, exercise clean install and recovery from public beta.1 with existing registrations, journals and team history on macOS ARM64 and Linux ARM64 and x86-64. [Upgrade gate, native evidence pending](evidence/core-1-local.md#native-recovery-gate-for-t038) · [Local Linux rehearsal](evidence/core-linux-local-2026-12-27.md)
+- [x] T042 [US6] FR-017-006 · Check the six T038 recovery reports against the reviewed package inventory offline. Verify rejection of inconsistent and incomplete reports and distinguish local rehearsal from hosted evidence. [Offline verification](evidence/core-1-local.md#t042--inspect-recovery-reports-offline-2026-12-27)
+- [x] T039 [US6] Repeat independent security and privacy review on the frozen changes including dashboard records, scope boundaries and distribution. Fix findings and recheck affected proofs. [Local evidence](evidence/core-1-local.md#independent-review)
+- [x] T040 [US6] Validate both quick starts, operator examples, chat recovery and accessibility against the candidate package. Authorize and verify any public beta separately via feature 011. [Local evidence](evidence/core-1-local.md#operator-and-company-checks)
+
+Verify installed Codex through [014/T004](../014-universal-integration/tasks.md).
+Exercise key supported OpenBot and meeting paths through
+[035/T017, T027, T032](../035-company-operations/tasks.md). Mark experimental
+features explicitly and retain every live acceptance requirement.
+Keep deployment-specific and signed transfer checks with their existing owners.
+
+### 3 · Validate with people
+
+For a future user trial use T033 for independent operators and T026 for the three-way comparison,
+with [014/T007](../014-universal-integration/tasks.md),
+[030/T006](../030-autonomous-quality/tasks.md),
+[035/T012](../035-company-operations/tasks.md) and
+[036/T029](../036-company-intelligence/tasks.md) for attributable measurements.
+Report uncertainty and missing evidence separately. Targets are not results.
+
+### 4 · Rehearse and release
+
+T034 after the operator decision covers beta-to-stable automation. T035 after
+the T026 decision, T034 and T036–T040 must reconcile one revision, artifacts and support
+matrix against [011](../011-release/tasks.md). Verify protected decisions,
+signatures, rollback and installed downloads for the chosen channel.
+
+- [ ] T041 [US6] After T035 and explicit owner approval, publish the reviewed stable Core artifacts under feature 011 controls and independently verify inventory, public links and a fresh installed start.
+
+PyPI stays paused under 011/T015 and T019. WSL2, licensed Intelligence,
+additional model clients and third-party adapters retain their qualification
+tasks. Do not silently include them in the support matrix.

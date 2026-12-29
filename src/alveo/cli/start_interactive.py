@@ -104,6 +104,27 @@ def local_setup(
         fields["profile"] = "auto"
     request = StartRequest.model_validate(fields)
     preview = start(root, store, request)
+    if "workspace" in preview:
+        work = preview["workspace"]
+        typer.echo(f"ALVEO  {work['name']}  ·  {work['domain']}  ·  {work['lifecycle']}")
+        typer.echo("Team  " + ", ".join(work["roles"]))
+        for key, value in work["brief"].items():
+            typer.echo(f"{key.title()}  {value}")
+        if preview["state"] == "resume":
+            typer.echo(
+                "Resumed. Open work: "
+                + ", ".join(t["title"] for t in work["tasks"] if t["status"] != "done")
+            )
+        elif interactive:
+            typer.echo("Save in the private workspace journal only. No external actions.")
+            if _choice(False) in {"yes", "y"}:
+                start(root, store, request, preview["digest"])
+                typer.echo("Workspace saved.")
+            else:
+                typer.echo("Cancelled. No changes made.")
+        else:
+            typer.echo("Preview only. Run in a terminal to approve local setup.")
+        return
     _preview(preview)
     if not interactive:
         typer.echo("Preview only. Run in a terminal to approve local setup.")

@@ -182,7 +182,7 @@ class Context:
         # Unrelated activity in the same chat must never be treated as a failed reply.
         for token, turn in board.running.items():
             if turn == thread.turn and board.pending[token].thread == thread.id:
-                job = _matching_job(board, token, thread)
+                job = _matching_job(log, board, token, thread)
                 if job.task is None or board.members.get(job.role) != thread.id:
                     break
                 if check.marker != token:

@@ -1,0 +1,158 @@
+{
+  "after": "9a5386cc8b29575ea592f26ce874469e63d3ab66f26d3a5449bf2c50324f9988",
+  "base_revision": "1d28d7822c14e4e79febb2d5c13451349aabc929",
+  "campaign_status": "not-run",
+  "candidate": "9a5386cc8b29575ea592f26ce874469e63d3ab66f26d3a5449bf2c50324f9988",
+  "collection_sha256": "c7148e4f0545f24757a3ef3da645bdc0a059a78bef17c8cced9f798f723791f2",
+  "elapsed_seconds": 1098.97,
+  "environment": {
+    "architecture": "arm64",
+    "pytest": "9.2.0",
+    "python": "3.13.8",
+    "sqlite": "3.54.1",
+    "system": "Darwin"
+  },
+  "excluded": 117,
+  "files": {
+    "docs/project/adr.md": "329c9db2374030095b2f46275f86156a75766c3392b64cf8a24643f18e4068c7",
+    "docs/universal-projects.md": "cbb936ce1096b6f566ce569f286ce2fa25e017327d60c48a5f210fc784f7d35c",
+    "specs/037-business-portfolio/contracts/software-handoff.md": "21d7170094755cebb733c1cd6c0dfa88f7555448e985fc626151d4ada7678137",
+    "specs/037-business-portfolio/evidence/local.md": "f8c80f3d7b0055d86f2eb5635a200c9c5864b7c3366aa18438331a909fe3edb0",
+    "specs/037-business-portfolio/evidence/test_revision_feedback.py": "3e124922aec7e8b2ca3da37c30e59e9a94f0dc7ed3662e851d70b7286ac6b08b",
+    "specs/037-business-portfolio/plan.md": "39537779c0d51828f59a56f157a7f86f73f185b6fb7c0ed943551ddbc0b79b5c",
+    "specs/037-business-portfolio/spec.md": "20ab00c63808e1ad9356ed83eeaca8e447b26a28ca1d4eacc49049190d6b93ca",
+    "specs/037-business-portfolio/tasks.md": "a598b4be953646224a34eb694cf13119bf9e24f7b24dfe6fd581f253263cdec1",
+    "src/alveo/bootstrap/company.py": "a76e5bcc89471d00e447a61a039e053fcb00d10d499cf6f22a9431896a5cbbcd",
+    "src/alveo/bootstrap/universal.py": "9f51e4da8f230496350eb43cd487604505c449a3cf3be264c7f1ced4c3593e49",
+    "src/alveo/catalog/skills/alveo/SKILL.md": "7ebd247a21329276cdecc72a64ccb0af7a935bd35e90b8b4915317abdf6ce336",
+    "src/alveo/knowledge/project_brain.py": "98c78c6304e569c277dc74964baa78cb470de278768f2290d0cb025c4aae4148",
+    "src/alveo/orchestration/company_intelligence.py": "88bf6dc355c2d77ba9183a91044b067f58730b90853f359f6fdec643bb7110f0",
+    "src/alveo/orchestration/decision_center.py": "147759e3730896fa65f2df873a6610750fdba4734109c07a570ca286d512e682",
+    "src/alveo/orchestration/director.py": "d180e25968444484759f3e4e6a62888a056afe592b426446f41c24c0aa58f319",
+    "src/alveo/orchestration/live_office.py": "d669309ace7d49480f4f87302d808ebb11c6b4c6ae4d7c1525d9ce45e9645cd4",
+    "src/alveo/orchestration/office_plans.py": "5dc5919ff7d8c1844651a746a7fdace9e6f9a9a6fd9e62c4906779702fc8b584",
+    "src/alveo/quality/scenarios.py": "d78def3982e939fc7755cd11b3031cdd5e58a4d4c6142ceaf864c8e72700fd68",
+    "src/alveo/ui/business.js": "728a265024ed4a4ee01904c63588b0c9559c1a9544b91cf1de8ba37fac5af779",
+    "src/alveo/ui/company_office.py": "8d365272a4bc8b53668d53d2e7f0925a93cf9e7cc14c57101cdde7af4de46255",
+    "src/alveo/ui/live_office.css": "02a3b704be358325f7d3a931953d93f2e44cbeb6f0d2a1fbb8a4bc9d22ecd93b",
+    "src/alveo/ui/live_office.js": "fe60aaca4f874a72de40a81cef8630d62451eb47405b391c6885e17ae758ca08",
+    "tests/acceptance/test_start_installed.py": "4be21bf9aec2d59d5ea29e9eb85db41a4146f7321a3bca4a7524d592407c071d",
+    "tests/test_business_browser.py": "7e08c8df4f73af04898bf8ed6efb409b052d6fb9d4327fb26c5dfee3854dff19",
+    "tests/test_company_dashboard.py": "4702b2a35a9fa246c3138f17a46a806740b06273df00d14888182511bca47def",
+    "tests/test_daily_brief.py": "ab32b43cfb1877cb59ba51c40d5084c67bd25f91f38ee3323ae8b5c713882a25"
+  },
+  "journeys": [
+    {
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 292,
+      "scenario": 1,
+      "skipped": 0
+    },
+    {
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 183,
+      "scenario": 2,
+      "skipped": 0
+    },
+    {
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 184,
+      "scenario": 3,
+      "skipped": 0
+    },
+    {
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 65,
+      "scenario": 4,
+      "skipped": 0
+    },
+    {
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 1335,
+      "scenario": 5,
+      "skipped": 0
+    },
+    {
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 39,
+      "scenario": 6,
+      "skipped": 0
+    },
+    {
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 166,
+      "scenario": 7,
+      "skipped": 0
+    },
+    {
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 65,
+      "scenario": 8,
+      "skipped": 0
+    },
+    {
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 249,
+      "scenario": 9,
+      "skipped": 0
+    },
+    {
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 448,
+      "scenario": 10,
+      "skipped": 0
+    },
+    {
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 106,
+      "scenario": 11,
+      "skipped": 0
+    },
+    {
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 194,
+      "scenario": 12,
+      "skipped": 0
+    },
+    {
+      "failed": 0,
+      "local": "pass",
+      "missing": [],
+      "passed": 423,
+      "scenario": 13,
+      "skipped": 0
+    }
+  ],
+  "local_journeys_complete": true,
+  "partial_collection": false,
+  "passes": 6340,
+  "profile": "core",
+  "publication_authorized": false,
+  "pytest_exit": 0,
+  "report_sha256": "e1d8de725b3005fbb39b4a49668f6f9f1c7333d2bf1d9a025210335edc50d121",
+  "scope": "local-work-brief-only-through-T031"
+}

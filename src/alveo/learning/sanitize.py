@@ -43,6 +43,13 @@ validation value values verified verify version when with within without work ac
 instructions policy portable general authors attribution team documentation skill power draft
 """.split()
 )
+# Only these entire stock sentences are eligible, never arbitrary combinations
+# of industry words. Private terms and every other screen still apply.
+PROFESSIONAL_RULES = {
+    "product-analyst": "Compare cover capacity with the current product sheet.",
+    "sound-designer": "Compare cue timing against the current cut.",
+    "travel-agent": "Reject expired supplier offers before quoting.",
+}
 _PROCEDURE_WORDS = _WORDS | {"docker", "multiarch", "manifest", "architecture", "architectures"}
 _CREDENTIAL = re.compile(
     r"(?i)(?:\b(?:sk[-_]|gh[pousr]_|github_pat_|xox[baprs]-|AKIA)[a-z0-9_-]{8,}"
@@ -131,17 +138,30 @@ def _screen(text: str, private_terms: set[str], *, vocabulary: bool) -> set[Reas
         found.add("private-identifier")
     if not text.isascii() or not text.isprintable():
         found.add("unrecognized-text")
-    if vocabulary and (
-        not re.fullmatch(r"[a-zA-Z .,;:!?-]+", normalized)
-        or not _IDENT.findall(folded)
-        or any(word not in _PROCEDURE_WORDS for word in _IDENT.findall(folded))
+    if (
+        vocabulary
+        and text not in PROFESSIONAL_RULES.values()
+        and (
+            not re.fullmatch(r"[a-zA-Z .,;:!?-]+", normalized)
+            or not _IDENT.findall(folded)
+            or any(word not in _PROCEDURE_WORDS for word in _IDENT.findall(folded))
+        )
     ):
         found.add("unrecognized-text")
     return found
 
 
-def screen(draft: CandidateDraft, private_terms: set[str]) -> tuple[set[Reason], Procedure]:
+def screen(
+    draft: CandidateDraft, private_terms: set[str], *, teaching: bool = False
+) -> tuple[set[Reason], Procedure]:
     """Screen every proposed public-facing field and normalize whitespace and repeated lines."""
+    # Permit the generated field vocabulary only in its exact stock recipe and checks.
+    # All private terms, credentials, personal data and instruction scans still apply.
+    recipe = False
+    if teaching:
+        from alveo.learning.teaching_evolution import exact_recipe
+
+        recipe = exact_recipe(draft)
     private_terms = {
         " ".join(unicodedata.normalize("NFKC", term).casefold().split())
         for term in private_terms
@@ -149,6 +169,8 @@ def screen(draft: CandidateDraft, private_terms: set[str]) -> tuple[set[Reason],
     }
     fields = draft.model_dump(include=set(Procedure.model_fields))
     reasons: set[Reason] = set()
+    if teaching and not recipe:
+        reasons.add("unrecognized-text")
     for name in (
         "id",
         "rationale",
@@ -162,7 +184,8 @@ def screen(draft: CandidateDraft, private_terms: set[str]) -> tuple[set[Reason],
         value = fields[name]
         values = (value,) if isinstance(value, str) else value
         for line in values:
-            reasons.update(_screen(line, private_terms, vocabulary=True))
+            stock = recipe and name in ("patches", "eval_proposals")
+            reasons.update(_screen(line, private_terms, vocabulary=not stock))
         normalized = tuple(dict.fromkeys(" ".join(line.split()) for line in values))
         fields[name] = normalized[0] if isinstance(value, str) else normalized
     for value in (

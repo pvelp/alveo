@@ -10,10 +10,7 @@ from pydantic import ValidationError
 
 from alveo.bootstrap.agent import chat_skill
 from alveo.bootstrap.recommendations import Focus
-from alveo.bootstrap.start import StartRequest, start
-from alveo.bootstrap.start_team import compare_practice, practice
 from alveo.cli._output import ProjectRoot, emit, fail
-from alveo.cli.start_interactive import local_setup
 from alveo.config.loader import _json_mapping, _reject_json_constant
 
 
@@ -70,17 +67,23 @@ def start_command(
             ):
                 raise ValueError("Read the guide or practices separately from startup.")
             if practice_role is not None and compare:
+                from alveo.bootstrap.start_team import compare_practice
+
                 raw_brief = sys.stdin.buffer.read(4097)
                 if len(raw_brief) > 4096:
                     raise ValueError("Provide a brief of at most 4096 bytes.")
                 emit(compare_practice(focus or "general", practice_role, raw_brief.decode()))
             elif practice_role is not None:
+                from alveo.bootstrap.start_team import practice
+
                 emit(practice(focus or "general", practice_role))
             else:
                 typer.echo(chat_skill().decode(), nl=False)
             return
         interactive = _interactive()
         if idea is not None or interactive:
+            from alveo.cli.start_interactive import local_setup
+
             if approve_plan is not None:
                 raise ValueError("Use --approve-plan only with a structured request on stdin.")
             if idea is None:
@@ -93,14 +96,27 @@ def start_command(
             raw = sys.stdin.buffer.read(262145)
             if len(raw) > 262144:
                 raise ValueError
-            request = StartRequest.model_validate(
-                json.loads(
-                    raw.decode("utf-8"),
-                    object_pairs_hook=_json_mapping,
-                    parse_constant=_reject_json_constant,
-                )
+            payload = json.loads(
+                raw.decode("utf-8"),
+                object_pairs_hook=_json_mapping,
+                parse_constant=_reject_json_constant,
             )
         except (ValueError, RecursionError):
+            raise ValueError(
+                "Provide one valid startup JSON object on stdin. See start --guide."
+            ) from None
+        if chat and isinstance(payload, dict) and set(payload) == {"work"}:
+            from alveo.bootstrap.universal import workspace
+
+            if store or feature or not isinstance(payload["work"], dict):
+                raise ValueError("Use a work object and the original project folder.")
+            emit(workspace(root, payload["work"], approve_plan))
+            return
+        from alveo.bootstrap.start import StartRequest, start
+
+        try:
+            request = StartRequest.model_validate(payload)
+        except ValidationError:
             raise ValueError(
                 "Provide one valid startup JSON object on stdin. See start --guide."
             ) from None

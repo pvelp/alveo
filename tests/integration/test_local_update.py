@@ -79,7 +79,7 @@ def test_installed_wheel_update_and_separately_approved_rollback(
             "copy",
             "--compile-bytecode",
             "--constraints",
-            distribution / "constraints.txt",
+            (distribution / "constraints.txt").resolve().as_uri(),
             wheel,
         ],
         check=True,

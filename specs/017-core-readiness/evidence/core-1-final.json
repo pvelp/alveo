@@ -1,0 +1,52 @@
+{
+  "integration_core": {
+    "after": "96d691467cc1c25e275fb2a56d0c3b3814d2e90c8fff98570cfde26fc3f3767c",
+    "campaign_status": "not-run",
+    "candidate": "96d691467cc1c25e275fb2a56d0c3b3814d2e90c8fff98570cfde26fc3f3767c",
+    "collection_sha256": "3b658c23ecbf1cb4527b29f99872aa4d6a36145304fb2d93f30c3586040ef980",
+    "elapsed_seconds": 1508.26,
+    "environment": {
+      "architecture": "arm64",
+      "pytest": "9.2.0",
+      "python": "3.13.8",
+      "sqlite": "3.54.1",
+      "system": "Darwin"
+    },
+    "excluded": 117,
+    "journeys": 13,
+    "local_journeys_complete": true,
+    "partial_collection": false,
+    "passed": 6314,
+    "profile": "core",
+    "pytest_exit": 0
+  },
+  "simulated_stable": {
+    "inventory_equal_except": [
+      "serialNumber",
+      "metadata.timestamp"
+    ],
+    "matching_artifacts": {
+      "alveo_cli-1.0.0-py3-none-any.whl": "6057327408884f52d7f9b6ff9f6bcb18999d87785c2914c613af06f958cd05b1",
+      "alveo_cli-1.0.0.tar.gz": "24a01e8159e7f3f8b14325fa233222eac77c293c13e97066f5d8a390649c8636",
+      "constraints.txt": "daa6d7f39cc51b2534a1c50a032360fd10292cc794e942283b20ad2bf1a0505c"
+    },
+    "selected_tests_passed": 143,
+    "selection": [
+      "contract/test_core_distribution.py",
+      "contract/test_core_publication.py",
+      "contract/test_distribution_checksums.py",
+      "contract/test_stable_upgrade_gate.py",
+      "acceptance/test_documentation.py",
+      "acceptance/test_release_artifacts.py",
+      "acceptance/test_release_record.py",
+      "integration/test_release_claims.py",
+      "integration/test_release_gates.py",
+      "integration/test_company_office.py",
+      "integration/test_company_journey.py"
+    ],
+    "version": "1.0.0"
+  },
+  "source_bundle_sha256": "3c56c1c79c1f221b14e49f303fdf0b804e21b2336db7cc47d5f6ff2560ffca89",
+  "source_revision": "1d28d7822c14e4e79febb2d5c13451349aabc929",
+  "status": "Local checks only. No hosted CI or publishing approval."
+}
